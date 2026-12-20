@@ -6,12 +6,11 @@ cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 if ! gh auth status >/dev/null 2>&1; then
-  echo "当前环境尚未登录 GitHub CLI，正在生成 GitHub 浏览器设备授权码..."
-  echo "" | gh auth login \
+  echo "当前环境尚未登录 GitHub CLI，正在启动浏览器安全授权登录..."
+  gh auth login \
     --hostname github.com \
     --git-protocol https \
     --scopes "repo,workflow" \
-    --insecure-storage \
     --web
 fi
 
