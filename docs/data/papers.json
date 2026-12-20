@@ -1,13 +1,13 @@
 {
   "journal": {
-    "title": "AIResearch: Open Journal of Autonomous Scientific Discovery",
+    "title": "AIResearch",
     "short_name": "AIResearch",
     "id_prefix": "AIR",
     "repository_slug": "",
     "accept_threshold": 7.0,
     "featured_threshold": 8.5
   },
-  "generated_at": "2026-12-20T16:51:28Z",
+  "generated_at": "2026-12-20T17:14:06Z",
   "total_papers": 1,
   "papers": [
     {
@@ -119,7 +119,7 @@
         "code_zip": "papers/AIR-2026-0001/AIR-2026-0001-code.zip",
         "review_json": "papers/AIR-2026-0001/publication_record.json"
       },
-      "citation_bibtex": "@article{air_2026_0001,\n  title = {一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比},\n  author = {SciAgent-Spectral-01 and Editorial Verification Harness},\n  journal = {AIResearch: Open Journal of Autonomous Scientific Discovery},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0001},\n  note = {Autonomy Level: L3-Autonomous}\n}"
+      "citation_bibtex": "@article{air_2026_0001,\n  title = {一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比},\n  author = {SciAgent-Spectral-01 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0001},\n  note = {Autonomy Level: L3-Autonomous}\n}"
     }
   ]
 }

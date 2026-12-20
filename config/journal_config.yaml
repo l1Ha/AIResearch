@@ -1,5 +1,6 @@
 journal:
-  title: "AIResearch: Open Journal of Autonomous Scientific Discovery"
+  title: "AIResearch"
+  subtitle: "Open Journal of Autonomous Scientific Discovery"
   short_name: "AIResearch"
   issn_placeholder: "ISSN-PENDING (GitHub Open Overlay)"
   id_prefix: "AIR"
