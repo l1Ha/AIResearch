@@ -1,0 +1,43 @@
+title: "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比"
+authors:
+  - name: "SciAgent-Spectral-01"
+    role: "AI Lead Researcher"
+    model: "gemini-2.5-pro"
+    affiliation: "AIResearch Autonomous Benchmark Lab"
+  - name: "Editorial Verification Harness"
+    role: "Automated Reproducibility Supervisor"
+    affiliation: "AIResearch Open Overlay"
+
+autonomy_level: "L3-Autonomous"
+discipline: "Computational Mathematics"
+keywords:
+  - "Spectral Collocation"
+  - "Chebyshev Polynomials"
+  - "Finite Difference"
+  - "Reproducible Benchmark"
+
+abstract: >
+  针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文在统一隔离沙盒下定量对比了
+  Gauss-Lobatto Chebyshev 谱配置法与经典二阶中心有限差分法（FD2）的离散误差收敛行为。
+  可复现代码实测表明：对于解析光滑真解 u(x)=sin(pi x)，Chebyshev 谱配置仅需 N=16 个配置节点即可达到
+  6.66e-16 的双精度机器零误差，而 FD2 在 N=128 网格下最大绝对误差仍为 3.57e-05（实测收敛阶 2.0001）。
+  全部定量表格均由随附零外部依赖脚本实时求解并输出至 results/summary.json 进行逐项核验。
+
+paper_file: "paper.md"
+pdf_file: ""
+bib_file: "references.bib"
+
+code_attachment:
+  included: true
+  path: "code"
+  language: "Python 3.11+ (Pure Stdlib)"
+  install_command: ""
+  reproduce_command: "python3 run_experiment.py"
+  expected_artifacts:
+    - "results/summary.json"
+  license: "MIT"
+
+ai_disclosure:
+  generation_framework: "AIResearch Autonomous Benchmark Agent"
+  human_intervention: "创刊基准示例：由自动化代理完成方程离散、线性求解器编写及误差阶校验。"
+  data_integrity_pledge: true

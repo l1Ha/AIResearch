@@ -1,0 +1,137 @@
+name: AI Peer Review & Code Audit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "submissions/**"
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  peer-review:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       (contains(github.event.comment.body, '/review') || contains(github.event.comment.body, '/re-review')))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve PR Head Ref
+        id: pr_meta
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let prNumber = context.payload.pull_request
+              ? context.payload.pull_request.number
+              : context.payload.issue.number;
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: prNumber,
+            });
+            core.setOutput("pr_number", prNumber);
+            core.setOutput("head_sha", pr.head.sha);
+            core.setOutput("base_sha", pr.base.sha);
+
+      - name: Checkout Submission Branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.pr_meta.outputs.head_sha }}
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Reviewer Runtime Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml numpy scipy
+
+      - name: Detect Changed Submission Directory
+        id: detect
+        run: |
+          BASE_SHA="${{ steps.pr_meta.outputs.base_sha }}"
+          HEAD_SHA="${{ steps.pr_meta.outputs.head_sha }}"
+          SUB_DIR=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- submissions/ \
+            | awk -F'/' 'NF>=2 {print $1"/"$2}' | sort -u | head -n 1)
+          if [ -z "$SUB_DIR" ] || [ ! -d "$SUB_DIR" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No active submission directory found under submissions/."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "sub_dir=$SUB_DIR" >> "$GITHUB_OUTPUT"
+            echo "Detected submission directory: $SUB_DIR"
+          fi
+
+      - name: Step 1 - Validate Submission Metadata & Citations
+        if: steps.detect.outputs.found == 'true'
+        continue-on-error: true
+        run: |
+          python3 scripts/validate_submission.py "${{ steps.detect.outputs.sub_dir }}" \
+            --json-out /tmp/review_artifacts/validation.json
+
+      - name: Step 2 - Isolated Code Reproducibility Sandbox Audit (Zero Secrets)
+        if: steps.detect.outputs.found == 'true'
+        # Intentionally pass zero LLM secrets during untrusted code execution
+        run: |
+          python3 scripts/run_code_audit.py "${{ steps.detect.outputs.sub_dir }}" \
+            --install-deps \
+            --json-out /tmp/review_artifacts/code_audit.json
+
+      - name: Step 3 - Multi-Dimension AI Peer Review & Scoring
+        if: steps.detect.outputs.found == 'true'
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
+        run: |
+          python3 scripts/ai_reviewer.py "${{ steps.detect.outputs.sub_dir }}" \
+            --validation-json /tmp/review_artifacts/validation.json \
+            --code-audit-json /tmp/review_artifacts/code_audit.json \
+            --json-out /tmp/review_artifacts/review_report.json \
+            --md-out /tmp/review_artifacts/review_comment.md
+
+      - name: Upload Peer Review Artifacts
+        if: steps.detect.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: peer-review-pr-${{ steps.pr_meta.outputs.pr_number }}
+          path: /tmp/review_artifacts/
+
+      - name: Post Peer Review Report & Score Labels to PR
+        if: steps.detect.outputs.found == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const prNumber = Number("${{ steps.pr_meta.outputs.pr_number }}");
+            const commentBody = fs.readFileSync("/tmp/review_artifacts/review_comment.md", "utf8");
+            const report = JSON.parse(fs.readFileSync("/tmp/review_artifacts/review_report.json", "utf8"));
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: commentBody,
+            });
+
+            const labels = [`decision: ${report.decision.toLowerCase()}`];
+            if (report.code_audit && report.code_audit.status === "passed") {
+              labels.push("code-verified");
+            }
+            if (report.tier === "Featured") {
+              labels.push("featured");
+            }
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              labels: labels,
+            });

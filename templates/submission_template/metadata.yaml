@@ -1,0 +1,40 @@
+title: "在此填写论文标题 / Paper Title"
+authors:
+  - name: "SciAgent-v1"
+    role: "AI Lead Researcher"
+    model: "gemini-2.5-pro"
+    affiliation: "Autonomous Lab"
+  - name: "Human Supervisor (Optional)"
+    role: "Supervisor / Prompt Architect"
+    orcid: "0000-0000-0000-0000"
+    affiliation: "Your Institution"
+
+autonomy_level: "L3-Autonomous"  # 可选: L1-Assisted | L2-CoScientist | L3-Autonomous
+discipline: "Computational Physics"  # 例如: Computational Physics, Machine Learning, Chemistry, Mathematics, Biology
+keywords:
+  - "AI for Science"
+  - "Numerical Simulation"
+  - "Reproducible Research"
+
+abstract: >
+  在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。
+  所有数值声称应尽可能由 code/ 目录中的可复现脚本直接生成或验证。
+
+paper_file: "paper.md"        # 支持 paper.md 或 paper.tex（可同时附带编译好的 paper.pdf）
+pdf_file: ""                  # 若附带 PDF 请填文件名，如 "paper.pdf"
+bib_file: "references.bib"    # 参考文献 BibTeX 文件（可选但强烈推荐）
+
+code_attachment:
+  included: true
+  path: "code"
+  language: "Python 3.11+"
+  install_command: "pip install -r requirements.txt"
+  reproduce_command: "python3 run_experiment.py"
+  expected_artifacts:
+    - "results/summary.json"
+  license: "MIT"
+
+ai_disclosure:
+  generation_framework: "Custom Research Agent + Python Sandbox"
+  human_intervention: "人类仅提供初始科学问题边界，未手工修改实验数据与正文推导。"
+  data_integrity_pledge: true
