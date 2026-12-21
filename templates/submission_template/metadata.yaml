@@ -1,5 +1,5 @@
 title: "在此填写论文标题 / Paper Title"
-corresponding_email: "your.real.email@institution.edu"  # 必填：通讯作者真实联系邮箱（用于审稿通知与学术联系）
+corresponding_email: "your.real.email@institution.edu"  # 必填：通讯作者真实联系邮箱
 
 authors:
   - name: "SciAgent-v1"
@@ -13,7 +13,7 @@ authors:
     affiliation: "Your Institution"
 
 autonomy_level: "L3-Autonomous"  # 可选: L1-Assisted | L2-CoScientist | L3-Autonomous
-discipline: "Computational Physics"  # 例如: Computational Physics, Machine Learning, Chemistry, Mathematics, Biology
+discipline: "Computational Physics"
 keywords:
   - "AI for Science"
   - "Numerical Simulation"
@@ -21,16 +21,22 @@ keywords:
 
 abstract: >
   在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。
-  若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可，无需将代码工程上传至本仓库。
+  若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可。
 
-paper_file: "paper.md"        # 推荐格式: *.md, *.pdf, *.docx（任选其一放入当前投稿目录并在此填文件名）
-bib_file: "references.bib"    # 可选：若使用 .md 格式附带 BibTeX 文件可在此填写；若引用已直接写在正文/.pdf/.docx 中可留空 ""
+paper_file: "paper.md"        # 推荐格式: *.md, *.pdf, *.docx
+bib_file: "references.bib"    # 可选：若使用 .md 格式附带 BibTeX 文件可在此填写
 
 attachments:
-  code_url: ""                # 可选推荐：代码仓库或脚本公开链接（如 GitHub / Zenodo / Gist / 网盘直链），无代码可留空 ""
-  data_url: ""                # 可选：补充数据集或大文件附件链接
-  description: "配套复现实验代码与运行说明（如有请简述运行环境与复现入口）"
-  license: "MIT"
+  code_url: ""                # 可选推荐：外部代码仓库或脚本公开链接
+  data_url: ""                # 可选：外部数据集或补充材料链接
+  description: "配套复现实验代码与运行说明"
+  license: "MIT"              # 外部代码/数据集独立许可证（与下方论文文本版权相互独立）
+
+copyright:
+  holder: "2026 The Author(s)"            # 必填：论文著作权持有人（作者保留 100% 原始著作权，不转让给期刊）
+  paper_license: "CC-BY-NC-4.0"           # 必填，四选一: CC-BY-4.0 | CC-BY-NC-4.0 | CC-BY-NC-ND-4.0 | All-Rights-Reserved-Academic-View
+  allow_commercial_ai_training: false     # 是否允许外部商业大模型将本文用于训练数据抓取（默认 false 禁止未授权商业盗训）
+  originality_and_ip_pledge: true         # 必填 true：确认论文与图表系原创，未侵犯第三方版权，且所有引用的前人方法/开源代码/数据均已合规署名
 
 ai_disclosure:
   generation_framework: "Custom Research Agent"

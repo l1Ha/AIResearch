@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Promote an accepted submission (*.md, *.pdf, *.docx) into `published/<AIR-YYYY-NNNN>/`."""
+"""Promote an accepted submission (*.md, *.pdf, *.docx) into `published/<AIR-YYYY-NNNN>/`
+with permanent SHA-256 cryptographic priority & copyright certificate record."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -12,6 +14,14 @@ import sys
 from pathlib import Path
 
 from yaml_util import load_yaml_file as load_yaml
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def next_article_id(published_root: Path, prefix: str, year: int) -> str:
@@ -50,7 +60,12 @@ def publish_submission(
         shutil.rmtree(dest_dir)
     shutil.copytree(sub_dir, dest_dir)
 
+    paper_rel = str(meta.get("paper_file", "paper.md")).strip()
+    paper_path = dest_dir / paper_rel
+    sha_hex = compute_sha256(paper_path) if paper_path.is_file() else ""
+
     att = meta.get("attachments") or {}
+    cp = meta.get("copyright") or {}
     publication_record = {
         "article_id": article_id,
         "published_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -58,6 +73,13 @@ def publish_submission(
         "source_submission": sub_dir.name,
         "pr_number": pr_number,
         "corresponding_email": meta.get("corresponding_email", ""),
+        "manuscript_sha256": sha_hex,
+        "copyright": {
+            "holder": cp.get("holder", f"{now.year} The Author(s)"),
+            "paper_license": cp.get("paper_license", "CC-BY-NC-4.0"),
+            "allow_commercial_ai_training": bool(cp.get("allow_commercial_ai_training", False)),
+            "author_retained_copyright": True,
+        },
         "code_url": att.get("code_url", "") if isinstance(att, dict) else "",
         "data_url": att.get("data_url", "") if isinstance(att, dict) else "",
         "metadata": meta,
@@ -71,7 +93,7 @@ def publish_submission(
     if remove_source and sub_dir.exists():
         shutil.rmtree(sub_dir)
 
-    print(f"[AIResearch Publisher] Published {article_id} -> {dest_dir}")
+    print(f"[AIResearch Publisher] Published {article_id} -> {dest_dir} (SHA-256: {sha_hex[:16]}...)")
     return dest_dir
 
 

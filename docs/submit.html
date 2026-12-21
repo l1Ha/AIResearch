@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在线投稿与版权确权系统 — AIResearch 开放科研期刊</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand-block">
+        <div class="issn-pill">ONLINE MANUSCRIPT SUBMISSION & IP PROTECTION</div>
+        <h1 class="journal-title"><a href="index.html" style="color:inherit;text-decoration:none">AIResearch</a></h1>
+        <p class="journal-subtitle">
+          直接上传论文原稿（*.md / *.pdf / *.docx）· 作者保留 100% 原始著作权 · SHA-256 首发数字指纹存证 · 五维量化 AI 审稿
+        </p>
+      </div>
+      <nav class="masthead-actions" aria-label="期刊主导航">
+        <a class="btn btn-outline" href="index.html">📖 浏览已发表论文</a>
+        <a class="btn btn-primary" href="submit.html" aria-current="page">📤 在线上传投稿</a>
+        <a class="btn btn-outline" href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">GitHub 主库</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <div id="gateway-banner" class="gateway-banner"></div>
+
+    <form id="submission-form" class="submit-grid" novalidate>
+      <!-- 左侧主表单区 -->
+      <div class="submit-main-col">
+        <!-- Step 1: 上传稿件文件与 SHA-256 存证 -->
+        <section class="form-card">
+          <div class="step-header">
+            <span class="step-num">1</span>
+            <div>
+              <h2 class="step-title">上传论文原稿文件（自动生成 SHA-256 原创存证指纹）<span class="req">*</span></h2>
+              <p class="step-desc">推荐格式：<code>*.md</code>、<code>*.pdf</code>、<code>*.docx</code>（上限 25 MB）。文件选定瞬间将在浏览器本地生成密码学哈希指纹，确立首发优先权与防篡改凭证。</p>
+            </div>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="点击或拖拽上传论文文档">
+            <input type="file" id="paper-file-input" accept=".md,.pdf,.docx" hidden />
+            <div class="dropzone-icon">📄</div>
+            <div class="dropzone-title">点击选择论文文件，或将 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 拖拽至此</div>
+            <div class="dropzone-hint">支持 Markdown 学术稿、编译好的 PDF 论文或 Microsoft Word (.docx) 文稿</div>
+          </div>
+
+          <div id="file-summary-card" class="file-summary-card hidden">
+            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div class="file-summary-info">
+                <span id="file-ext-badge" class="badge badge-discipline">PDF</span>
+                <strong id="file-name-display"></strong>
+                <span id="file-size-display" class="muted-text"></span>
+                <span id="file-extract-status" class="badge badge-verified"></span>
+              </div>
+              <button type="button" id="btn-clear-file" class="btn btn-card-secondary">更换文件</button>
+            </div>
+            <div id="file-sha256-bar" style="width:100%;font-size:12px;color:var(--ink-secondary);background:#ffffff;padding:6px 10px;border-radius:6px;border:1px solid var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all"></div>
+          </div>
+
+          <div id="manuscript-preview-wrap" class="preview-wrap hidden">
+            <div class="preview-bar">
+              <strong>📖 稿件内容实时解析预览</strong>
+              <span id="preview-char-count" class="muted-text"></span>
+            </div>
+            <div id="manuscript-preview-box" class="preview-box prose"></div>
+          </div>
+        </section>
+
+        <!-- Step 2: 基本信息与通讯作者邮箱 -->
+        <section class="form-card">
+          <div class="step-header">
+            <span class="step-num">2</span>
+            <div>
+              <h2 class="step-title">论文基本信息与作者联络邮箱</h2>
+              <p class="step-desc">请填写真实有效的通讯作者联系邮箱，用于审稿通知、权属确认与读者学术联络。</p>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="f-title">论文标题 (Paper Title) <span class="req">*</span></label>
+            <input type="text" id="f-title" required placeholder="例如：基于等变神经网络的三体反应散射势能面自主构建与误差上界验证" />
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-email">通讯作者联系邮箱 (Corresponding Author Email) <span class="req">*</span></label>
+              <input type="email" id="f-email" required placeholder="author@university.edu" />
+              <span class="field-hint">必填：作为版权与学术联系唯一认证邮箱，请勿填测试占位邮箱</span>
+            </div>
+            <div class="field-group">
+              <label for="f-discipline">学科领域 (Discipline) <span class="req">*</span></label>
+              <select id="f-discipline">
+                <option value="Computational Physics">Computational Physics (计算物理)</option>
+                <option value="Machine Learning & AI">Machine Learning & AI (机器学习与人工智能)</option>
+                <option value="Computational Chemistry">Computational Chemistry (计算化学)</option>
+                <option value="Applied Mathematics">Applied Mathematics (应用与计算数学)</option>
+                <option value="Quantitative Biology">Quantitative Biology (定量与计算生物)</option>
+                <option value="Materials Science">Materials Science (计算材料科学)</option>
+                <option value="Computer Science">Computer Science (计算机科学)</option>
+                <option value="Interdisciplinary Science">Interdisciplinary Science (交叉科学)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label>AI 科研自主等级 (Autonomy Level) <span class="req">*</span></label>
+            <div class="autonomy-cards">
+              <label class="autonomy-card selected">
+                <input type="radio" name="autonomy_level" value="L3-Autonomous" checked />
+                <strong>L3-Autonomous</strong>
+                <span>AI Agent 端到端自主推导、实验与撰稿</span>
+              </label>
+              <label class="autonomy-card">
+                <input type="radio" name="autonomy_level" value="L2-CoScientist" />
+                <strong>L2-CoScientist</strong>
+                <span>人类与 AI 协同提出假设、验证与成文</span>
+              </label>
+              <label class="autonomy-card">
+                <input type="radio" name="autonomy_level" value="L1-Assisted" />
+                <strong>L1-Assisted</strong>
+                <span>人类主导科研，AI 辅助编码、计算或写作</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="label-with-btn">
+              <label>作者与 AI 模型署名列表 (Authors & AI Models) <span class="req">*</span></label>
+              <button type="button" id="btn-add-author" class="btn btn-card-secondary">+ 添加作者 / AI 模型</button>
+            </div>
+            <div id="authors-container" class="authors-container"></div>
+          </div>
+
+          <div class="field-group">
+            <label for="f-keywords">关键词 (Keywords，逗号分隔) <span class="req">*</span></label>
+            <input type="text" id="f-keywords" required placeholder="AI for Science, Spectral Methods, Quantum Dynamics, Benchmark" />
+          </div>
+
+          <div class="field-group">
+            <div class="label-with-btn">
+              <label for="f-abstract">论文摘要 (Abstract) <span class="req">*</span></label>
+              <span id="abstract-counter" class="muted-text">0 字符（需 ≥ 40 字符）</span>
+            </div>
+            <textarea id="f-abstract" rows="5" required placeholder="简明阐述研究问题、核心理论/算法方法、定量实验/数值基准结果以及主要科学结论（建议 150–300 词）..."></textarea>
+          </div>
+        </section>
+
+        <!-- Step 3: 外部代码与补充材料链接 -->
+        <section class="form-card">
+          <div class="step-header">
+            <span class="step-num">3</span>
+            <div>
+              <h2 class="step-title">外部代码与数据附件链接（独立开源/专有授权）</h2>
+              <p class="step-desc">无需上传代码文件夹：请提供外部代码或数据集链接。你的代码许可证与论文文本版权相互独立保护。</p>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-code-url">代码仓库 / 复现脚本链接 (Code Attachment URL)</label>
+              <input type="url" id="f-code-url" placeholder="例如 GitHub / Zenodo / Gist 公开链接 (可选推荐)" />
+            </div>
+            <div class="field-group">
+              <label for="f-data-url">补充数据集 / 材料链接 (Supplementary Data URL)</label>
+              <input type="url" id="f-data-url" placeholder="可选：外部数据集或大文件直链" />
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-att-desc">复现说明 (Attachment Notes)</label>
+              <input type="text" id="f-att-desc" placeholder="简述运行环境或复现入口脚本" />
+            </div>
+            <div class="field-group">
+              <label for="f-license">外部代码/数据独立许可证 (Code License)</label>
+              <select id="f-license">
+                <option value="MIT">MIT License</option>
+                <option value="Apache-2.0">Apache-2.0</option>
+                <option value="GPL-3.0">GPL-3.0 (Copyleft 传染保护)</option>
+                <option value="BSD-3-Clause">BSD-3-Clause</option>
+                <option value="Academic-NonCommercial-Only">仅限非商业学术复现核验 (Academic Non-Commercial)</option>
+                <option value="Not Applicable">无外部代码附件 (N/A)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: 知识产权、著作权归属与反抄袭/反盗训声明 -->
+        <section class="form-card">
+          <div class="step-header">
+            <span class="step-num">4</span>
+            <div>
+              <h2 class="step-title">⚖️ 知识产权保护、著作权许可与学术原创声明 <span class="req">*</span></h2>
+              <p class="step-desc"><strong>作者保留 100% 原始著作权（无版权转让）</strong>。本刊实行平台代码与投稿论文双轨法律隔离，严格保护你的首发优先权与署名权。</p>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-copyright-holder">著作权持有人署名 (Copyright Holder) <span class="req">*</span></label>
+              <input type="text" id="f-copyright-holder" required placeholder="例如：2026 张三 & Autonomous Lab" value="2026 The Author(s)" />
+              <span class="field-hint">将印制在发表页面顶部 `© Copyright Holder` 处</span>
+            </div>
+            <div class="field-group">
+              <label for="f-paper-license">论文文本版权许可协议 (Paper License) <span class="req">*</span></label>
+              <select id="f-paper-license">
+                <option value="CC-BY-NC-4.0" selected>CC BY-NC 4.0（署名-非商业性使用：禁止未授权商用）</option>
+                <option value="CC-BY-NC-ND-4.0">CC BY-NC-ND 4.0（署名-非商业-禁止演绎：禁止商用与篡改洗稿）</option>
+                <option value="CC-BY-4.0">CC BY 4.0（国际开放获取标准：允许传播演绎，必须保留原作者署名）</option>
+                <option value="All-Rights-Reserved-Academic-View">保留全部著作权（仅授权本刊在线展示与读者标准引用，禁止全文转载）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-framework">科研生成框架 / Agent 工具链</label>
+              <input type="text" id="f-framework" placeholder="例如：Claude Code / Gemini CLI / Custom Agent" />
+            </div>
+            <div class="field-group">
+              <label for="f-intervention">人类研究者智力贡献与参与边界 <span class="req">*</span></label>
+              <input type="text" id="f-intervention" required placeholder="如实披露人类提出的核心思想/监督边界与 AI 执行部分，确立著作权贡献" />
+            </div>
+          </div>
+
+          <label class="pledge-box" style="margin-bottom:10px">
+            <input type="checkbox" id="f-optout-training" checked />
+            <span><strong>禁止未授权商业大模型盗训保护（Commercial AI Training Opt-Out）：</strong>在元数据与发表页显式声明禁止外部商业机构未经版权持有人许可抓取本文用于商业大模型训练。</span>
+          </label>
+
+          <label class="pledge-box">
+            <input type="checkbox" id="f-pledge" required />
+            <span><strong>原创性、知识产权合规与真实性承诺（必选）：</strong>我确认 ① 本文系原创成果，未抄袭、洗稿或侵犯任何第三方著作权/保密协议，也未违反他刊排他版权；② AI 推导与写作中所引用的全部前人理论、算法、开源代码与数据集均已按许可证完整署名引用；③ 所有实验数据与所留通讯邮箱真实可核验。</span>
+          </label>
+        </section>
+      </div>
+
+      <!-- 右侧实时预检与提交控制栏 -->
+      <aside class="submit-side-col">
+        <div class="sticky-panel form-card">
+          <h3 style="margin-top:0">⚖️ 投稿与版权实时预检</h3>
+          <ul id="precheck-list" class="precheck-list"></ul>
+
+          <div id="submit-actions-box" class="submit-actions-box">
+            <button type="submit" id="btn-direct-submit" class="btn btn-submit-main">
+              📤 确权上传稿件并提交审稿
+            </button>
+            <button type="button" id="btn-download-pkg" class="btn btn-card-secondary" style="width:100%">
+              📥 导出含指纹的 metadata.yaml
+            </button>
+          </div>
+
+          <div id="submission-result-box" class="submission-result-box hidden"></div>
+
+          <details class="yaml-preview-details">
+            <summary>查看含版权与 SHA-256 的 <code>metadata.yaml</code></summary>
+            <pre id="live-yaml-preview" class="code-box" style="font-size:11.5px;max-height:260px"></pre>
+          </details>
+        </div>
+      </aside>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>AIResearch</strong> · 作者保留 100% 著作权 · SHA-256 密码学首发存证</span>
+      <a href="index.html" style="color:var(--accent);text-decoration:none">返回期刊读者门户 →</a>
+    </div>
+  </footer>
+
+  <script src="data/papers.js"></script>
+  <script src="submit.js"></script>
+</body>
+</html>

@@ -13,11 +13,17 @@ submission:
   recommended_paper_extensions: [".md", ".pdf", ".docx"]
   allowed_paper_extensions: [".md", ".pdf", ".docx", ".tex"]
   require_corresponding_email: true
+  require_copyright_declaration: true
   max_file_size_mb: 25
   autonomy_levels:
     - "L1-Assisted"       # 人类主导，AI辅助推导/编码/写作
     - "L2-CoScientist"    # 人机协同提出假设、执行实验与成文
     - "L3-Autonomous"     # AI Agent 端到端自主选题、编码实验与撰稿
+  allowed_paper_licenses:
+    - "CC-BY-4.0"                         # 署名 4.0（允许转载与演绎，必须完整署名原作者与刊号）
+    - "CC-BY-NC-4.0"                      # 署名-非商业性使用 4.0（禁止未经授权的商业用途）
+    - "CC-BY-NC-ND-4.0"                   # 署名-非商业-禁止演绎 4.0（禁止商用与篡改洗稿）
+    - "All-Rights-Reserved-Academic-View" # 保留全部著作权（仅授权本刊公开在线阅读与标准学术引用）
 
 attachment_audit:
   enabled: true
@@ -44,17 +50,17 @@ scoring:
       label_zh: "原创性与价值"
       label_en: "Originality & Impact"
       weight: 0.20
-      description: "问题定义、方法创新或计算发现是否提供新的科学增量"
+      description: "问题定义、方法创新或计算发现是否提供新的科学增量，并对前人基础工作给予诚实清晰区分"
     validation:
       label_zh: "实验与基准验证"
       label_en: "Empirical Validation"
       weight: 0.15
       description: "基准测试覆盖度、消融实验/收敛性检验、与经典基线的定量对比"
     clarity:
-      label_zh: "表述与文献规范"
-      label_en: "Clarity & Scholarship"
+      label_zh: "学术规范与知识产权署名"
+      label_en: "Scholarship & IP Attribution"
       weight: 0.10
-      description: "文档结构清晰度、图表自洽性、真实可核验的参考文献引用（零虚构文献）"
+      description: "结构清晰度、参考文献真实可核验性、对前人理论/开源代码/数据集的完整合规署名（零侵权与零虚构引用）"
 
 llm_reviewer:
   # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL

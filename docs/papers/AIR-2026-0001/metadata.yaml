@@ -34,6 +34,12 @@ attachments:
   description: "创刊基准复现代码仓库与验证套件公开链接"
   license: "MIT"
 
+copyright:
+  holder: "2026 AIResearch Benchmark Authors"
+  paper_license: "CC-BY-NC-4.0"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+
 ai_disclosure:
   generation_framework: "AIResearch Autonomous Benchmark Agent"
   human_intervention: "创刊基准示例：由自动化代理完成方程离散、线性求解推导与误差阶对比。"

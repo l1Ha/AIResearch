@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Validate an AIResearch submission directory (metadata, author email, .md/.pdf/.docx manuscript, and attachment links)."""
+"""Validate an AIResearch submission directory (metadata, author email, .md/.pdf/.docx manuscript,
+attachment links, SHA-256 cryptographic priority proof, and Intellectual Property / Copyright declarations)."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -23,6 +25,7 @@ REQUIRED_TOP_FIELDS = [
     "keywords",
     "abstract",
     "paper_file",
+    "copyright",
     "ai_disclosure",
 ]
 
@@ -42,6 +45,14 @@ def is_valid_http_url(url_str: str) -> bool:
         return parsed.scheme in {"http", "https"} and bool(parsed.netloc) and "." in parsed.netloc
     except Exception:
         return False
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def extract_bib_keys(bib_text: str) -> set[str]:
@@ -77,6 +88,12 @@ def validate_submission(
     allowed_levels = set(sub_cfg.get("autonomy_levels", []))
     allowed_exts = set(sub_cfg.get("allowed_paper_extensions", [".md", ".pdf", ".docx", ".tex"]))
     recommended_exts = sub_cfg.get("recommended_paper_extensions", [".md", ".pdf", ".docx"])
+    allowed_licenses = set(
+        sub_cfg.get(
+            "allowed_paper_licenses",
+            ["CC-BY-4.0", "CC-BY-NC-4.0", "CC-BY-NC-ND-4.0", "All-Rights-Reserved-Academic-View"],
+        )
+    )
     max_mb = float(sub_cfg.get("max_file_size_mb", 25))
 
     meta_path = sub_dir / "metadata.yaml"
@@ -102,7 +119,7 @@ def validate_submission(
         if field not in meta or meta[field] in (None, "", []):
             errors.append(f"Missing or empty required field in metadata.yaml: '{field}'")
 
-    # Validate required corresponding author email
+    # 1. Validate corresponding author email
     corr_email = str(meta.get("corresponding_email", "")).strip()
     if corr_email:
         if not EMAIL_RE.match(corr_email):
@@ -115,9 +132,7 @@ def validate_submission(
             )
 
     if meta.get("autonomy_level") and allowed_levels and meta["autonomy_level"] not in allowed_levels:
-        errors.append(
-            f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}"
-        )
+        errors.append(f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}")
 
     authors = meta.get("authors", [])
     if not isinstance(authors, list) or len(authors) == 0:
@@ -136,15 +151,17 @@ def validate_submission(
     if len(abstract) < 40:
         errors.append("Abstract is too short (< 40 chars). Provide a substantive scientific abstract.")
 
-    # Validate manuscript file (*.md, *.pdf, *.docx recommended)
+    # 2. Validate manuscript file (*.md, *.pdf, *.docx) & compute SHA-256 priority fingerprint
     paper_rel = str(meta.get("paper_file", "")).strip()
     paper_path = sub_dir / paper_rel if paper_rel else None
     paper_ext = ""
     paper_text = ""
+    manuscript_sha256 = ""
     if not paper_path or not paper_path.is_file():
         errors.append(f"Declared paper_file '{paper_rel}' does not exist in {sub_dir}.")
     else:
         paper_ext = paper_path.suffix.lower()
+        manuscript_sha256 = compute_sha256(paper_path)
         if paper_ext not in allowed_exts:
             errors.append(
                 f"Unsupported manuscript format '{paper_ext}'. Recommended formats: {', '.join(recommended_exts)}"
@@ -161,7 +178,30 @@ def validate_submission(
         except Exception as exc:
             errors.append(f"Failed to read manuscript '{paper_rel}': {exc}")
 
-    # Validate optional BibTeX integrity
+    # 3. Validate Intellectual Property & Copyright Protection declaration
+    cp_info = meta.get("copyright")
+    cp_holder = ""
+    paper_license = ""
+    if not isinstance(cp_info, dict):
+        errors.append("'copyright' section in metadata.yaml must be a mapping (holder, paper_license, originality_and_ip_pledge).")
+    else:
+        cp_holder = str(cp_info.get("holder", "")).strip()
+        paper_license = str(cp_info.get("paper_license", "")).strip()
+        declared_sha = str(cp_info.get("manuscript_sha256", "") or "").strip().lower()
+        if not cp_holder:
+            errors.append("copyright.holder is required to protect author copyright attribution.")
+        if paper_license not in allowed_licenses:
+            errors.append(
+                f"Invalid or missing copyright.paper_license '{paper_license}'. Allowed: {sorted(allowed_licenses)}"
+            )
+        if cp_info.get("originality_and_ip_pledge") is not True:
+            errors.append("copyright.originality_and_ip_pledge must be true (certifying originality & third-party IP compliance).")
+        if declared_sha and manuscript_sha256 and declared_sha != manuscript_sha256:
+            errors.append(
+                f"Manuscript SHA-256 mismatch! Declared '{declared_sha[:16]}...' != actual '{manuscript_sha256[:16]}...' (file tampered or out of sync)."
+            )
+
+    # 4. Validate optional BibTeX integrity
     bib_rel = str(meta.get("bib_file", "")).strip()
     bib_entry_count = 0
     if bib_rel:
@@ -180,7 +220,7 @@ def validate_submission(
                 if missing_cites:
                     errors.append(f"Undefined citation keys referenced in manuscript: {missing_cites}")
 
-    # Validate external attachment URLs (code_url / data_url)
+    # 5. Validate external attachment URLs
     attachments = meta.get("attachments") or {}
     code_url = ""
     data_url = ""
@@ -192,7 +232,6 @@ def validate_submission(
         if data_url and not is_valid_http_url(data_url):
             errors.append(f"Invalid attachments.data_url '{data_url}'. Must be a valid http(s) link.")
 
-    # File size check
     for p in sub_dir.rglob("*"):
         if p.is_file():
             size_mb = p.stat().st_size / (1024 * 1024)
@@ -208,6 +247,9 @@ def validate_submission(
         "submission_dir": str(sub_dir),
         "title": meta.get("title", ""),
         "corresponding_email": corr_email,
+        "copyright_holder": cp_holder,
+        "paper_license": paper_license,
+        "manuscript_sha256": manuscript_sha256,
         "paper_file": paper_rel,
         "paper_format": paper_ext.lstrip("."),
         "discipline": meta.get("discipline", ""),

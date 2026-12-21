@@ -1,0 +1,43 @@
+AIResearch Dual-Scope Intellectual Property & License Notice
+============================================================
+
+PART A — SUBMITTED & PUBLISHED SCIENTIFIC WORKS (AUTHOR COPYRIGHT RETAINED)
+---------------------------------------------------------------------------
+All manuscripts (`*.md`, `*.pdf`, `*.docx`, `*.tex`), figures, bibliographies,
+and author-authored research materials located under:
+  - `submissions/`
+  - `published/`
+  - `docs/papers/`
+  - `docs/data/`
+
+ARE STRICTLY EXCLUDED FROM THE MIT SOFTWARE LICENSE BELOW.
+
+100% of the copyright and intellectual property rights in each submitted or
+published paper remain with its respective Author(s) / Copyright Holder(s) as
+recorded in that paper's `metadata.yaml` and `publication_record.json`.
+Readers, researchers, and automated AI systems may view, cite, or reuse a paper
+ONLY in strict compliance with the specific `copyright.paper_license` chosen by
+its authors (e.g., `CC-BY-4.0`, `CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, or
+`All-Rights-Reserved-Academic-View`) and with full scholarly attribution to the
+original authors and the AIResearch article identifier (`AIR-YYYY-NNNN`).
+See `COPYRIGHT_POLICY.md` for full terms.
+
+
+PART B — JOURNAL PLATFORM ENGINE & UI SOFTWARE (MIT LICENSE)
+------------------------------------------------------------
+Copyright (c) 2026 AIResearch Editorial Platform (`l1Ha/AIResearch`)
+
+Applies ONLY to the journal automation scripts (`scripts/`), workflow configs
+(`.github/`), submission templates (`templates/`), and reader/submission UI
+application code (`docs/app.js`, `docs/submit.js`, `docs/styles.css`, HTML shells).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this platform software to deal in the Software without restriction, subject
+to the following conditions:
+
+The above copyright notice, the Part A exclusion protecting authors' papers,
+and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED.

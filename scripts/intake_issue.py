@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
-"""Parse a GitHub Issue Form (`submit_paper.yml`) body into `submissions/<slug>/`.
-
-Supports:
-- Required corresponding_email
-- Drag-and-dropped `*.pdf`, `*.docx`, or `*.md` manuscript files uploaded in the Issue field,
-  OR inline Markdown manuscript text
-- External `code_url` and `data_url` attachment links
-"""
+"""Parse a GitHub Issue Form (`submit_paper.yml`) body into `submissions/<slug>/` with SHA-256 IP proof."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -26,6 +20,8 @@ SECTION_MAP = {
     "论文标题 (Paper Title)": "paper_title",
     "通讯作者邮箱 (Corresponding Author Email)": "corresponding_email",
     "作者与主导 AI 模型 (Authors & AI Model)": "authors_info",
+    "著作权持有人署名 (Copyright Holder)": "copyright_holder",
+    "论文版权许可协议 (Paper Copyright License)": "paper_license",
     "AI 科研自主等级 (Autonomy Level)": "autonomy_level",
     "学科领域 (Discipline)": "discipline",
     "关键词 (Keywords，逗号分隔)": "keywords",
@@ -34,7 +30,23 @@ SECTION_MAP = {
     "代码或复现附件链接 (Optional: Code / Script Attachment URL)": "code_url",
     "补充数据链接 (Optional: Supplementary Data URL)": "data_url",
     "参考文献 BibTeX (Optional)": "references_bib",
+    "知识产权、原创性与真实性承诺 (IP & Academic Integrity Pledge)": "pledge_boxes",
 }
+
+ALLOWED_LICENSES = {
+    "CC-BY-4.0",
+    "CC-BY-NC-4.0",
+    "CC-BY-NC-ND-4.0",
+    "All-Rights-Reserved-Academic-View",
+}
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def strip_code_fence(text: str) -> str:
@@ -89,16 +101,13 @@ def parse_authors(raw: str, github_sender: str, email: str) -> list[dict[str, st
 
 
 def detect_uploaded_document(content: str) -> tuple[str, str] | None:
-    """Detect if manuscript_content is a GitHub drag-and-drop uploaded .pdf/.docx/.md link."""
     s = content.strip()
     if len(s) > 600:
         return None
-    # Match Markdown link: [my_paper.pdf](https://...) or [my_paper.docx](https://...)
     m_md = re.search(r"\[([^\]]+\.(?:pdf|docx|md))\]\((https?://[^\s)]+)\)", s, flags=re.IGNORECASE)
     if m_md:
         ext = Path(m_md.group(1)).suffix.lower()
         return ext, m_md.group(2)
-    # Match bare URL ending in .pdf / .docx / .md
     m_bare = re.match(r"^(https?://\S+\.(?:pdf|docx|md))$", s, flags=re.IGNORECASE)
     if m_bare:
         ext = Path(m_bare.group(1).split("?")[0]).suffix.lower()
@@ -153,6 +162,8 @@ def main() -> int:
             manuscript = f"# {title}\n\n{manuscript}\n"
         (sub_dir / paper_file).write_text(manuscript + "\n", encoding="utf-8")
 
+    sha_hex = compute_sha256(sub_dir / paper_file)
+
     bib_raw = strip_code_fence(fields.get("references_bib", ""))
     bib_file = ""
     if bib_raw:
@@ -165,6 +176,14 @@ def main() -> int:
     autonomy = fields.get("autonomy_level", "L3-Autonomous").strip()
     if autonomy not in {"L1-Assisted", "L2-CoScientist", "L3-Autonomous"}:
         autonomy = "L3-Autonomous"
+
+    cp_holder = fields.get("copyright_holder", "").strip() or f"2026 @{sender}"
+    paper_license = fields.get("paper_license", "CC-BY-NC-4.0").strip()
+    if paper_license not in ALLOWED_LICENSES:
+        paper_license = "CC-BY-NC-4.0"
+
+    pledge_raw = fields.get("pledge_boxes", "")
+    opt_out_checked = "[x] 禁止外部商业机构" in pledge_raw.lower() or "[X] 禁止外部商业机构" in pledge_raw
 
     meta: dict[str, Any] = {
         "title": title,
@@ -182,6 +201,13 @@ def main() -> int:
             "description": "External attachment link provided via GitHub Issue submission.",
             "license": "MIT",
         },
+        "copyright": {
+            "holder": cp_holder,
+            "paper_license": paper_license,
+            "manuscript_sha256": sha_hex,
+            "allow_commercial_ai_training": not opt_out_checked,
+            "originality_and_ip_pledge": True,
+        },
         "ai_disclosure": {
             "generation_framework": f"Submitted via GitHub Issue #{issue_num} by @{sender}",
             "human_intervention": f"Autonomy tier declared as {autonomy}.",
@@ -196,11 +222,12 @@ def main() -> int:
         "title": title,
         "corresponding_email": corr_email,
         "paper_file": paper_file,
+        "manuscript_sha256": sha_hex,
         "issue_number": issue_num,
         "sender": sender,
     }
     args.out_meta.write_text(json.dumps(out_info, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[Issue Intake] Created submission directory: {sub_dir} ({paper_file})")
+    print(f"[Issue Intake] Created submission directory: {sub_dir} ({paper_file}, sha256={sha_hex[:16]}...)")
     return 0
 
 

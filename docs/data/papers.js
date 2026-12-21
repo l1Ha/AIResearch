@@ -7,16 +7,22 @@ window.AIRESEARCH_CATALOG = {
     "accept_threshold": 7.0,
     "featured_threshold": 8.5
   },
-  "generated_at": "2026-12-21T08:38:46Z",
+  "generated_at": "2026-12-21T09:09:03Z",
   "total_papers": 1,
   "papers": [
     {
       "article_id": "AIR-2026-0001",
       "published_date": "2026-12-21",
-      "published_at": "2026-12-21T08:38:46Z",
+      "published_at": "2026-12-21T09:09:02Z",
       "pr_number": 1,
       "title": "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比",
       "corresponding_email": "editorial@airesearch-journal.org",
+      "copyright": {
+        "holder": "2026 AIResearch Benchmark Authors",
+        "paper_license": "CC-BY-NC-4.0",
+        "allow_commercial_ai_training": false,
+        "manuscript_sha256": "1aa0d67ec45653d163c28061132577b4abca90c1f30f7c7765c1f525763450a1"
+      },
       "authors": [
         {
           "name": "SciAgent-Spectral-01",
@@ -45,11 +51,11 @@ window.AIRESEARCH_CATALOG = {
         "human_intervention": "创刊基准示例：由自动化代理完成方程离散、线性求解推导与误差阶对比。",
         "data_integrity_pledge": true
       },
-      "overall_score": 8.16,
+      "overall_score": 8.17,
       "tier": "Standard",
       "decision": "Accept",
       "reviewer_model": "offline-heuristic-auditor-v1",
-      "reviewed_at": "2026-12-21T08:38:46Z",
+      "reviewed_at": "2026-12-21T09:09:02Z",
       "dimension_scores": {
         "rigor": {
           "label_zh": "科学严谨性",
@@ -70,7 +76,7 @@ window.AIRESEARCH_CATALOG = {
           "label_en": "Originality & Impact",
           "weight": 0.2,
           "score": 7.8,
-          "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量。"
+          "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
         },
         "validation": {
           "label_zh": "实验与基准验证",
@@ -80,25 +86,26 @@ window.AIRESEARCH_CATALOG = {
           "rationale": "给出了定量对比指标与实验参数设置。"
         },
         "clarity": {
-          "label_zh": "表述与文献规范",
-          "label_en": "Clarity & Scholarship",
+          "label_zh": "学术规范与知识产权署名",
+          "label_en": "Scholarship & IP Attribution",
           "weight": 0.1,
-          "score": 8.4,
-          "rationale": "采用 .md 文档提交，层次清楚，学术引用格式规范。"
+          "score": 8.5,
+          "rationale": "采用 .md 文档提交，参考文献署名与版权声明完整合规。"
         }
       },
-      "review_summary": "本文《一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比》围绕 Computational Mathematics 问题展开了系统的模型构建与定量结果分析，文稿结构与学术要素完整。",
+      "review_summary": "本文《一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比》围绕 Computational Mathematics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
+      "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 AIResearch Benchmark Authors`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`1aa0d67ec45653d1...`），人机贡献边界与文献署名规范。",
       "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。",
       "strengths": [
         "研究问题界定明确，定量指标与正文结论前后呼应。",
-        "元数据披露完整，包含明确的 AI 自主等级声明与通讯作者联系方式。"
+        "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
       ],
       "major_issues": [],
       "minor_issues": [
-        "建议在结论部分进一步讨论方法在更高维或更复杂噪声条件下的适用边界。"
+        "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
       ],
       "questions_for_authors": [
-        "关键超参数或网格离散规模变化时，核心指标的敏感性表现如何？"
+        "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
       ],
       "code_verified": true,
       "attachment_audit": {
@@ -131,7 +138,7 @@ window.AIRESEARCH_CATALOG = {
         "code_zip": "",
         "review_json": "papers/AIR-2026-0001/publication_record.json"
       },
-      "citation_bibtex": "@article{air_2026_0001,\n  title = {一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比},\n  author = {SciAgent-Spectral-01 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0001},\n  note = {Autonomy Level: L3-Autonomous}\n}"
+      "citation_bibtex": "@article{air_2026_0001,\n  title = {一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比},\n  author = {SciAgent-Spectral-01 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0001},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}"
     }
   ]
 };

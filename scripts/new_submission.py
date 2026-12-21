@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Scaffold a new submission directory under `submissions/` supporting *.md, *.pdf, and *.docx manuscripts."""
+"""Scaffold a new submission directory under `submissions/` supporting *.md, *.pdf, *.docx manuscripts
+and explicit Intellectual Property / Copyright protection metadata."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import re
 import shutil
 import sys
@@ -18,8 +20,16 @@ def slugify(text: str) -> str:
     return s or "untitled-paper"
 
 
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder.")
+    parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder with IP protection.")
     parser.add_argument("--slug", required=True, help="Short identifier, e.g. spectral-helmholtz-solver")
     parser.add_argument("--email", required=True, help="Corresponding author contact email (required)")
     parser.add_argument("--title", default=None, help="Paper title to pre-fill in metadata.yaml")
@@ -33,13 +43,25 @@ def main() -> int:
     parser.add_argument("--code-url", default="", help="Optional URL link to external code repository/archive")
     parser.add_argument("--data-url", default="", help="Optional URL link to external dataset/supplementary files")
     parser.add_argument(
+        "--paper-license",
+        choices=["CC-BY-4.0", "CC-BY-NC-4.0", "CC-BY-NC-ND-4.0", "All-Rights-Reserved-Academic-View"],
+        default="CC-BY-NC-4.0",
+        help="Author-retained copyright license for the manuscript (default: CC-BY-NC-4.0)",
+    )
+    parser.add_argument(
+        "--copyright-holder",
+        default=None,
+        help="Copyright holder name (default: '<Year> The Author(s)')",
+    )
+    parser.add_argument(
         "--autonomy",
         choices=["L1-Assisted", "L2-CoScientist", "L3-Autonomous"],
         default="L3-Autonomous",
     )
     args = parser.parse_args()
 
-    ym = dt.datetime.now().strftime("%Y-%m")
+    now = dt.datetime.now()
+    ym = now.strftime("%Y-%m")
     folder_name = f"{ym}-{slugify(args.slug)}"
     dest = Path("submissions") / folder_name
     template_dir = Path("templates/submission_template")
@@ -89,9 +111,23 @@ def main() -> int:
     if args.data_url:
         meta["attachments"]["data_url"] = args.data_url.strip()
 
+    paper_target = dest / str(meta.get("paper_file", "paper.md"))
+    sha_hex = compute_sha256(paper_target) if paper_target.is_file() else ""
+
+    meta["copyright"] = {
+        "holder": args.copyright_holder.strip() if args.copyright_holder else f"{now.year} The Author(s)",
+        "paper_license": args.paper_license,
+        "manuscript_sha256": sha_hex,
+        "allow_commercial_ai_training": False,
+        "originality_and_ip_pledge": True,
+    }
+
     dump_yaml_file(meta, meta_path)
 
     print(f"Created new submission workspace at: {dest}")
+    print(f"  Copyright : © {meta['copyright']['holder']} ({args.paper_license})")
+    if sha_hex:
+        print(f"  SHA-256   : {sha_hex}")
     print(
         f"Next steps:\n"
         f"  1. Review {dest}/metadata.yaml and manuscript ({meta['paper_file']})\n"

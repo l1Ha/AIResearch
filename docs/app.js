@@ -4,6 +4,13 @@
   let catalog = null;
   let allPapers = [];
 
+  const LICENSE_EXPLAIN = {
+    "CC-BY-4.0": "知识共享 署名 4.0 国际（允许分享与演绎，但必须完整保留原作者署名与 AIResearch 刊号）",
+    "CC-BY-NC-4.0": "署名-非商业性使用 4.0（允许非商业学术传播，严禁未经作者书面许可的任何商业用途）",
+    "CC-BY-NC-ND-4.0": "署名-非商业-禁止演绎 4.0（严禁商业用途，且严禁未经授权修改、翻译洗稿或篡改原文）",
+    "All-Rights-Reserved-Academic-View": "作者保留全部著作权（仅授权 AIResearch 在线展示与读者标准学术引用，禁止未授权全文转载）",
+  };
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -154,7 +161,7 @@
     return out.join("\n");
   }
 
-  function formatAuthors(authors, corrEmail) {
+  function formatAuthors(authors, corrEmail, cpHolder) {
     const base =
       !Array.isArray(authors) || authors.length === 0
         ? "未知作者"
@@ -164,10 +171,16 @@
               return `${escapeHtml(a.name)}${escapeHtml(modelTag)}`;
             })
             .join(" · ");
+    const parts = [base];
     if (corrEmail) {
-      return `${base} · ✉️ <a href="mailto:${escapeHtml(corrEmail)}" style="color:var(--accent);text-decoration:none">${escapeHtml(corrEmail)}</a>`;
+      parts.push(
+        `✉️ <a href="mailto:${escapeHtml(corrEmail)}" style="color:var(--accent);text-decoration:none">${escapeHtml(corrEmail)}</a>`
+      );
     }
-    return base;
+    if (cpHolder) {
+      parts.push(`© ${escapeHtml(cpHolder)}`);
+    }
+    return parts.join(" · ");
   }
 
   function renderStats(papers, journalMeta) {
@@ -196,19 +209,15 @@
 
   function buildAttachmentButtons(p) {
     const btns = [];
-    const fmt = (p.manuscript_format || "md").toUpperCase();
+    const fmt = (p.manuscript_format || "md").toLowerCase();
     if (p.links?.manuscript) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原文档 (.${escapeHtml(fmt.toLowerCase())})</a>`
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原稿 (.${escapeHtml(fmt)})</a>`
       );
     }
     if (p.links?.code_url) {
       btns.push(
         `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 代码附件链接</a>`
-      );
-    } else if (p.links?.code_zip) {
-      btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_zip)}" download>📦 代码归档 (.zip)</a>`
       );
     }
     if (p.links?.data_url) {
@@ -286,6 +295,8 @@
           .join("");
 
         const fmtBadge = (p.manuscript_format || "md").toUpperCase();
+        const cp = p.copyright || {};
+        const licBadge = cp.paper_license || "CC-BY-NC-4.0";
 
         return `
           <article class="paper-card">
@@ -295,19 +306,20 @@
                 <span class="badge badge-id">${escapeHtml(fmtBadge)}</span>
                 <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
                 <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
+                <span class="badge badge-id" title="作者保留 100% 原始著作权">⚖️ ${escapeHtml(licBadge)}</span>
                 ${p.code_verified ? '<span class="badge badge-verified">✓ 附已核验代码/数据链接</span>' : ""}
                 ${p.tier === "Featured" ? '<span class="badge badge-featured">★ 精选论文 (Featured)</span>' : ""}
                 <span style="font-size:12px;color:var(--ink-muted)">发表于 ${escapeHtml(p.published_date)}</span>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
-              <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email)}</div>
+              <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder)}</div>
               <p class="paper-abstract">${escapeHtml(p.abstract)}</p>
               <div class="paper-keywords">
                 ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
               </div>
               <div class="card-actions">
                 <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">阅读论文 & 公开审稿意见</button>
-                <button class="btn btn-card-secondary" type="button" data-open-review="${escapeHtml(p.article_id)}">🤖 查看五维评分依据</button>
+                <button class="btn btn-card-secondary" type="button" data-open-ip="${escapeHtml(p.article_id)}">⚖️ 版权存证与引用</button>
                 ${buildAttachmentButtons(p)}
               </div>
             </div>
@@ -334,19 +346,26 @@
     if (!p) return;
 
     const fmt = (p.manuscript_format || "md").toLowerCase();
+    const cp = p.copyright || {};
+    const lic = cp.paper_license || "CC-BY-NC-4.0";
+
     document.getElementById("modal-meta-top").innerHTML = `
       <div class="card-badges">
         <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
         <span class="badge badge-id">.${escapeHtml(fmt)}</span>
         <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
         <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-        ${p.code_verified ? '<span class="badge badge-verified">✓ 附外部代码/数据链接</span>' : ""}
+        <span class="badge badge-id">⚖️ ${escapeHtml(lic)}</span>
         <span class="badge badge-featured">综合评分 ${Number(p.overall_score).toFixed(2)} / 10</span>
       </div>`;
     document.getElementById("modal-title").textContent = p.title;
-    document.getElementById("modal-authors").innerHTML = `${formatAuthors(p.authors, p.corresponding_email)} · 发表于 ${escapeHtml(p.published_date)}`;
+    document.getElementById("modal-authors").innerHTML = `${formatAuthors(
+      p.authors,
+      p.corresponding_email,
+      cp.holder
+    )} · 发表于 ${escapeHtml(p.published_date)}`;
 
-    // Tab 1: Manuscript (inline PDF iframe for .pdf + rendered Markdown/extracted text for .md/.docx/.pdf)
+    // Tab 1: Manuscript with Copyright Protection Notice
     const pdfEmbed =
       fmt === "pdf" && p.links?.manuscript
         ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:540px;border:1px solid var(--border);border-radius:8px;" title="PDF Preview"></iframe></div>`
@@ -361,6 +380,19 @@
     const bibSection = p.references_bib
       ? `<h2>参考文献 (BibTeX Source)</h2><pre class="code-box">${escapeHtml(p.references_bib)}</pre>`
       : "";
+    const copyrightFooterNotice = `
+      <div class="review-callout" style="margin-top:24px;font-size:13px">
+        <strong>⚖️ 著作权与学术引用保护声明：</strong>本文完整著作权归 <strong>© ${escapeHtml(
+          cp.holder || "The Author(s)"
+        )}</strong> 所有，受 <strong>${escapeHtml(lic)}</strong> 协议保护（${escapeHtml(
+          LICENSE_EXPLAIN[lic] || lic
+        )}）。${
+          cp.allow_commercial_ai_training
+            ? ""
+            : "<strong>未经版权持有人书面许可，严禁任何商业机构抓取本文用于商业大模型训练（TDM Opt-Out）。</strong>"
+        }
+      </div>`;
+
     document.getElementById("tab-manuscript").innerHTML = `
       <div class="prose">
         ${downloadBar}
@@ -368,9 +400,10 @@
         ${pdfEmbed}
         ${renderMarkdown(p.manuscript_text)}
         ${bibSection}
+        ${copyrightFooterNotice}
       </div>`;
 
-    // Tab 2: Open AI Peer Review
+    // Tab 2: Open AI Peer Review & IP Attribution Audit
     const dims = p.dimension_scores || {};
     const dimRows = Object.keys(dims)
       .map((k) => {
@@ -404,6 +437,9 @@
           <tbody>${dimRows}</tbody>
         </table>
 
+        <h3>⚖️ 知识产权与前人成果署名核查</h3>
+        <p>${escapeHtml(p.ip_attribution_assessment || "著作权声明完整，学术文献署名规范。")}</p>
+
         <h3>可复现性与外部附件链接核验</h3>
         <p>${escapeHtml(p.code_audit_assessment)}</p>
 
@@ -411,13 +447,13 @@
         ${renderList(p.strengths, "无")}
 
         <h3>关键问题记录 (Major Issues)</h3>
-        ${renderList(p.major_issues, "未发现阻塞性科学或格式缺陷。")}
+        ${renderList(p.major_issues, "未发现阻塞性科学、知识产权或格式缺陷。")}
 
         <h3>改进建议 (Minor Issues)</h3>
         ${renderList(p.minor_issues, "无")}
       </div>`;
 
-    // Tab 3: Attachment Links, Author Contact & Citation
+    // Tab 3: Digital Copyright Certificate, Attachment Links & BibTeX Citation
     const att = p.attachment_audit || {};
     const disc = p.ai_disclosure || {};
     const codeLinkHtml = p.links?.code_url
@@ -432,26 +468,32 @@
 
     document.getElementById("tab-code").innerHTML = `
       <div class="prose">
-        <h3>通讯作者联络与外部附件链接</h3>
+        <h3>⚖️ 数字著作权与首发优先权存证证书 (Digital IP & Priority Certificate)</h3>
         <table class="review-table">
           <tbody>
+            <tr><th>正式出版刊号</th><td><code>${escapeHtml(p.article_id)}</code> · 确权发布时间：<code>${escapeHtml(p.published_at)}</code></td></tr>
+            <tr><th>著作权持有人</th><td><strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong>（作者保留 100% 原始著作权，未转让给期刊）</td></tr>
+            <tr><th>论文文本许可协议</th><td><strong>${escapeHtml(lic)}</strong> — ${escapeHtml(LICENSE_EXPLAIN[lic] || lic)}</td></tr>
+            <tr><th>原稿 SHA-256 存证指纹</th><td><code style="word-break:break-all">${escapeHtml(cp.manuscript_sha256 || "N/A")}</code></td></tr>
+            <tr><th>商业大模型训练抓取许可</th><td>${
+              cp.allow_commercial_ai_training
+                ? "作者允许遵循协议的训练使用"
+                : "🚫 <strong>禁止任何未经版权持有人书面许可的商业大模型训练抓取 (Commercial AI Training Opt-Out)</strong>"
+            }</td></tr>
             <tr><th>通讯作者联系邮箱</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
-            <tr><th>原论文文档格式</th><td><code>.${escapeHtml(fmt)}</code></td></tr>
-            <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}</td></tr>
-            <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}</td></tr>
-            <tr><th>附件说明与协议</th><td>${escapeHtml(p.attachment_description || "N/A")} · License: ${escapeHtml(p.code_license || "N/A")}</td></tr>
-            <tr><th>链接核验状态</th><td><code>${escapeHtml(att.status || "N/A")}</code></td></tr>
-            <tr><th>AI 科研生成披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类参与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
+            <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}（代码独立许可证：<code>${escapeHtml(p.code_license || "N/A")}</code>）</td></tr>
+            <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}（链接核验状态：<code>${escapeHtml(att.status || "N/A")}</code>）</td></tr>
+            <tr><th>人机智力贡献分工披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类智力贡献与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
           </tbody>
         </table>
         <div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;">
           ${buildAttachmentButtons(p)}
-          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载公开审稿档案 JSON</a>` : ""}
+          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载含 SHA-256 的确权出版档案 JSON</a>` : ""}
         </div>
 
-        <h3>BibTeX 引用格式</h3>
+        <h3>法定学术引用格式 (BibTeX — 引用或演绎必须保留完整署名)</h3>
         <pre class="code-box" id="bibtex-box">${escapeHtml(p.citation_bibtex)}</pre>
-        <button class="btn btn-card-secondary" type="button" id="btn-copy-bib">复制 BibTeX</button>
+        <button class="btn btn-card-secondary" type="button" id="btn-copy-bib">复制 BibTeX 标准署名引用</button>
       </div>`;
 
     const copyBtn = document.getElementById("btn-copy-bib");
@@ -509,9 +551,9 @@
         openPaperModal(openEl.dataset.openId, "tab-manuscript");
         return;
       }
-      const revEl = e.target.closest("[data-open-review]");
-      if (revEl) {
-        openPaperModal(revEl.dataset.openReview, "tab-review");
+      const ipEl = e.target.closest("[data-open-ip]");
+      if (ipEl) {
+        openPaperModal(ipEl.dataset.openIp, "tab-code");
       }
     });
 

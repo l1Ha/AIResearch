@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Build static reader catalog (`docs/data/papers.json` & `papers.js`) supporting *.md, *.pdf, *.docx manuscripts,
-author contact email, and external code/data attachment links."""
+author contact email, external attachment links, and SHA-256 Intellectual Property certificates."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -17,7 +18,22 @@ from extract_manuscript import extract_manuscript_text
 from yaml_util import load_yaml_file as load_yaml
 
 
-def build_bibtex(article_id: str, meta: dict[str, Any], pub_date: str, journal_title: str) -> str:
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_bibtex(
+    article_id: str,
+    meta: dict[str, Any],
+    pub_date: str,
+    journal_title: str,
+    cp_holder: str,
+    paper_license: str,
+) -> str:
     authors = " and ".join(a.get("name", "Unknown") for a in (meta.get("authors") or []))
     year = pub_date[:4] if len(pub_date) >= 4 else "2026"
     cite_key = article_id.lower().replace("-", "_")
@@ -29,7 +45,8 @@ def build_bibtex(article_id: str, meta: dict[str, Any], pub_date: str, journal_t
         f"  year = {{{year}}},\n"
         f"  volume = {{{year}}},\n"
         f"  eid = {{{article_id}}},\n"
-        f"  note = {{Autonomy Level: {meta.get('autonomy_level', 'N/A')}}}\n"
+        f"  copyright = {{{cp_holder} ({paper_license})}},\n"
+        f"  note = {{Autonomy Level: {meta.get('autonomy_level', 'N/A')}; License: {paper_license}}}\n"
         f"}}"
     )
 
@@ -63,6 +80,9 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             paper_rel = str(meta.get("paper_file", "paper.md")).strip()
             paper_path = pub_dir / paper_rel
             paper_ext = paper_path.suffix.lower().lstrip(".") if paper_path.is_file() else "md"
+            manuscript_sha256 = rec.get("manuscript_sha256") or (
+                compute_sha256(paper_path) if paper_path.is_file() else ""
+            )
             try:
                 manuscript_text = extract_manuscript_text(paper_path) if paper_path.is_file() else ""
             except Exception:
@@ -80,6 +100,11 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             data_url = str(att.get("data_url", "") if isinstance(att, dict) else rec.get("data_url", "")).strip()
             att_desc = str(att.get("description", "") if isinstance(att, dict) else "").strip()
             att_license = str(att.get("license", "") if isinstance(att, dict) else "").strip()
+
+            cp = meta.get("copyright") or rec.get("copyright") or {}
+            cp_holder = str(cp.get("holder", "2026 The Author(s)")).strip()
+            paper_license = str(cp.get("paper_license", "CC-BY-NC-4.0")).strip()
+            allow_ai_train = bool(cp.get("allow_commercial_ai_training", False))
 
             legacy_zip = rec.get("code_archive", "")
             corr_email = str(meta.get("corresponding_email") or rec.get("corresponding_email") or "").strip()
@@ -100,6 +125,12 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "pr_number": rec.get("pr_number"),
                     "title": meta.get("title", ""),
                     "corresponding_email": corr_email,
+                    "copyright": {
+                        "holder": cp_holder,
+                        "paper_license": paper_license,
+                        "allow_commercial_ai_training": allow_ai_train,
+                        "manuscript_sha256": manuscript_sha256,
+                    },
                     "authors": meta.get("authors", []),
                     "autonomy_level": meta.get("autonomy_level", ""),
                     "discipline": meta.get("discipline", ""),
@@ -113,6 +144,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "reviewed_at": review.get("reviewed_at", ""),
                     "dimension_scores": review.get("dimension_scores", {}),
                     "review_summary": review.get("summary", ""),
+                    "ip_attribution_assessment": review.get("ip_attribution_assessment", ""),
                     "code_audit_assessment": review.get("attachment_assessment") or review.get("code_audit_assessment", ""),
                     "strengths": review.get("strengths", []),
                     "major_issues": review.get("major_issues", []),
@@ -139,6 +171,8 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                         meta,
                         rec.get("published_date", "2026-12-21"),
                         cfg["journal"]["title"],
+                        cp_holder,
+                        paper_license,
                     ),
                 }
             )

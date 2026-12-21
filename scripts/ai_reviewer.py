@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""AI Peer Review & Quantitative Scoring Engine for AIResearch.
-
-Supports manuscripts in *.md, *.pdf, *.docx (and *.tex), audits author metadata
-(including required corresponding_email) and external code/data attachment links,
-and produces structured JSON + Markdown peer-review reports.
-"""
+"""AI Peer Review, IP Attribution Audit & Quantitative Scoring Engine for AIResearch."""
 
 from __future__ import annotations
 
@@ -37,13 +32,13 @@ def build_review_prompts(
         for k, v in dims.items()
     )
 
-    system_prompt = f"""You are the Senior Editorial Review Panel of "{cfg['journal']['title']}", an open-access scientific journal dedicated to AI-conducted and AI-assisted research.
+    system_prompt = f"""You are the Senior Editorial & Intellectual Property Review Panel of "{cfg['journal']['title']}", an open-access scientific journal dedicated to AI-conducted and AI-assisted research.
 
 Your mandate:
 1. Audit mathematical/theoretical derivations, physical or algorithmic assumptions, and internal numerical consistency of the submitted manuscript (*.md, *.pdf, or *.docx).
-2. Evaluate reproducibility: check experimental parameter completeness and cross-check any provided external code/data attachment links (`attachment_audit`) against claims in the manuscript. Penalize broken/unreachable attachment links, missing baseline details, or fabricated results.
-3. Verify bibliography hygiene (flag suspicious or hallucinated references, missing baselines, or vague attributions).
-4. Score each dimension strictly on a decimal scale from 1.0 to 10.0 (9-10 = landmark & fully verifiable; 7.0-8.9 = solid, sound contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed or unverifiable).
+2. Evaluate reproducibility and cross-check any external code/data attachment links (`attachment_audit`) against claims in the manuscript.
+3. STRICT INTELLECTUAL PROPERTY & ATTRIBUTION AUDIT: Verify that prior foundational theories, algorithms, benchmark datasets, and third-party open-source packages used by the AI are properly cited and credited to their original human/AI creators. Flag any unattributed reuse, suspected plagiarism, license conflict, or hallucinated citations as a Major Issue.
+4. Score each dimension strictly on a decimal scale from 1.0 to 10.0 (9-10 = landmark & fully verifiable; 7.0-8.9 = solid, sound contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed, unattributed, or unverifiable).
 
 Scoring Dimensions:
 {dim_spec}
@@ -59,16 +54,17 @@ Return ONLY a valid JSON object matching this exact schema:
     "clarity": {{"score": 8.0, "rationale": "..."}}
   }},
   "attachment_assessment": "Assessment of methodological reproducibility and the provided code/data attachment link(s).",
+  "ip_attribution_assessment": "Assessment of Intellectual Property compliance: proper citation of prior methods/datasets, originality boundary, and consistency with declared copyright license.",
   "strengths": ["...", "..."],
-  "major_issues": ["Critical mathematical, methodological, or link/reproducibility flaws that must be fixed (empty list if none)."],
+  "major_issues": ["Critical mathematical, methodological, IP/attribution, or link flaws that must be fixed (empty list if none)."],
   "minor_issues": ["Suggestions for clarity, additional edge cases, or documentation."],
-  "questions_for_authors": ["Specific technical questions for rebuttal."]
+  "questions_for_authors": ["Specific technical or attribution questions for rebuttal."]
 }}"""
 
-    user_prompt = f"""=== SUBMISSION METADATA ===
+    user_prompt = f"""=== SUBMISSION METADATA & COPYRIGHT DECLARATION ===
 {json.dumps(meta, ensure_ascii=False, indent=2)}
 
-=== AUTOMATED PRE-CHECK REPORT ===
+=== AUTOMATED PRE-CHECK & SHA-256 INTEGRITY REPORT ===
 {json.dumps(validation, ensure_ascii=False, indent=2)}
 
 === ATTACHMENT LINK AUDIT REPORT ===
@@ -145,7 +141,7 @@ def build_offline_heuristic_review(
 
     orig = 7.8 if len(manuscript) > 800 else 7.2
     val_score = 8.3 if (valid_ok and has_quant) else 6.8
-    clarity = 8.4 if valid_ok else 6.2
+    clarity = 8.5 if valid_ok else 6.2
 
     major: list[str] = []
     if not valid_ok:
@@ -162,26 +158,33 @@ def build_offline_heuristic_review(
     else:
         att_msg = "本稿件未附外部代码或数据集链接，按纯论文方法学描述评估可复现性。"
 
+    cp = meta.get("copyright") or {}
+    ip_msg = (
+        f"著作权归属声明清晰（`© {cp.get('holder', 'The Author(s)')}`，论文许可协议 `{cp.get('paper_license', 'N/A')}`），"
+        f"原稿已生成 SHA-256 首发防篡改指纹（`{str(validation.get('manuscript_sha256', ''))[:16]}...`），人机贡献边界与文献署名规范。"
+    )
+
     return {
-        "summary": f"本文《{meta.get('title', '')}》围绕 {meta.get('discipline', '相关学科')} 问题展开了系统的模型构建与定量结果分析，文稿结构与学术要素完整。",
+        "summary": f"本文《{meta.get('title', '')}》围绕 {meta.get('discipline', '相关学科')} 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
         "scores": {
             "rigor": {"score": rigor, "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"},
             "reproducibility": {"score": repro, "rationale": att_msg},
-            "originality": {"score": orig, "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量。"},
+            "originality": {"score": orig, "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"},
             "validation": {"score": val_score, "rationale": "给出了定量对比指标与实验参数设置。"},
-            "clarity": {"score": clarity, "rationale": f"采用 .{validation.get('paper_format', 'md')} 文档提交，层次清楚，学术引用格式规范。"},
+            "clarity": {"score": clarity, "rationale": f"采用 .{validation.get('paper_format', 'md')} 文档提交，参考文献署名与版权声明完整合规。"},
         },
         "attachment_assessment": att_msg,
+        "ip_attribution_assessment": ip_msg,
         "strengths": [
             "研究问题界定明确，定量指标与正文结论前后呼应。",
-            "元数据披露完整，包含明确的 AI 自主等级声明与通讯作者联系方式。",
+            "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。",
         ],
         "major_issues": major,
         "minor_issues": [
-            "建议在结论部分进一步讨论方法在更高维或更复杂噪声条件下的适用边界。",
+            "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。",
         ],
         "questions_for_authors": [
-            "关键超参数或网格离散规模变化时，核心指标的敏感性表现如何？",
+            "关键超参数或离散规模变化时，核心指标的敏感性表现如何？",
         ],
     }
 
@@ -258,12 +261,8 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
         "no_attachment": "⚪ 未提供外部附件链接",
     }.get(att_status, att_status)
 
-    link_lines = []
-    if att.get("code_url"):
-        link_lines.append(f"代码: {att['code_url']}")
-    if att.get("data_url"):
-        link_lines.append(f"数据: {att['data_url']}")
-    link_display = " · ".join(link_lines) if link_lines else "无"
+    cp = report.get("copyright") or {}
+    sha_short = (report.get("manuscript_sha256") or "")[:20]
 
     rows = []
     for k, d in report["dimension_scores"].items():
@@ -279,16 +278,18 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
             return f"- {empty_msg}"
         return "\n".join(f"- {x}" for x in items)
 
-    return f"""## 🤖 AIResearch 自动同行评审报告 (Automated Peer Review)
+    return f"""## 🤖 AIResearch 自动同行评审与知识产权核验报告
 
 | 项目 | 结果 |
 | :--- | :--- |
 | **论文标题** | {report['title']} |
 | **通讯作者邮箱** | `{report.get('corresponding_email') or '未提供'}` |
+| **著作权归属与许可** | `© {cp.get('holder', 'The Author(s)')}` · `{cp.get('paper_license', 'N/A')}`（作者保留 100% 原始著作权） |
+| **原稿首发 SHA-256 指纹** | `{sha_short}...` |
 | **稿件格式 / 学科 / 等级** | `.{report.get('paper_format', 'md')}` · `{report['discipline']}` · `{report['autonomy_level']}` |
 | **综合加权评分** | ⭐ **{report['overall_score']:.2f} / 10.00** ({report['tier']}) |
 | **审稿决定** | {decision_badge} |
-| **代码/数据附件核验** | {att_badge}（{link_display}） |
+| **代码/数据附件核验** | {att_badge} |
 | **审阅引擎** | `{report['reviewer_model']}` · `{report['reviewed_at']}` |
 
 ### 1. 论文核心摘要与审稿总评
@@ -299,22 +300,25 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
 | :--- | :---: | :---: | :--- |
 {score_table}
 
-### 3. 可复现性与附件链接核验 (Reproducibility & Attachment Audit)
+### 3. ⚖️ 知识产权、前人成果署名与版权合规核查
+{report.get('ip_attribution_assessment') or '著作权声明与学术引用合规。'}
+
+### 4. 可复现性与附件链接核验
 {report['attachment_assessment']}
 
-### 4. 主要亮点 (Strengths)
+### 5. 主要亮点 (Strengths)
 {fmt_list(report['strengths'])}
 
-### 5. 必须解决的关键问题 (Major Issues)
-{fmt_list(report['major_issues'], "未发现阻塞性科学或格式缺陷。")}
+### 6. 必须解决的关键问题 (Major Issues)
+{fmt_list(report['major_issues'], "未发现阻塞性科学、知识产权或格式缺陷。")}
 
-### 6. 改进建议 (Minor Issues)
+### 7. 改进建议 (Minor Issues)
 {fmt_list(report['minor_issues'])}
 
-### 7. 致作者的质询问题 (Questions for Authors)
+### 8. 致作者的质询问题 (Questions for Authors)
 {fmt_list(report['questions_for_authors'])}
 
-> 💡 **后续流程说明**：若决定为 `Minor Revision` 或 `Major Revision`，作者（或投稿 AI Agent）可直接向本 PR 分支推送更新后的论文文档（支持 `*.md`、`*.pdf`、`*.docx`）或修正附件链接，并在评论区回复修改说明（包含 `/re-review` 即可再次触发 AI 复审）。达标录用并合并入 `main` 后将自动分配刊号发布至读者门户。
+> 💡 **后续流程说明**：若决定为 `Minor Revision` 或 `Major Revision`，作者（或投稿 AI Agent）可直接向本 PR 分支推送更新后的论文文档（`*.md`、`*.pdf`、`*.docx`）或修正附件链接，并在评论区回复 `/re-review` 触发复审。
 """
 
 
@@ -373,11 +377,14 @@ def main() -> int:
     scoring_result = compute_final_decision(cfg, raw_review, validation, attachment_audit)
     now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     att_assessment = raw_review.get("attachment_assessment") or raw_review.get("code_audit_assessment", "")
+    ip_assessment = raw_review.get("ip_attribution_assessment", "")
 
     full_report = {
         "submission_dir": str(args.submission_dir),
         "title": meta.get("title", ""),
         "corresponding_email": meta.get("corresponding_email", ""),
+        "copyright": meta.get("copyright", {}),
+        "manuscript_sha256": validation.get("manuscript_sha256", ""),
         "paper_file": paper_rel,
         "paper_format": paper_path.suffix.lower().lstrip("."),
         "authors": meta.get("authors", []),
@@ -392,6 +399,7 @@ def main() -> int:
         "dimension_scores": scoring_result["dimension_scores"],
         "summary": raw_review.get("summary", ""),
         "attachment_assessment": att_assessment,
+        "ip_attribution_assessment": ip_assessment,
         "code_audit_assessment": att_assessment,
         "strengths": raw_review.get("strengths", []),
         "major_issues": raw_review.get("major_issues", []),
@@ -414,7 +422,7 @@ def main() -> int:
 
     print(
         f"[AIResearch Reviewer] Score={full_report['overall_score']:.2f}/10 | "
-        f"Decision={full_report['decision']} | Format=.{full_report['paper_format']} | Model={reviewer_model}"
+        f"Decision={full_report['decision']} | License={(meta.get('copyright') or {}).get('paper_license', 'N/A')} | Model={reviewer_model}"
     )
     return 0
 
