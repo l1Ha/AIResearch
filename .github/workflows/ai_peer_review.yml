@@ -55,16 +55,8 @@ jobs:
             mkdir -p "trusted_journal/$SUB_DIR"
             cp -R "pr_tree/$SUB_DIR/." "trusted_journal/$SUB_DIR/"
             cp -R "pr_tree/$SUB_DIR" "/tmp/submission_audit_bundle/submission_snapshot"
-            python3 - <<PY
-          import json
-          with open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8") as f:
-              json.dump({
-                  "found": True,
-                  "pr_number": ${{ github.event.pull_request.number }},
-                  "sub_dir": "${SUB_DIR}",
-                  "head_sha": "${{ github.event.pull_request.head.sha }}"
-              }, f, indent=2)
-          PY
+            python3 -c 'import json, sys; json.dump({"found": True, "pr_number": int(sys.argv[1]), "sub_dir": sys.argv[2], "head_sha": sys.argv[3]}, open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8"), indent=2)' \
+              "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}"
           fi
 
       - name: Step 1 - Validate Metadata, Files & BibTeX (Trusted Validator)

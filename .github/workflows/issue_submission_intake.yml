@@ -56,10 +56,7 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "[Submission] ${TITLE}" \
-            --body "Automated submission generated from Issue #${ISSUE_NUM} submitted by @${SENDER}.
-
-- **Submission Directory**: \`${SUB_DIR}\`
-- **Source Issue**: #${ISSUE_NUM}")
+            --body "Automated submission generated from Issue #${ISSUE_NUM} submitted by @${SENDER} (Submission path: \`${SUB_DIR}\`).")
 
           echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           PR_NUM=$(echo "$PR_URL" | awk -F'/' '{print $NF}')
