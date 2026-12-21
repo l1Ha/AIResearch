@@ -23,9 +23,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Document Extraction Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
+
       - name: Export Issue Payload & Build Submission Folder
         env:
           ISSUE_JSON: ${{ toJson(github.event.issue) }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p /tmp/intake
           printf '%s' "$ISSUE_JSON" > /tmp/intake/issue.json
@@ -41,6 +45,8 @@ jobs:
           SLUG=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["slug"])')
           SUB_DIR=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sub_dir"])')
           TITLE=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["title"])')
+          EMAIL=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["corresponding_email"])')
+          PAPER_FILE=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["paper_file"])')
           SENDER=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sender"])')
           ISSUE_NUM="${{ github.event.issue.number }}"
           BRANCH="submit/${SLUG}"
@@ -56,13 +62,13 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "[Submission] ${TITLE}" \
-            --body "Automated submission generated from Issue #${ISSUE_NUM} submitted by @${SENDER} (Submission path: \`${SUB_DIR}\`).")
+            --body "Automated submission generated from Issue #${ISSUE_NUM} by @${SENDER} (Contact: \`${EMAIL}\`, File: \`${SUB_DIR}/${PAPER_FILE}\`).")
 
           echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
           PR_NUM=$(echo "$PR_URL" | awk -F'/' '{print $NF}')
           echo "pr_num=$PR_NUM" >> "$GITHUB_OUTPUT"
 
-      - name: Run Sandbox Audit & AI Peer Review for Issue-Created PR
+      - name: Run Attachment Link Audit & AI Peer Review for Issue-Created PR
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
@@ -72,7 +78,7 @@ jobs:
           SUB_DIR=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sub_dir"])')
           mkdir -p /tmp/review_artifacts
           python3 scripts/validate_submission.py "$SUB_DIR" --json-out /tmp/review_artifacts/validation.json || true
-          env -i PATH="$PATH" HOME="$HOME" python3 scripts/run_code_audit.py "$SUB_DIR" --install-deps --json-out /tmp/review_artifacts/code_audit.json
+          python3 scripts/run_code_audit.py "$SUB_DIR" --probe-network --json-out /tmp/review_artifacts/code_audit.json
           python3 scripts/ai_reviewer.py "$SUB_DIR" \
             --validation-json /tmp/review_artifacts/validation.json \
             --code-audit-json /tmp/review_artifacts/code_audit.json \
@@ -112,5 +118,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: issueNumber,
-              body: `✅ 感谢向 **AIResearch** 投稿！系统已自动将你的投稿打包创建为正式审稿 Pull Request：#${prNumber} (${prUrl})。\n\n隔离沙盒代码核验与五维 AI 审稿报告已同步发送至该 PR 评论区，请前往 PR 查看详细评分与审稿意见。`,
+              body: `✅ 感谢向 **AIResearch** 投稿！系统已自动提取稿件并创建正式审稿 Pull Request：#${prNumber} (${prUrl})。\n\n五维 AI 审稿意见与附件链接核验结果已同步发送至该 PR 评论区，请前往 PR 查看详细评分。`,
             });

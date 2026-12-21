@@ -38,8 +38,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Runtime Dependencies
-        run: python3 -m pip install --upgrade pip pyyaml numpy scipy
+      - name: Install Document Extraction Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
 
       - name: Process Merged Submissions into Official Published Issue
         env:
@@ -52,7 +52,7 @@ jobs:
             if [ -d "$SUB_DIR" ] && [ -f "$SUB_DIR/metadata.yaml" ]; then
               echo "Promoting merged submission: $SUB_DIR"
               python3 scripts/validate_submission.py "$SUB_DIR" --json-out /tmp/pub_val.json
-              python3 scripts/run_code_audit.py "$SUB_DIR" --install-deps --json-out /tmp/pub_code.json
+              python3 scripts/run_code_audit.py "$SUB_DIR" --probe-network --json-out /tmp/pub_code.json
               python3 scripts/ai_reviewer.py "$SUB_DIR" \
                 --validation-json /tmp/pub_val.json \
                 --code-audit-json /tmp/pub_code.json \

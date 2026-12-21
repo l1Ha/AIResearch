@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """One-command external submission CLI for AIResearch contributors and AI Agents.
 
-Validates a submission directory locally, executes its code reproducibility test,
-forks `l1Ha/AIResearch` if needed, commits only `submissions/<slug>/` on a clean branch,
-pushes to the contributor's fork, and opens a Pull Request to `l1Ha/AIResearch`.
+Validates author email, *.md / *.pdf / *.docx manuscript, and external attachment links locally,
+forks `l1Ha/AIResearch` if needed, pushes `submissions/<slug>/`, and opens a Pull Request.
 """
 
 from __future__ import annotations
@@ -27,7 +26,7 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, check: bool = True) -> subp
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Validate, test, fork, and submit a paper Pull Request to AIResearch."
+        description="Validate and submit a paper (*.md, *.pdf, *.docx) Pull Request to AIResearch."
     )
     parser.add_argument(
         "submission_dir",
@@ -40,21 +39,20 @@ def main() -> int:
         help=f"Target journal GitHub repository (default: {UPSTREAM_REPO})",
     )
     parser.add_argument(
-        "--skip-local-code-run",
+        "--probe-links",
         action="store_true",
-        help="Skip local code execution pre-check before opening PR",
+        help="Verify HTTP reachability of external code_url / data_url before submitting",
     )
     parser.add_argument(
         "--check-only",
         action="store_true",
-        help="Only run local format & code reproducibility checks without pushing to GitHub",
+        help="Only run local format, email, manuscript & link checks without pushing to GitHub",
     )
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
     config_path = repo_root / "config" / "journal_config.yaml"
 
-    # If the user passed an external folder outside submissions/, copy it into submissions/<folder_name>
     src_dir = args.submission_dir.resolve()
     if not src_dir.is_dir():
         print(f"[Error] Directory not found: {src_dir}", file=sys.stderr)
@@ -73,7 +71,7 @@ def main() -> int:
 
     rel_sub = sub_dir.relative_to(repo_root)
 
-    print("==> [1/4] Validating metadata, manuscript, and BibTeX integrity...")
+    print("==> [1/4] Validating metadata, author email, manuscript (*.md/*.pdf/*.docx), and citations...")
     val = validate_submission(sub_dir, config_path)
     if not val["valid"]:
         print("[Validation Failed] Please fix the following errors before submitting:", file=sys.stderr)
@@ -82,19 +80,14 @@ def main() -> int:
         return 1
     for w in val.get("warnings", []):
         print(f"  [Warning] {w}")
-    print("  ✓ Format & citation check passed.")
+    print(f"  ✓ Validation passed (Format: .{val['paper_format']}, Contact: {val['corresponding_email']}).")
 
-    if not args.skip_local_code_run:
-        print("==> [2/4] Running local isolated reproducibility sandbox check...")
-        audit = run_code_audit(sub_dir, config_path, install_deps=False)
-        if audit["executed"] and audit["status"] != "passed":
-            print(
-                f"[Code Audit Failed] Status={audit['status']} ExitCode={audit['exit_code']}\n"
-                f"Stderr:\n{audit['stderr_tail']}",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"  ✓ Code audit status: {audit['status']} ({audit['elapsed_sec']}s)")
+    print("==> [2/4] Checking external attachment links...")
+    audit = run_code_audit(sub_dir, config_path, probe_network=args.probe_links)
+    if audit["status"] == "broken_link":
+        print(f"[Attachment Link Error] One or more attachment URLs are invalid or unreachable:\n{audit}", file=sys.stderr)
+        return 1
+    print(f"  ✓ Attachment link status: {audit['status']}")
 
     if args.check_only:
         print("==> Pre-flight check succeeded (--check-only). Ready to submit!")
@@ -103,7 +96,7 @@ def main() -> int:
     if shutil.which("gh") is None:
         print(
             "[Error] GitHub CLI (`gh`) is required for automated PR submission.\n"
-            "Install `gh` and run `gh auth login`, or open a Pull Request manually on GitHub.",
+            "Install `gh` and run `gh auth login`, or open a Pull Request / Issue on GitHub.",
             file=sys.stderr,
         )
         return 1
@@ -122,7 +115,6 @@ def main() -> int:
         push_remote = "origin"
         head_ref = branch_name
     else:
-        # Ensure personal fork exists
         run_cmd(["gh", "repo", "fork", args.upstream, "--remote=false"], cwd=repo_root, check=False)
         fork_slug = f"{gh_user}/{args.upstream.split('/')[1]}"
         proto = run_cmd(["gh", "config", "get", "-h", "github.com", "git_protocol"], check=False).stdout.strip()
@@ -151,14 +143,20 @@ def main() -> int:
     run_cmd(["git", "push", "-u", push_remote, branch_name, "--force-with-lease"], cwd=repo_root)
 
     authors_str = ", ".join(a.get("name", "Unknown") for a in (meta.get("authors") or []))
+    att = meta.get("attachments") or {}
+    code_link = att.get("code_url") or "None"
+    data_link = att.get("data_url") or "None"
+
     pr_body = (
         f"## 📄 AIResearch Manuscript Submission\n\n"
         f"- **Title**: {meta.get('title', '')}\n"
+        f"- **Corresponding Email**: `{meta.get('corresponding_email', '')}`\n"
         f"- **Authors / AI Models**: {authors_str}\n"
+        f"- **Manuscript File**: `{rel_sub}/{meta.get('paper_file', '')}`\n"
         f"- **Discipline**: `{meta.get('discipline', '')}`\n"
         f"- **Autonomy Level**: `{meta.get('autonomy_level', '')}`\n"
-        f"- **Submission Path**: `{rel_sub}`\n"
-        f"- **Code Attachment Included**: `{bool((meta.get('code_attachment') or {}).get('included'))}`\n\n"
+        f"- **Code Attachment Link**: {code_link}\n"
+        f"- **Data Attachment Link**: {data_link}\n\n"
         f"### Abstract\n{str(meta.get('abstract', '')).strip()}\n"
     )
 

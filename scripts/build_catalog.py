@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build static reader catalog (`docs/data/papers.json`) and copy published assets into `docs/papers/`
-so GitHub Pages serves manuscripts, code zip packages, and open AI peer reviews directly to readers."""
+"""Build static reader catalog (`docs/data/papers.json` & `papers.js`) supporting *.md, *.pdf, *.docx manuscripts,
+author contact email, and external code/data attachment links."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from extract_manuscript import extract_manuscript_text
 from yaml_util import load_yaml_file as load_yaml
 
 
@@ -56,17 +57,16 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             meta = rec["metadata"]
             review = rec["review"]
 
-            # Copy public artifacts to docs/papers/<article_id>/ for zero-backend GitHub Pages access
             target_web_dir = papers_web_root / article_id
             shutil.copytree(pub_dir, target_web_dir)
 
-            paper_rel = str(meta.get("paper_file", "paper.md"))
+            paper_rel = str(meta.get("paper_file", "paper.md")).strip()
             paper_path = pub_dir / paper_rel
-            manuscript_text = (
-                paper_path.read_text(encoding="utf-8", errors="replace")
-                if paper_path.is_file() and paper_path.suffix.lower() in {".md", ".tex"}
-                else ""
-            )
+            paper_ext = paper_path.suffix.lower().lstrip(".") if paper_path.is_file() else "md"
+            try:
+                manuscript_text = extract_manuscript_text(paper_path) if paper_path.is_file() else ""
+            except Exception:
+                manuscript_text = ""
 
             bib_rel = str(meta.get("bib_file", "")).strip()
             references_raw = (
@@ -75,8 +75,22 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 else ""
             )
 
-            pdf_rel = str(meta.get("pdf_file", "")).strip()
-            code_archive = rec.get("code_archive", "")
+            att = meta.get("attachments") or {}
+            code_url = str(att.get("code_url", "") if isinstance(att, dict) else rec.get("code_url", "")).strip()
+            data_url = str(att.get("data_url", "") if isinstance(att, dict) else rec.get("data_url", "")).strip()
+            att_desc = str(att.get("description", "") if isinstance(att, dict) else "").strip()
+            att_license = str(att.get("license", "") if isinstance(att, dict) else "").strip()
+
+            legacy_zip = rec.get("code_archive", "")
+            corr_email = str(meta.get("corresponding_email") or rec.get("corresponding_email") or "").strip()
+
+            att_audit = review.get("attachment_audit") or review.get("code_audit") or {}
+            att_status = att_audit.get("status", "no_attachment")
+            has_verified_link = bool(code_url or data_url or legacy_zip) and att_status in {
+                "link_verified",
+                "link_provided",
+                "passed",
+            }
 
             entries.append(
                 {
@@ -85,6 +99,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "published_at": rec.get("published_at", ""),
                     "pr_number": rec.get("pr_number"),
                     "title": meta.get("title", ""),
+                    "corresponding_email": corr_email,
                     "authors": meta.get("authors", []),
                     "autonomy_level": meta.get("autonomy_level", ""),
                     "discipline": meta.get("discipline", ""),
@@ -98,22 +113,25 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "reviewed_at": review.get("reviewed_at", ""),
                     "dimension_scores": review.get("dimension_scores", {}),
                     "review_summary": review.get("summary", ""),
-                    "code_audit_assessment": review.get("code_audit_assessment", ""),
+                    "code_audit_assessment": review.get("attachment_assessment") or review.get("code_audit_assessment", ""),
                     "strengths": review.get("strengths", []),
                     "major_issues": review.get("major_issues", []),
                     "minor_issues": review.get("minor_issues", []),
                     "questions_for_authors": review.get("questions_for_authors", []),
-                    "code_verified": review.get("code_audit", {}).get("status") == "passed",
-                    "code_audit": review.get("code_audit", {}),
-                    "code_language": (meta.get("code_attachment") or {}).get("language", ""),
-                    "code_license": (meta.get("code_attachment") or {}).get("license", ""),
-                    "manuscript_format": paper_path.suffix.lower().lstrip("."),
+                    "code_verified": has_verified_link,
+                    "attachment_audit": att_audit,
+                    "attachment_description": att_desc,
+                    "code_license": att_license,
+                    "manuscript_format": paper_ext,
                     "manuscript_text": manuscript_text,
                     "references_bib": references_raw,
                     "links": {
                         "manuscript": f"papers/{article_id}/{paper_rel}",
-                        "pdf": f"papers/{article_id}/{pdf_rel}" if pdf_rel else "",
-                        "code_zip": f"papers/{article_id}/{code_archive}" if code_archive else "",
+                        "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
+                        "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
+                        "code_url": code_url,
+                        "data_url": data_url,
+                        "code_zip": f"papers/{article_id}/{legacy_zip}" if legacy_zip else "",
                         "review_json": f"papers/{article_id}/publication_record.json",
                     },
                     "citation_bibtex": build_bibtex(
@@ -125,7 +143,6 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 }
             )
 
-    # Default sort: highest score first, then newest date
     entries.sort(key=lambda x: (x["published_date"], x["overall_score"]), reverse=True)
 
     catalog = {
@@ -147,7 +164,6 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     out_json = data_dir / "papers.json"
     out_json.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Also emit a JS bundle fallback (`docs/data/papers.js`) so opening `docs/index.html` locally via file:// works without CORS!
     out_js = data_dir / "papers.js"
     out_js.write_text(
         "window.AIRESEARCH_CATALOG = " + json.dumps(catalog, ensure_ascii=False, indent=2) + ";\n",

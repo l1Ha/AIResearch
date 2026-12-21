@@ -12,17 +12,12 @@
       .replace(/"/g, "&quot;");
   }
 
-  // Lightweight self-contained Markdown + LaTeX math symbol renderer (zero external CDN needed)
   function formatInline(text) {
     let s = escapeHtml(text);
-    // Inline math $...$
     s = s.replace(/\$([^$]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
-    // Inline code
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
-    // Bold & italic
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    // Citations [@key]
     s = s.replace(/\[@([^\]]+)\]/g, '<span class="badge badge-id">[$1]</span>');
     return s;
   }
@@ -60,7 +55,7 @@
   }
 
   function renderMarkdown(md) {
-    if (!md) return "<p><em>暂无正文文本预览，请下载原始稿件查看。</em></p>";
+    if (!md) return "<p><em>暂无正文文本预览，请点击上方原文档按钮查看或下载。</em></p>";
     const lines = md.replace(/\r\n/g, "\n").split("\n");
     const out = [];
     let i = 0;
@@ -68,7 +63,6 @@
     while (i < lines.length) {
       const line = lines[i];
 
-      // Fenced code block
       if (line.trim().startsWith("```")) {
         const codeLines = [];
         i++;
@@ -81,7 +75,6 @@
         continue;
       }
 
-      // Display math $$ ... $$
       if (line.trim().startsWith("$$")) {
         const mathLines = [];
         if (line.trim() !== "$$" && line.trim().endsWith("$$") && line.trim().length > 4) {
@@ -99,7 +92,6 @@
         continue;
       }
 
-      // Markdown table
       if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:\-|]+\|[\s:\-|]*$/.test(lines[i + 1])) {
         const parseRow = (r) =>
           r
@@ -123,7 +115,6 @@
         continue;
       }
 
-      // Headings
       const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
       if (hMatch) {
         const level = hMatch[1].length;
@@ -132,7 +123,6 @@
         continue;
       }
 
-      // Unordered list
       if (/^\s*[-*]\s+/.test(line)) {
         const items = [];
         while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
@@ -143,13 +133,11 @@
         continue;
       }
 
-      // Blank line
       if (line.trim() === "") {
         i++;
         continue;
       }
 
-      // Paragraph
       const pLines = [];
       while (
         i < lines.length &&
@@ -166,14 +154,20 @@
     return out.join("\n");
   }
 
-  function formatAuthors(authors) {
-    if (!Array.isArray(authors) || authors.length === 0) return "未知作者";
-    return authors
-      .map((a) => {
-        const modelTag = a.model ? ` [${a.model}]` : "";
-        return `${escapeHtml(a.name)}${escapeHtml(modelTag)}`;
-      })
-      .join(" · ");
+  function formatAuthors(authors, corrEmail) {
+    const base =
+      !Array.isArray(authors) || authors.length === 0
+        ? "未知作者"
+        : authors
+            .map((a) => {
+              const modelTag = a.model ? ` [${a.model}]` : "";
+              return `${escapeHtml(a.name)}${escapeHtml(modelTag)}`;
+            })
+            .join(" · ");
+    if (corrEmail) {
+      return `${base} · ✉️ <a href="mailto:${escapeHtml(corrEmail)}" style="color:var(--accent);text-decoration:none">${escapeHtml(corrEmail)}</a>`;
+    }
+    return base;
   }
 
   function renderStats(papers, journalMeta) {
@@ -200,6 +194,31 @@
     });
   }
 
+  function buildAttachmentButtons(p) {
+    const btns = [];
+    const fmt = (p.manuscript_format || "md").toUpperCase();
+    if (p.links?.manuscript) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原文档 (.${escapeHtml(fmt.toLowerCase())})</a>`
+      );
+    }
+    if (p.links?.code_url) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 代码附件链接</a>`
+      );
+    } else if (p.links?.code_zip) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_zip)}" download>📦 代码归档 (.zip)</a>`
+      );
+    }
+    if (p.links?.data_url) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 数据附件链接</a>`
+      );
+    }
+    return btns.join("");
+  }
+
   function renderPapersList() {
     const q = document.getElementById("search-input").value.trim().toLowerCase();
     const disc = document.getElementById("filter-discipline").value;
@@ -219,6 +238,7 @@
           p.title,
           p.abstract,
           p.discipline,
+          p.corresponding_email || "",
           ...(p.keywords || []),
           ...(p.authors || []).map((a) => `${a.name} ${a.model || ""}`),
         ]
@@ -265,27 +285,22 @@
           })
           .join("");
 
-        const codeBtn = p.links?.code_zip
-          ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_zip)}" download>📦 下载代码附件 (.zip)</a>`
-          : "";
-
-        const pdfBtn = p.links?.pdf
-          ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.pdf)}" target="_blank" rel="noopener">📕 PDF</a>`
-          : "";
+        const fmtBadge = (p.manuscript_format || "md").toUpperCase();
 
         return `
           <article class="paper-card">
             <div class="card-main">
               <div class="card-badges">
                 <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
+                <span class="badge badge-id">${escapeHtml(fmtBadge)}</span>
                 <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
                 <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-                ${p.code_verified ? '<span class="badge badge-verified">✓ 代码沙盒已复现</span>' : ""}
+                ${p.code_verified ? '<span class="badge badge-verified">✓ 附已核验代码/数据链接</span>' : ""}
                 ${p.tier === "Featured" ? '<span class="badge badge-featured">★ 精选论文 (Featured)</span>' : ""}
                 <span style="font-size:12px;color:var(--ink-muted)">发表于 ${escapeHtml(p.published_date)}</span>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
-              <div class="paper-authors">${formatAuthors(p.authors)}</div>
+              <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email)}</div>
               <p class="paper-abstract">${escapeHtml(p.abstract)}</p>
               <div class="paper-keywords">
                 ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
@@ -293,8 +308,7 @@
               <div class="card-actions">
                 <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">阅读论文 & 公开审稿意见</button>
                 <button class="btn btn-card-secondary" type="button" data-open-review="${escapeHtml(p.article_id)}">🤖 查看五维评分依据</button>
-                ${codeBtn}
-                ${pdfBtn}
+                ${buildAttachmentButtons(p)}
               </div>
             </div>
             <aside class="score-panel" aria-label="AI同行评审得分">
@@ -319,24 +333,39 @@
     const p = allPapers.find((x) => x.article_id === articleId);
     if (!p) return;
 
+    const fmt = (p.manuscript_format || "md").toLowerCase();
     document.getElementById("modal-meta-top").innerHTML = `
       <div class="card-badges">
         <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
+        <span class="badge badge-id">.${escapeHtml(fmt)}</span>
         <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
         <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-        ${p.code_verified ? '<span class="badge badge-verified">✓ 代码沙盒复现通过</span>' : ""}
+        ${p.code_verified ? '<span class="badge badge-verified">✓ 附外部代码/数据链接</span>' : ""}
         <span class="badge badge-featured">综合评分 ${Number(p.overall_score).toFixed(2)} / 10</span>
       </div>`;
     document.getElementById("modal-title").textContent = p.title;
-    document.getElementById("modal-authors").innerHTML = `${formatAuthors(p.authors)} · 发表于 ${escapeHtml(p.published_date)}`;
+    document.getElementById("modal-authors").innerHTML = `${formatAuthors(p.authors, p.corresponding_email)} · 发表于 ${escapeHtml(p.published_date)}`;
 
-    // Tab 1: Manuscript
+    // Tab 1: Manuscript (inline PDF iframe for .pdf + rendered Markdown/extracted text for .md/.docx/.pdf)
+    const pdfEmbed =
+      fmt === "pdf" && p.links?.manuscript
+        ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:540px;border:1px solid var(--border);border-radius:8px;" title="PDF Preview"></iframe></div>`
+        : "";
+    const downloadBar = p.links?.manuscript
+      ? `<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
+           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原格式论文 (.${escapeHtml(fmt)})</a>
+           ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 访问外部代码附件</a>` : ""}
+           ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 访问外部数据附件</a>` : ""}
+         </div>`
+      : "";
     const bibSection = p.references_bib
       ? `<h2>参考文献 (BibTeX Source)</h2><pre class="code-box">${escapeHtml(p.references_bib)}</pre>`
       : "";
     document.getElementById("tab-manuscript").innerHTML = `
       <div class="prose">
+        ${downloadBar}
         <div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>
+        ${pdfEmbed}
         ${renderMarkdown(p.manuscript_text)}
         ${bibSection}
       </div>`;
@@ -375,38 +404,49 @@
           <tbody>${dimRows}</tbody>
         </table>
 
-        <h3>代码与正文一致性核验</h3>
+        <h3>可复现性与外部附件链接核验</h3>
         <p>${escapeHtml(p.code_audit_assessment)}</p>
 
         <h3>主要亮点 (Strengths)</h3>
         ${renderList(p.strengths, "无")}
 
         <h3>关键问题记录 (Major Issues)</h3>
-        ${renderList(p.major_issues, "未发现阻塞性科学或复现缺陷。")}
+        ${renderList(p.major_issues, "未发现阻塞性科学或格式缺陷。")}
 
         <h3>改进建议 (Minor Issues)</h3>
         ${renderList(p.minor_issues, "无")}
       </div>`;
 
-    // Tab 3: Code Reproducibility & Citation
-    const ca = p.code_audit || {};
+    // Tab 3: Attachment Links, Author Contact & Citation
+    const att = p.attachment_audit || {};
     const disc = p.ai_disclosure || {};
+    const codeLinkHtml = p.links?.code_url
+      ? `<a href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.code_url)}</a>`
+      : "未提供";
+    const dataLinkHtml = p.links?.data_url
+      ? `<a href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.data_url)}</a>`
+      : "未提供";
+    const emailHtml = p.corresponding_email
+      ? `<a href="mailto:${escapeHtml(p.corresponding_email)}">${escapeHtml(p.corresponding_email)}</a>`
+      : "未登记";
+
     document.getElementById("tab-code").innerHTML = `
       <div class="prose">
-        <h3>隔离沙盒复现审计记录</h3>
+        <h3>通讯作者联络与外部附件链接</h3>
         <table class="review-table">
           <tbody>
-            <tr><th>沙盒核验状态</th><td><strong>${escapeHtml(ca.status || "N/A")}</strong> (退出码: ${escapeHtml(ca.exit_code ?? "N/A")})</td></tr>
-            <tr><th>实测运行耗时</th><td>${escapeHtml(ca.elapsed_sec ?? 0)} 秒</td></tr>
-            <tr><th>环境与许可证</th><td>${escapeHtml(p.code_language || "N/A")} · License: ${escapeHtml(p.code_license || "N/A")}</td></tr>
-            <tr><th>已核验输出产物</th><td><code>${escapeHtml((ca.artifacts_verified || []).join(", ") || "无")}</code></td></tr>
+            <tr><th>通讯作者联系邮箱</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
+            <tr><th>原论文文档格式</th><td><code>.${escapeHtml(fmt)}</code></td></tr>
+            <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}</td></tr>
+            <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}</td></tr>
+            <tr><th>附件说明与协议</th><td>${escapeHtml(p.attachment_description || "N/A")} · License: ${escapeHtml(p.code_license || "N/A")}</td></tr>
+            <tr><th>链接核验状态</th><td><code>${escapeHtml(att.status || "N/A")}</code></td></tr>
             <tr><th>AI 科研生成披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类参与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
           </tbody>
         </table>
         <div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;">
-          ${p.links?.code_zip ? `<a class="btn btn-card" href="${escapeHtml(p.links.code_zip)}" download>📦 下载完整可复现代码包 (.zip)</a>` : ""}
-          ${p.links?.manuscript ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener">📄 查看原始稿件源文件</a>` : ""}
-          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载原始审稿记录 JSON</a>` : ""}
+          ${buildAttachmentButtons(p)}
+          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载公开审稿档案 JSON</a>` : ""}
         </div>
 
         <h3>BibTeX 引用格式</h3>

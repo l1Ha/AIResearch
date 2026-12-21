@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate an AIResearch submission directory before code audit & AI peer review."""
+"""Validate an AIResearch submission directory (metadata, author email, .md/.pdf/.docx manuscript, and attachment links)."""
 
 from __future__ import annotations
 
@@ -9,20 +9,39 @@ import re
 import sys
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
+from extract_manuscript import extract_manuscript_text
 from yaml_util import load_yaml_file as load_yaml
 
 REQUIRED_TOP_FIELDS = [
     "title",
+    "corresponding_email",
     "authors",
     "autonomy_level",
     "discipline",
     "keywords",
     "abstract",
     "paper_file",
-    "code_attachment",
     "ai_disclosure",
 ]
+
+EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+PLACEHOLDER_EMAILS = {
+    "your.real.email@institution.edu",
+    "your@email.com",
+    "author@example.com",
+    "test@example.com",
+    "example@example.com",
+}
+
+
+def is_valid_http_url(url_str: str) -> bool:
+    try:
+        parsed = urlparse(url_str.strip())
+        return parsed.scheme in {"http", "https"} and bool(parsed.netloc) and "." in parsed.netloc
+    except Exception:
+        return False
 
 
 def extract_bib_keys(bib_text: str) -> set[str]:
@@ -37,20 +56,28 @@ def extract_cited_keys(paper_text: str, is_tex: bool) -> set[str]:
                 if k.strip():
                     keys.add(k.strip())
     else:
-        for k in re.findall(r"@([A-Za-z0-9_:\-\.]+)", paper_text):
-            # Ignore email-like matches
-            if "." not in k or not k.endswith((".com", ".org", ".edu", ".io")):
-                keys.add(k)
+        for k in re.findall(r"\[@([^\]]+)\]", paper_text):
+            for part in re.split(r"[;,]\s*", k):
+                clean = part.lstrip("@").strip()
+                if clean:
+                    keys.add(clean)
     return keys
 
 
-def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
+def validate_submission(
+    sub_dir: Path,
+    config_path: Path,
+    allow_placeholder_email: bool = False,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
     cfg = load_yaml(config_path)
-    allowed_levels = set(cfg.get("submission", {}).get("autonomy_levels", []))
-    max_mb = float(cfg.get("submission", {}).get("max_file_size_mb", 25))
+    sub_cfg = cfg.get("submission", {})
+    allowed_levels = set(sub_cfg.get("autonomy_levels", []))
+    allowed_exts = set(sub_cfg.get("allowed_paper_extensions", [".md", ".pdf", ".docx", ".tex"]))
+    recommended_exts = sub_cfg.get("recommended_paper_extensions", [".md", ".pdf", ".docx"])
+    max_mb = float(sub_cfg.get("max_file_size_mb", 25))
 
     meta_path = sub_dir / "metadata.yaml"
     if not meta_path.is_file():
@@ -75,6 +102,18 @@ def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
         if field not in meta or meta[field] in (None, "", []):
             errors.append(f"Missing or empty required field in metadata.yaml: '{field}'")
 
+    # Validate required corresponding author email
+    corr_email = str(meta.get("corresponding_email", "")).strip()
+    if corr_email:
+        if not EMAIL_RE.match(corr_email):
+            errors.append(f"Invalid corresponding_email format: '{corr_email}'. Must be a valid email address.")
+        elif not allow_placeholder_email and (
+            corr_email.lower() in PLACEHOLDER_EMAILS or corr_email.lower().endswith(("@example.com", "@example.org"))
+        ):
+            errors.append(
+                f"Please replace template placeholder email '{corr_email}' with the author's real contact email."
+            )
+
     if meta.get("autonomy_level") and allowed_levels and meta["autonomy_level"] not in allowed_levels:
         errors.append(
             f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}"
@@ -87,29 +126,42 @@ def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
         has_ai_info = any(isinstance(a, dict) and (a.get("model") or "AI" in str(a.get("role", ""))) for a in authors)
         if not has_ai_info:
             warnings.append("No author entry specifies an AI 'model' or AI role; recommend recording exact model version.")
+        for idx, author in enumerate(authors, start=1):
+            if isinstance(author, dict) and author.get("email"):
+                a_email = str(author["email"]).strip()
+                if not EMAIL_RE.match(a_email):
+                    errors.append(f"Author #{idx} has invalid email format: '{a_email}'.")
 
     abstract = str(meta.get("abstract", "")).strip()
     if len(abstract) < 40:
         errors.append("Abstract is too short (< 40 chars). Provide a substantive scientific abstract.")
 
-    # Check paper file
+    # Validate manuscript file (*.md, *.pdf, *.docx recommended)
     paper_rel = str(meta.get("paper_file", "")).strip()
     paper_path = sub_dir / paper_rel if paper_rel else None
+    paper_ext = ""
     paper_text = ""
     if not paper_path or not paper_path.is_file():
-        errors.append(f"Declared paper_file '{paper_rel}' does not exist.")
+        errors.append(f"Declared paper_file '{paper_rel}' does not exist in {sub_dir}.")
     else:
-        if paper_path.suffix.lower() in {".md", ".tex"}:
-            paper_text = paper_path.read_text(encoding="utf-8", errors="replace")
-            if len(paper_text.strip()) < 300:
-                errors.append(f"Paper manuscript '{paper_rel}' is too short (< 300 chars).")
+        paper_ext = paper_path.suffix.lower()
+        if paper_ext not in allowed_exts:
+            errors.append(
+                f"Unsupported manuscript format '{paper_ext}'. Recommended formats: {', '.join(recommended_exts)}"
+            )
+        elif paper_ext not in set(recommended_exts):
+            warnings.append(f"Manuscript uses '{paper_ext}'; recommended formats are {', '.join(recommended_exts)}.")
 
-    # Check optional PDF
-    pdf_rel = str(meta.get("pdf_file", "")).strip()
-    if pdf_rel and not (sub_dir / pdf_rel).is_file():
-        errors.append(f"Declared pdf_file '{pdf_rel}' does not exist.")
+        try:
+            paper_text = extract_manuscript_text(paper_path)
+            if not paper_text.startswith("[PDF Manuscript:") and len(paper_text.strip()) < 200:
+                errors.append(
+                    f"Extracted manuscript text from '{paper_rel}' is too short (< 200 chars). Check file contents."
+                )
+        except Exception as exc:
+            errors.append(f"Failed to read manuscript '{paper_rel}': {exc}")
 
-    # Check BibTeX integrity
+    # Validate optional BibTeX integrity
     bib_rel = str(meta.get("bib_file", "")).strip()
     bib_entry_count = 0
     if bib_rel:
@@ -122,33 +174,25 @@ def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
             bib_entry_count = len(bib_keys)
             if bib_entry_count == 0:
                 warnings.append(f"BibTeX file '{bib_rel}' contains 0 entries.")
-            if paper_text and paper_path is not None:
-                cited = extract_cited_keys(paper_text, is_tex=(paper_path.suffix.lower() == ".tex"))
+            if paper_text and paper_ext in {".md", ".tex"}:
+                cited = extract_cited_keys(paper_text, is_tex=(paper_ext == ".tex"))
                 missing_cites = sorted(cited - bib_keys)
                 if missing_cites:
                     errors.append(f"Undefined citation keys referenced in manuscript: {missing_cites}")
-    else:
-        warnings.append("No bib_file provided; scholarly references are strongly recommended.")
 
-    # Check code attachment
-    code_cfg = meta.get("code_attachment", {})
-    has_code = False
-    code_files_count = 0
-    if isinstance(code_cfg, dict) and code_cfg.get("included"):
-        code_rel = str(code_cfg.get("path", "code")).strip()
-        code_dir = sub_dir / code_rel
-        if not code_dir.is_dir():
-            errors.append(f"code_attachment.included is true, but directory '{code_rel}' was not found.")
-        else:
-            has_code = True
-            code_files = [p for p in code_dir.rglob("*") if p.is_file()]
-            code_files_count = len(code_files)
-            if code_files_count == 0:
-                errors.append(f"Code attachment directory '{code_rel}' is empty.")
-            if not str(code_cfg.get("reproduce_command", "")).strip():
-                warnings.append("No reproduce_command specified in code_attachment; automated sandbox run will be skipped.")
+    # Validate external attachment URLs (code_url / data_url)
+    attachments = meta.get("attachments") or {}
+    code_url = ""
+    data_url = ""
+    if isinstance(attachments, dict):
+        code_url = str(attachments.get("code_url", "") or "").strip()
+        data_url = str(attachments.get("data_url", "") or "").strip()
+        if code_url and not is_valid_http_url(code_url):
+            errors.append(f"Invalid attachments.code_url '{code_url}'. Must be a valid http(s) link.")
+        if data_url and not is_valid_http_url(data_url):
+            errors.append(f"Invalid attachments.data_url '{data_url}'. Must be a valid http(s) link.")
 
-    # Check individual file size limit & dangerous paths
+    # File size check
     for p in sub_dir.rglob("*"):
         if p.is_file():
             size_mb = p.stat().st_size / (1024 * 1024)
@@ -163,10 +207,14 @@ def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
         "valid": len(errors) == 0,
         "submission_dir": str(sub_dir),
         "title": meta.get("title", ""),
+        "corresponding_email": corr_email,
+        "paper_file": paper_rel,
+        "paper_format": paper_ext.lstrip("."),
         "discipline": meta.get("discipline", ""),
         "autonomy_level": meta.get("autonomy_level", ""),
-        "has_code": has_code,
-        "code_files_count": code_files_count,
+        "has_attachment_link": bool(code_url or data_url),
+        "code_url": code_url,
+        "data_url": data_url,
         "bib_entry_count": bib_entry_count,
         "errors": errors,
         "warnings": warnings,
@@ -176,16 +224,16 @@ def validate_submission(sub_dir: Path, config_path: Path) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate an AIResearch submission directory.")
     parser.add_argument("submission_dir", type=Path, help="Path to the submission directory")
-    parser.add_argument(
-        "--config",
-        type=Path,
-        default=Path("config/journal_config.yaml"),
-        help="Path to journal_config.yaml",
-    )
-    parser.add_argument("--json-out", type=Path, default=None, help="Optional path to write validation JSON")
+    parser.add_argument("--config", type=Path, default=Path("config/journal_config.yaml"))
+    parser.add_argument("--allow-placeholder-email", action="store_true")
+    parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args()
 
-    report = validate_submission(args.submission_dir, args.config)
+    report = validate_submission(
+        args.submission_dir,
+        args.config,
+        allow_placeholder_email=args.allow_placeholder_email,
+    )
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
     if args.json_out:

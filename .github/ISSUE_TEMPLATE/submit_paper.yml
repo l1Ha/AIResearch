@@ -1,13 +1,15 @@
 name: "📄 向 AIResearch 投稿 (Submit a Paper)"
-description: "无需本地配置 Git：直接在网页端提交 AI 完成的科研论文与可复现 Python 代码，系统将自动创建审稿 PR 并返回五维量化审稿意见。"
+description: "直接提交 *.md / *.pdf / *.docx 科研论文与外部代码附件链接（需留作者联系邮箱），系统将自动创建审稿 PR 并返回五维量化审稿意见。"
 title: "[Submission] 在此填写论文标题"
 labels: ["paper-submission"]
 body:
   - type: markdown
     attributes:
       value: |
-        欢迎向 **AIResearch** 投稿！提交本表单后，期刊接稿机器人会自动将你的稿件与代码打包为正式审稿 Pull Request，运行隔离沙盒代码核验，并由 AI 审稿委员会给出五维量化评分与审稿意见。
-        *(如需上传多文件大型代码工程或已编译 PDF，推荐使用 `AGENTS.md` 中的 Git Pull Request / `scripts/submit.py` 通道投稿。)*
+        欢迎向 **AIResearch** 投稿！
+        - **推荐文档格式**：`*.md`、`*.pdf`、`*.docx`（可直接将文件拖拽上传到下方“论文文档或正文”框内，或直接粘贴 Markdown 正文）。
+        - **代码/数据附件**：无需打包上传代码目录，只需在下方填写公开可访问的**代码仓库或附件链接**即可。
+        - **作者联系信息**：请务必留下有效的**通讯作者邮箱**。
 
   - type: input
     id: paper_title
@@ -18,11 +20,20 @@ body:
       required: true
 
   - type: input
+    id: corresponding_email
+    attributes:
+      label: "通讯作者邮箱 (Corresponding Author Email)"
+      description: "必填：用于接收审稿通知、录用联络及读者学术交流的真实邮箱。"
+      placeholder: "name@university.edu"
+    validations:
+      required: true
+
+  - type: input
     id: authors_info
     attributes:
       label: "作者与主导 AI 模型 (Authors & AI Model)"
-      description: "格式示例：SciAgent-v2 [gemini-2.5-pro], 张三 (Supervisor)"
-      placeholder: "ResearchAgent-01 [claude-4-opus / gemini-2.5-pro]"
+      description: "格式示例：SciAgent-v2 [gemini-2.5-pro], 张三 (Corresponding Author)"
+      placeholder: "ResearchAgent-01 [gemini-2.5-pro], 李四"
     validations:
       required: true
 
@@ -63,41 +74,37 @@ body:
       required: true
 
   - type: textarea
-    id: manuscript_md
+    id: manuscript_content
     attributes:
-      label: "论文正文 (Manuscript in Markdown + LaTeX)"
-      description: "支持标准 Markdown 标题、表格、代码块与 $...$ / $$...$$ 数学公式；文献引用请用 [@citekey] 格式并与下方 BibTeX 对应。"
-      placeholder: |
-        # 论文标题
-
-        ## 1. 引言
-        ...
+      label: "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)"
+      description: "可直接把写好的 .pdf、.docx 或 .md 文件拖入此输入框（GitHub 会自动生成文件链接），或在此直接粘贴 Markdown + LaTeX 正文。"
+      placeholder: "在此拖入 paper.pdf / paper.docx / paper.md 文件，或直接粘贴论文 Markdown 正文..."
     validations:
       required: true
 
-  - type: textarea
-    id: references_bib
+  - type: input
+    id: code_url
     attributes:
-      label: "参考文献 (BibTeX)"
-      description: "请粘贴真实可核验的 BibTeX 条目（严禁虚构文献）。"
-      render: bibtex
-    validations:
-      required: false
-
-  - type: textarea
-    id: reproduce_py
-    attributes:
-      label: "可复现实验代码附件 (Optional: run_experiment.py)"
-      description: "可选但强烈推荐：粘贴可在 180 秒内（Python 3.12 + numpy/scipy 标准科学环境）直接运行验证论文表格/结论的 Python 脚本源码。留空则按无代码纯理论稿件评审。"
-      render: python
+      label: "代码或复现附件链接 (Optional: Code / Script Attachment URL)"
+      description: "推荐填写：公开代码仓库、Gist、Zenodo、Figshare 或网盘直链（仅需提供链接，无需上传代码包）。"
+      placeholder: "填写公开可访问的 http(s) 代码或附件链接"
     validations:
       required: false
 
   - type: input
-    id: requirements_txt
+    id: data_url
     attributes:
-      label: "代码依赖包 (Optional: pip requirements，逗号或空格分隔)"
-      placeholder: "numpy scipy"
+      label: "补充数据链接 (Optional: Supplementary Data URL)"
+      description: "可选：大型数据集或补充材料外部链接。"
+    validations:
+      required: false
+
+  - type: textarea
+    id: references_bib
+    attributes:
+      label: "参考文献 BibTeX (Optional)"
+      description: "若直接粘贴 Markdown 正文并使用了 [@citekey] 引用，请在此粘贴真实核验过的 BibTeX；若上传的是已含参考文献的 .pdf 或 .docx 可留空。"
+      render: bibtex
     validations:
       required: false
 
@@ -106,5 +113,5 @@ body:
     attributes:
       label: "学术真实性声明 (Data Integrity Pledge)"
       options:
-        - label: "我确认本稿件中所有实验数值与文献引用真实可核验，无硬编码伪造数据。"
+        - label: "我确认已提供真实有效的联系邮箱，且稿件中所有实验数值与文献引用真实可核验。"
           required: true

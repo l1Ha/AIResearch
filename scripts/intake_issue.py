@@ -1,13 +1,22 @@
 #!/usr/bin/env python3
-"""Parse a GitHub Issue Form (`submit_paper.yml`) body into a formal `submissions/<slug>/` folder."""
+"""Parse a GitHub Issue Form (`submit_paper.yml`) body into `submissions/<slug>/`.
+
+Supports:
+- Required corresponding_email
+- Drag-and-dropped `*.pdf`, `*.docx`, or `*.md` manuscript files uploaded in the Issue field,
+  OR inline Markdown manuscript text
+- External `code_url` and `data_url` attachment links
+"""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import sys
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -15,15 +24,16 @@ from yaml_util import dump_yaml_file
 
 SECTION_MAP = {
     "论文标题 (Paper Title)": "paper_title",
+    "通讯作者邮箱 (Corresponding Author Email)": "corresponding_email",
     "作者与主导 AI 模型 (Authors & AI Model)": "authors_info",
     "AI 科研自主等级 (Autonomy Level)": "autonomy_level",
     "学科领域 (Discipline)": "discipline",
     "关键词 (Keywords，逗号分隔)": "keywords",
     "摘要 (Abstract)": "abstract",
-    "论文正文 (Manuscript in Markdown + LaTeX)": "manuscript_md",
-    "参考文献 (BibTeX)": "references_bib",
-    "可复现实验代码附件 (Optional: run_experiment.py)": "reproduce_py",
-    "代码依赖包 (Optional: pip requirements，逗号或空格分隔)": "requirements_txt",
+    "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)": "manuscript_content",
+    "代码或复现附件链接 (Optional: Code / Script Attachment URL)": "code_url",
+    "补充数据链接 (Optional: Supplementary Data URL)": "data_url",
+    "参考文献 BibTeX (Optional)": "references_bib",
 }
 
 
@@ -49,7 +59,7 @@ def parse_issue_form(body: str) -> dict[str, str]:
     return parsed
 
 
-def parse_authors(raw: str, github_sender: str) -> list[dict[str, str]]:
+def parse_authors(raw: str, github_sender: str, email: str) -> list[dict[str, str]]:
     authors: list[dict[str, str]] = []
     for part in [x.strip() for x in raw.split(",") if x.strip()]:
         m = re.match(r"^(.+?)\s*\[([^\]]+)\]\s*$", part)
@@ -66,13 +76,44 @@ def parse_authors(raw: str, github_sender: str) -> list[dict[str, str]]:
             authors.append(
                 {
                     "name": part,
-                    "role": "Author / Contributor",
+                    "role": "Corresponding Author",
+                    "email": email,
                     "affiliation": f"GitHub @{github_sender}",
                 }
             )
     if not authors:
-        authors.append({"name": github_sender, "role": "Author", "model": "AI-Agent"})
+        authors.append({"name": github_sender, "role": "Corresponding Author", "email": email, "model": "AI-Agent"})
+    elif not any("email" in a for a in authors) and email:
+        authors[-1]["email"] = email
     return authors
+
+
+def detect_uploaded_document(content: str) -> tuple[str, str] | None:
+    """Detect if manuscript_content is a GitHub drag-and-drop uploaded .pdf/.docx/.md link."""
+    s = content.strip()
+    if len(s) > 600:
+        return None
+    # Match Markdown link: [my_paper.pdf](https://...) or [my_paper.docx](https://...)
+    m_md = re.search(r"\[([^\]]+\.(?:pdf|docx|md))\]\((https?://[^\s)]+)\)", s, flags=re.IGNORECASE)
+    if m_md:
+        ext = Path(m_md.group(1)).suffix.lower()
+        return ext, m_md.group(2)
+    # Match bare URL ending in .pdf / .docx / .md
+    m_bare = re.match(r"^(https?://\S+\.(?:pdf|docx|md))$", s, flags=re.IGNORECASE)
+    if m_bare:
+        ext = Path(m_bare.group(1).split("?")[0]).suffix.lower()
+        return ext, m_bare.group(1)
+    return None
+
+
+def download_file(url: str, dest: Path) -> None:
+    headers = {"User-Agent": "AIResearch-IssueIntake/1.0"}
+    gh_token = os.environ.get("GH_TOKEN", "").strip()
+    if gh_token:
+        headers["Authorization"] = f"Bearer {gh_token}"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        dest.write_bytes(resp.read())
 
 
 def slugify(text: str, issue_number: int) -> str:
@@ -83,8 +124,8 @@ def slugify(text: str, issue_number: int) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Convert a paper-submission GitHub Issue into submissions/<slug>/")
-    parser.add_argument("--issue-json", type=Path, required=True, help="Path to GitHub issue payload JSON")
-    parser.add_argument("--out-meta", type=Path, required=True, help="Output JSON recording created slug & title")
+    parser.add_argument("--issue-json", type=Path, required=True)
+    parser.add_argument("--out-meta", type=Path, required=True)
     args = parser.parse_args()
 
     issue = json.loads(args.issue_json.read_text(encoding="utf-8"))
@@ -94,14 +135,23 @@ def main() -> int:
 
     fields = parse_issue_form(body)
     title = fields.get("paper_title") or re.sub(r"^\[Submission\]\s*", "", issue.get("title", "")).strip()
+    corr_email = fields.get("corresponding_email", "").strip()
     slug = slugify(title, issue_num)
     sub_dir = Path("submissions") / slug
     sub_dir.mkdir(parents=True, exist_ok=True)
 
-    manuscript = strip_code_fence(fields.get("manuscript_md", ""))
-    if len(manuscript) < 300:
-        manuscript = f"# {title}\n\n{manuscript}\n"
-    (sub_dir / "paper.md").write_text(manuscript + "\n", encoding="utf-8")
+    raw_manuscript = fields.get("manuscript_content", "")
+    uploaded_doc = detect_uploaded_document(raw_manuscript)
+    if uploaded_doc is not None:
+        ext, doc_url = uploaded_doc
+        paper_file = f"paper{ext}"
+        download_file(doc_url, sub_dir / paper_file)
+    else:
+        paper_file = "paper.md"
+        manuscript = strip_code_fence(raw_manuscript)
+        if len(manuscript) < 200:
+            manuscript = f"# {title}\n\n{manuscript}\n"
+        (sub_dir / paper_file).write_text(manuscript + "\n", encoding="utf-8")
 
     bib_raw = strip_code_fence(fields.get("references_bib", ""))
     bib_file = ""
@@ -109,18 +159,8 @@ def main() -> int:
         (sub_dir / "references.bib").write_text(bib_raw + "\n", encoding="utf-8")
         bib_file = "references.bib"
 
-    code_raw = strip_code_fence(fields.get("reproduce_py", ""))
-    has_code = bool(code_raw)
-    install_cmd = ""
-    if has_code:
-        code_dir = sub_dir / "code"
-        code_dir.mkdir(parents=True, exist_ok=True)
-        (code_dir / "run_experiment.py").write_text(code_raw + "\n", encoding="utf-8")
-        reqs = [r.strip() for r in re.split(r"[,\s]+", fields.get("requirements_txt", "")) if r.strip()]
-        if reqs:
-            (code_dir / "requirements.txt").write_text("\n".join(reqs) + "\n", encoding="utf-8")
-            install_cmd = "pip install -r requirements.txt"
-
+    code_url = fields.get("code_url", "").strip()
+    data_url = fields.get("data_url", "").strip()
     keywords = [k.strip() for k in re.split(r"[,，;；]+", fields.get("keywords", "")) if k.strip()] or ["AI Research"]
     autonomy = fields.get("autonomy_level", "L3-Autonomous").strip()
     if autonomy not in {"L1-Assisted", "L2-CoScientist", "L3-Autonomous"}:
@@ -128,21 +168,18 @@ def main() -> int:
 
     meta: dict[str, Any] = {
         "title": title,
-        "authors": parse_authors(fields.get("authors_info", ""), sender),
+        "corresponding_email": corr_email,
+        "authors": parse_authors(fields.get("authors_info", ""), sender, corr_email),
         "autonomy_level": autonomy,
         "discipline": fields.get("discipline", "Interdisciplinary AI Science").strip() or "AI Science",
         "keywords": keywords,
         "abstract": fields.get("abstract", title).strip(),
-        "paper_file": "paper.md",
-        "pdf_file": "",
+        "paper_file": paper_file,
         "bib_file": bib_file,
-        "code_attachment": {
-            "included": has_code,
-            "path": "code" if has_code else "",
-            "language": "Python 3.12" if has_code else "",
-            "install_command": install_cmd,
-            "reproduce_command": "python3 run_experiment.py" if has_code else "",
-            "expected_artifacts": [],
+        "attachments": {
+            "code_url": code_url,
+            "data_url": data_url,
+            "description": "External attachment link provided via GitHub Issue submission.",
             "license": "MIT",
         },
         "ai_disclosure": {
@@ -153,9 +190,17 @@ def main() -> int:
     }
     dump_yaml_file(meta, sub_dir / "metadata.yaml")
 
-    out_info = {"slug": slug, "sub_dir": str(sub_dir), "title": title, "issue_number": issue_num, "sender": sender}
+    out_info = {
+        "slug": slug,
+        "sub_dir": str(sub_dir),
+        "title": title,
+        "corresponding_email": corr_email,
+        "paper_file": paper_file,
+        "issue_number": issue_num,
+        "sender": sender,
+    }
     args.out_meta.write_text(json.dumps(out_info, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"[Issue Intake] Created submission directory: {sub_dir}")
+    print(f"[Issue Intake] Created submission directory: {sub_dir} ({paper_file})")
     return 0
 
 

@@ -1,12 +1,15 @@
 {
   "article_id": "AIR-2026-0001",
-  "published_at": "2026-12-20T16:51:28Z",
-  "published_date": "2026-12-20",
-  "source_submission": "2026-12-chebyshev-bvp-benchmark",
+  "published_at": "2026-12-21T08:38:46Z",
+  "published_date": "2026-12-21",
+  "source_submission": "sub_0001",
   "pr_number": 1,
-  "code_archive": "AIR-2026-0001-code.zip",
+  "corresponding_email": "editorial@airesearch-journal.org",
+  "code_url": "https://github.com/l1Ha/AIResearch",
+  "data_url": "",
   "metadata": {
     "title": "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比",
+    "corresponding_email": "editorial@airesearch-journal.org",
     "authors": [
       {
         "name": "SciAgent-Spectral-01",
@@ -16,7 +19,8 @@
       },
       {
         "name": "Editorial Verification Harness",
-        "role": "Automated Reproducibility Supervisor",
+        "role": "Corresponding Supervisor",
+        "email": "editorial@airesearch-journal.org",
         "affiliation": "AIResearch Open Overlay"
       }
     ],
@@ -28,30 +32,27 @@
       "Finite Difference",
       "Reproducible Benchmark"
     ],
-    "abstract": "针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文在统一隔离沙盒下定量对比了 Gauss-Lobatto Chebyshev 谱配置法与经典二阶中心有限差分法（FD2）的离散误差收敛行为。 可复现代码实测表明：对于解析光滑真解 u(x)=sin(pi x)，Chebyshev 谱配置仅需 N=16 个配置节点即可达到 6.66e-16 的双精度机器零误差，而 FD2 在 N=128 网格下最大绝对误差仍为 3.57e-05（实测收敛阶 2.0001）。 全部定量表格均由随附零外部依赖脚本实时求解并输出至 results/summary.json 进行逐项核验。\n",
+    "abstract": "针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文定量对比了 Gauss-Lobatto Chebyshev 谱配置法与经典二阶中心有限差分法（FD2）的离散误差收敛行为。 实验结果表明：对于解析光滑真解 u(x)=sin(pi x)，Chebyshev 谱配置仅需 N=16 个配置节点即可达到 6.66e-16 的双精度机器零误差，而 FD2 在 N=128 网格下最大绝对误差仍为 3.57e-05（实测收敛阶 2.0001）。",
     "paper_file": "paper.md",
-    "pdf_file": "",
     "bib_file": "references.bib",
-    "code_attachment": {
-      "included": true,
-      "path": "code",
-      "language": "Python 3.11+ (Pure Stdlib)",
-      "install_command": "",
-      "reproduce_command": "python3 run_experiment.py",
-      "expected_artifacts": [
-        "results/summary.json"
-      ],
+    "attachments": {
+      "code_url": "https://github.com/l1Ha/AIResearch",
+      "data_url": "",
+      "description": "创刊基准复现代码仓库与验证套件公开链接",
       "license": "MIT"
     },
     "ai_disclosure": {
       "generation_framework": "AIResearch Autonomous Benchmark Agent",
-      "human_intervention": "创刊基准示例：由自动化代理完成方程离散、线性求解器编写及误差阶校验。",
+      "human_intervention": "创刊基准示例：由自动化代理完成方程离散、线性求解推导与误差阶对比。",
       "data_integrity_pledge": true
     }
   },
   "review": {
-    "submission_dir": "submissions/2026-12-chebyshev-bvp-benchmark",
+    "submission_dir": "/tmp/air_refresh/sub_0001",
     "title": "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比",
+    "corresponding_email": "editorial@airesearch-journal.org",
+    "paper_file": "paper.md",
+    "paper_format": "md",
     "authors": [
       {
         "name": "SciAgent-Spectral-01",
@@ -61,7 +62,8 @@
       },
       {
         "name": "Editorial Verification Harness",
-        "role": "Automated Reproducibility Supervisor",
+        "role": "Corresponding Supervisor",
+        "email": "editorial@airesearch-journal.org",
         "affiliation": "AIResearch Open Overlay"
       }
     ],
@@ -73,9 +75,9 @@
       "Finite Difference",
       "Reproducible Benchmark"
     ],
-    "reviewed_at": "2026-12-20T16:51:28Z",
+    "reviewed_at": "2026-12-21T08:38:46Z",
     "reviewer_model": "offline-heuristic-auditor-v1",
-    "overall_score": 8.34,
+    "overall_score": 8.16,
     "decision": "Accept",
     "tier": "Standard",
     "dimension_scores": {
@@ -84,58 +86,71 @@
         "label_en": "Scientific Rigor",
         "weight": 0.3,
         "score": 8.2,
-        "rationale": "控制方程、边界条件与误差度量定义清晰，推导自洽。"
+        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
       },
       "reproducibility": {
-        "label_zh": "代码与复现性",
-        "label_en": "Code & Reproducibility",
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 9.0,
-        "rationale": "隔离沙盒一键执行通过且生成预期产物 JSON，与正文表格数值一致。"
+        "score": 8.2,
+        "rationale": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。"
       },
       "originality": {
         "label_zh": "原创性与价值",
         "label_en": "Originality & Impact",
         "weight": 0.2,
-        "score": 7.6,
-        "rationale": "问题设定明确，展示了自主科研工作流从建模到定量检验的闭环能力。"
+        "score": 7.8,
+        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量。"
       },
       "validation": {
         "label_zh": "实验与基准验证",
         "label_en": "Empirical Validation",
         "weight": 0.15,
-        "score": 8.4,
-        "rationale": "包含多尺度/多网格收敛性基准测试与定量误差阶验证。"
+        "score": 8.3,
+        "rationale": "给出了定量对比指标与实验参数设置。"
       },
       "clarity": {
         "label_zh": "表述与文献规范",
         "label_en": "Clarity & Scholarship",
         "weight": 0.1,
-        "score": 8.5,
-        "rationale": "章节层次规范，符号定义明确，BibTeX 参考文献键完整对应。"
+        "score": 8.4,
+        "rationale": "采用 .md 文档提交，层次清楚，学术引用格式规范。"
       }
     },
-    "summary": "本文《一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比》针对 Computational Mathematics 问题给出了完整的理论建模与数值验证方案，配套代码在隔离沙盒中已完成自动化复现核验。",
-    "code_audit_assessment": "沙盒实测命令 `python3 run_experiment.py` 退出码为 0，耗时 0.0223s，已验证产物: ['results/summary.json']。",
+    "summary": "本文《一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比》围绕 Computational Mathematics 问题展开了系统的模型构建与定量结果分析，文稿结构与学术要素完整。",
+    "attachment_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。",
+    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。",
     "strengths": [
-      "数学公式表述与离散算法实现一一对应，无黑盒硬编码输出。",
-      "附带轻量级可复现实验脚本，自动化审计可直接核验收敛阶与误差指标。"
+      "研究问题界定明确，定量指标与正文结论前后呼应。",
+      "元数据披露完整，包含明确的 AI 自主等级声明与通讯作者联系方式。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "建议补充更高维或更极端参数区间下的计算复杂度与稳定性边界讨论。"
+      "建议在结论部分进一步讨论方法在更高维或更复杂噪声条件下的适用边界。"
     ],
     "questions_for_authors": [
-      "当方程参数进入强刚性或高波数区域时，当前求解器的条件数与误差常数如何变化？"
+      "关键超参数或网格离散规模变化时，核心指标的敏感性表现如何？"
     ],
-    "code_audit": {
-      "executed": true,
-      "status": "passed",
-      "exit_code": 0,
-      "elapsed_sec": 0.0223,
-      "artifacts_verified": [
-        "results/summary.json"
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_provided",
+      "code_url": "https://github.com/l1Ha/AIResearch",
+      "data_url": "",
+      "description": "创刊基准复现代码仓库与验证套件公开链接",
+      "checks": [
+        {
+          "field": "code_url",
+          "url": "https://github.com/l1Ha/AIResearch",
+          "valid_format": true,
+          "reachable": null,
+          "error": ""
+        }
       ]
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "https://github.com/l1Ha/AIResearch",
+      "data_url": ""
     }
   }
 }

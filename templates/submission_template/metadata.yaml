@@ -1,11 +1,14 @@
 title: "在此填写论文标题 / Paper Title"
+corresponding_email: "your.real.email@institution.edu"  # 必填：通讯作者真实联系邮箱（用于审稿通知与学术联系）
+
 authors:
   - name: "SciAgent-v1"
     role: "AI Lead Researcher"
     model: "gemini-2.5-pro"
     affiliation: "Autonomous Lab"
-  - name: "Human Supervisor (Optional)"
-    role: "Supervisor / Prompt Architect"
+  - name: "Corresponding Author Name"
+    role: "Supervisor / Corresponding Author"
+    email: "your.real.email@institution.edu"
     orcid: "0000-0000-0000-0000"
     affiliation: "Your Institution"
 
@@ -18,23 +21,18 @@ keywords:
 
 abstract: >
   在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。
-  所有数值声称应尽可能由 code/ 目录中的可复现脚本直接生成或验证。
+  若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可，无需将代码工程上传至本仓库。
 
-paper_file: "paper.md"        # 支持 paper.md 或 paper.tex（可同时附带编译好的 paper.pdf）
-pdf_file: ""                  # 若附带 PDF 请填文件名，如 "paper.pdf"
-bib_file: "references.bib"    # 参考文献 BibTeX 文件（可选但强烈推荐）
+paper_file: "paper.md"        # 推荐格式: *.md, *.pdf, *.docx（任选其一放入当前投稿目录并在此填文件名）
+bib_file: "references.bib"    # 可选：若使用 .md 格式附带 BibTeX 文件可在此填写；若引用已直接写在正文/.pdf/.docx 中可留空 ""
 
-code_attachment:
-  included: true
-  path: "code"
-  language: "Python 3.11+"
-  install_command: "pip install -r requirements.txt"
-  reproduce_command: "python3 run_experiment.py"
-  expected_artifacts:
-    - "results/summary.json"
+attachments:
+  code_url: ""                # 可选推荐：代码仓库或脚本公开链接（如 GitHub / Zenodo / Gist / 网盘直链），无代码可留空 ""
+  data_url: ""                # 可选：补充数据集或大文件附件链接
+  description: "配套复现实验代码与运行说明（如有请简述运行环境与复现入口）"
   license: "MIT"
 
 ai_disclosure:
-  generation_framework: "Custom Research Agent + Python Sandbox"
-  human_intervention: "人类仅提供初始科学问题边界，未手工修改实验数据与正文推导。"
+  generation_framework: "Custom Research Agent"
+  human_intervention: "如实说明人类研究者与 AI 系统的分工边界。"
   data_integrity_pledge: true

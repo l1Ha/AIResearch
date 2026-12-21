@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Promote an accepted submission into `published/<AIR-YYYY-NNNN>/` and package its code archive."""
+"""Promote an accepted submission (*.md, *.pdf, *.docx) into `published/<AIR-YYYY-NNNN>/`."""
 
 from __future__ import annotations
 
@@ -9,9 +9,7 @@ import json
 import re
 import shutil
 import sys
-import zipfile
 from pathlib import Path
-from typing import Any
 
 from yaml_util import load_yaml_file as load_yaml
 
@@ -26,14 +24,6 @@ def next_article_id(published_root: Path, prefix: str, year: int) -> str:
             if m:
                 max_seq = max(max_seq, int(m.group(1)))
     return f"{prefix}-{year}-{max_seq + 1:04d}"
-
-
-def zip_code_directory(code_dir: Path, zip_target: Path) -> None:
-    zip_target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_target, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for p in sorted(code_dir.rglob("*")):
-            if p.is_file() and "__pycache__" not in p.parts:
-                zf.write(p, arcname=str(p.relative_to(code_dir.parent)))
 
 
 def publish_submission(
@@ -60,23 +50,16 @@ def publish_submission(
         shutil.rmtree(dest_dir)
     shutil.copytree(sub_dir, dest_dir)
 
-    # Package code directory as a downloadable zip archive for readers
-    code_cfg = meta.get("code_attachment", {}) or {}
-    code_archive_name = ""
-    if code_cfg.get("included"):
-        code_rel = str(code_cfg.get("path", "code")).strip()
-        code_dir = dest_dir / code_rel
-        if code_dir.is_dir():
-            code_archive_name = f"{article_id}-code.zip"
-            zip_code_directory(code_dir, dest_dir / code_archive_name)
-
+    att = meta.get("attachments") or {}
     publication_record = {
         "article_id": article_id,
         "published_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "published_date": now.strftime("%Y-%m-%d"),
         "source_submission": sub_dir.name,
         "pr_number": pr_number,
-        "code_archive": code_archive_name,
+        "corresponding_email": meta.get("corresponding_email", ""),
+        "code_url": att.get("code_url", "") if isinstance(att, dict) else "",
+        "data_url": att.get("data_url", "") if isinstance(att, dict) else "",
         "metadata": meta,
         "review": review,
     }

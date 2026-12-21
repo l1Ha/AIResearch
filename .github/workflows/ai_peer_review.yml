@@ -1,8 +1,8 @@
 name: AI Peer Review & Code Audit
 
 # Stage 1 (Unprivileged Sandbox): Runs safely on ANY external contributor Fork PR with zero secrets
-# and read-only permissions. Executes format validation + isolated code reproducibility benchmark,
-# then hands off sanitized artifacts to `post_ai_review.yml` (workflow_run) to run LLM scoring & comment on PR.
+# and read-only permissions. Validates metadata, author email, *.md/*.pdf/*.docx manuscript,
+# and probes external attachment URLs for HTTP reachability.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -35,8 +35,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Scientific Sandbox Dependencies
-        run: python3 -m pip install --upgrade pip pyyaml numpy scipy
+      - name: Install Document Extraction Dependencies (YAML & PDF)
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
 
       - name: Detect Submission Folder & Copy into Clean Workspace
         id: detect
@@ -59,7 +59,7 @@ jobs:
               "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}"
           fi
 
-      - name: Step 1 - Validate Metadata, Files & BibTeX (Trusted Validator)
+      - name: Step 1 - Validate Metadata, Author Email & Manuscript (*.md/*.pdf/*.docx)
         if: steps.detect.outputs.found == 'true'
         working-directory: trusted_journal
         continue-on-error: true
@@ -67,12 +67,12 @@ jobs:
           python3 scripts/validate_submission.py "${{ steps.detect.outputs.sub_dir }}" \
             --json-out /tmp/submission_audit_bundle/validation.json
 
-      - name: Step 2 - Execute Attached Code in Zero-Secret Sandbox
+      - name: Step 2 - Probe External Code & Data Attachment Links
         if: steps.detect.outputs.found == 'true'
         working-directory: trusted_journal
         run: |
           python3 scripts/run_code_audit.py "${{ steps.detect.outputs.sub_dir }}" \
-            --install-deps \
+            --probe-network \
             --json-out /tmp/submission_audit_bundle/code_audit.json
 
       - name: Upload Sanitized Audit Bundle for AI Review Panel

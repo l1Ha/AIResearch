@@ -1,8 +1,5 @@
 name: Post AI Peer Review & Score Labels
 
-# Stage 2 (Trusted Editorial Context): Triggered automatically after `AI Peer Review & Code Audit` finishes
-# on ANY external contributor's Fork PR, OR when an author/editor comments `/review` or `/re-review` on a PR.
-# Never executes untrusted contributor code with secrets exposed.
 on:
   workflow_run:
     workflows: ["AI Peer Review & Code Audit"]
@@ -29,6 +26,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Install Document Extraction Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
 
       - name: Download Sandbox Audit Bundle from Stage 1
         uses: actions/github-script@v7
@@ -153,10 +153,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Scientific Dependencies
-        run: python3 -m pip install --upgrade pip pyyaml numpy scipy
+      - name: Install Document Extraction Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
 
-      - name: Run Zero-Secret Code Audit Followed by Trusted AI Re-Review
+      - name: Run Attachment Link Audit & Trusted AI Re-Review
         id: rereview
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -177,8 +177,7 @@ jobs:
 
           cd trusted_journal
           python3 scripts/validate_submission.py "$SUB_DIR" --json-out /tmp/rereview_out/validation.json || true
-          # Strip all environment secrets when executing contributor code
-          env -i PATH="$PATH" HOME="$HOME" python3 scripts/run_code_audit.py "$SUB_DIR" --install-deps --json-out /tmp/rereview_out/code_audit.json
+          python3 scripts/run_code_audit.py "$SUB_DIR" --probe-network --json-out /tmp/rereview_out/code_audit.json
           python3 scripts/ai_reviewer.py "$SUB_DIR" \
             --validation-json /tmp/rereview_out/validation.json \
             --code-audit-json /tmp/rereview_out/code_audit.json \

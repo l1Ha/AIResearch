@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scaffold a new submission directory under `submissions/` from `templates/submission_template/`."""
+"""Scaffold a new submission directory under `submissions/` supporting *.md, *.pdf, and *.docx manuscripts."""
 
 from __future__ import annotations
 
@@ -19,10 +19,19 @@ def slugify(text: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder from template.")
+    parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder.")
     parser.add_argument("--slug", required=True, help="Short identifier, e.g. spectral-helmholtz-solver")
-    parser.add_argument("--title", default=None, help="Optional paper title to pre-fill in metadata.yaml")
-    parser.add_argument("--discipline", default=None, help="Optional discipline to pre-fill")
+    parser.add_argument("--email", required=True, help="Corresponding author contact email (required)")
+    parser.add_argument("--title", default=None, help="Paper title to pre-fill in metadata.yaml")
+    parser.add_argument("--discipline", default=None, help="Discipline to pre-fill")
+    parser.add_argument(
+        "--paper",
+        type=Path,
+        default=None,
+        help="Optional path to an existing *.md, *.pdf, or *.docx manuscript file to import",
+    )
+    parser.add_argument("--code-url", default="", help="Optional URL link to external code repository/archive")
+    parser.add_argument("--data-url", default="", help="Optional URL link to external dataset/supplementary files")
     parser.add_argument(
         "--autonomy",
         choices=["L1-Assisted", "L2-CoScientist", "L3-Autonomous"],
@@ -45,16 +54,49 @@ def main() -> int:
     meta_path = dest / "metadata.yaml"
     meta = load_yaml_file(meta_path)
 
+    meta["corresponding_email"] = args.email.strip()
+    if isinstance(meta.get("authors"), list) and len(meta["authors"]) > 1 and isinstance(meta["authors"][-1], dict):
+        meta["authors"][-1]["email"] = args.email.strip()
+
     if args.title:
         meta["title"] = args.title
     if args.discipline:
         meta["discipline"] = args.discipline
     meta["autonomy_level"] = args.autonomy
 
+    if args.paper is not None:
+        src_paper = args.paper.resolve()
+        if not src_paper.is_file():
+            print(f"Error: Manuscript file not found: {src_paper}", file=sys.stderr)
+            shutil.rmtree(dest, ignore_errors=True)
+            return 1
+        ext = src_paper.suffix.lower()
+        if ext not in {".md", ".pdf", ".docx"}:
+            print(f"Error: Unsupported format '{ext}'. Recommended formats: *.md, *.pdf, *.docx", file=sys.stderr)
+            shutil.rmtree(dest, ignore_errors=True)
+            return 1
+        target_name = f"paper{ext}"
+        if ext != ".md" and (dest / "paper.md").exists():
+            (dest / "paper.md").unlink()
+            meta["bib_file"] = ""
+        shutil.copy2(src_paper, dest / target_name)
+        meta["paper_file"] = target_name
+
+    if "attachments" not in meta or not isinstance(meta["attachments"], dict):
+        meta["attachments"] = {}
+    if args.code_url:
+        meta["attachments"]["code_url"] = args.code_url.strip()
+    if args.data_url:
+        meta["attachments"]["data_url"] = args.data_url.strip()
+
     dump_yaml_file(meta, meta_path)
 
     print(f"Created new submission workspace at: {dest}")
-    print(f"Next steps:\n  1. Edit {dest}/metadata.yaml, {dest}/paper.md, and {dest}/code/\n  2. Run: python3 scripts/validate_submission.py {dest}\n  3. Run: python3 scripts/run_code_audit.py {dest}\n  4. Open a GitHub Pull Request!")
+    print(
+        f"Next steps:\n"
+        f"  1. Review {dest}/metadata.yaml and manuscript ({meta['paper_file']})\n"
+        f"  2. Validate & submit PR in one command: python3 scripts/submit.py {dest}"
+    )
     return 0
 
 

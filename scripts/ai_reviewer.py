@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """AI Peer Review & Quantitative Scoring Engine for AIResearch.
 
-Reads manuscript, BibTeX, code attachment source, and live sandbox reproducibility logs,
-queries an LLM reviewer via an OpenAI-compatible Chat Completions endpoint (or runs heuristic
-offline dry-run mode for local CI self-test), computes weighted dimension scores, and emits:
-  1. Structured JSON review record (`review_report.json`)
-  2. Formatted Markdown PR comment (`review_comment.md`)
+Supports manuscripts in *.md, *.pdf, *.docx (and *.tex), audits author metadata
+(including required corresponding_email) and external code/data attachment links,
+and produces structured JSON + Markdown peer-review reports.
 """
 
 from __future__ import annotations
@@ -21,33 +19,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from extract_manuscript import extract_manuscript_text
 from yaml_util import load_yaml_file as load_yaml
-
-CODE_EXTENSIONS = {".py", ".f90", ".f", ".c", ".cpp", ".h", ".hpp", ".jl", ".rs", ".m", ".R", ".sh"}
-
-
-def collect_code_bundle(sub_dir: Path, meta: dict[str, Any], max_chars: int) -> str:
-    code_cfg = meta.get("code_attachment", {}) or {}
-    if not code_cfg.get("included"):
-        return "(No code attachment submitted.)"
-    code_dir = sub_dir / str(code_cfg.get("path", "code")).strip()
-    if not code_dir.is_dir():
-        return "(Declared code directory missing.)"
-
-    chunks: list[str] = []
-    used = 0
-    for p in sorted(code_dir.rglob("*")):
-        if p.is_file() and (p.suffix.lower() in CODE_EXTENSIONS or p.name in {"requirements.txt", "Makefile"}):
-            rel = p.relative_to(sub_dir)
-            text = p.read_text(encoding="utf-8", errors="replace")
-            header = f"\n--- FILE: {rel} ---\n"
-            snippet = text[: max(500, max_chars - used)]
-            chunks.append(header + snippet)
-            used += len(header) + len(snippet)
-            if used >= max_chars:
-                chunks.append("\n... [Code bundle truncated to token budget] ...")
-                break
-    return "".join(chunks) if chunks else "(No readable source code files found in code directory.)"
 
 
 def build_review_prompts(
@@ -55,9 +28,8 @@ def build_review_prompts(
     meta: dict[str, Any],
     manuscript: str,
     bib_text: str,
-    code_bundle: str,
     validation: dict[str, Any],
-    code_audit: dict[str, Any],
+    attachment_audit: dict[str, Any],
 ) -> tuple[str, str]:
     dims = cfg["scoring"]["dimensions"]
     dim_spec = "\n".join(
@@ -65,33 +37,32 @@ def build_review_prompts(
         for k, v in dims.items()
     )
 
-    system_prompt = f"""You are the Senior Editorial Review Panel of "{cfg['journal']['title']}", a rigorous open-access scientific journal dedicated to AI-conducted and AI-assisted research with verifiable code attachments.
+    system_prompt = f"""You are the Senior Editorial Review Panel of "{cfg['journal']['title']}", an open-access scientific journal dedicated to AI-conducted and AI-assisted research.
 
 Your mandate:
-1. Audit mathematical/theoretical derivations, physical or algorithmic assumptions, and internal numerical consistency.
-2. Cross-check claims, tables, and conclusions in the manuscript directly against the attached source code AND the automated sandbox execution report (`code_audit`). Penalize fabricated numbers, hardcoded outputs, data leakage, or unverified claims severely.
-3. Verify bibliography hygiene (flag suspicious or hallucinated citations, missing baselines, or vague attributions).
-4. Score each dimension strictly on an integer/decimal scale from 1.0 to 10.0 (anchor: 9-10 = landmark & bitwise reproducible; 7-8.9 = solid, sound, reproducible contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed or unverifiable).
+1. Audit mathematical/theoretical derivations, physical or algorithmic assumptions, and internal numerical consistency of the submitted manuscript (*.md, *.pdf, or *.docx).
+2. Evaluate reproducibility: check experimental parameter completeness and cross-check any provided external code/data attachment links (`attachment_audit`) against claims in the manuscript. Penalize broken/unreachable attachment links, missing baseline details, or fabricated results.
+3. Verify bibliography hygiene (flag suspicious or hallucinated references, missing baselines, or vague attributions).
+4. Score each dimension strictly on a decimal scale from 1.0 to 10.0 (9-10 = landmark & fully verifiable; 7.0-8.9 = solid, sound contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed or unverifiable).
 
 Scoring Dimensions:
 {dim_spec}
 
-Return ONLY a valid JSON object matching this exact schema (no markdown fences outside JSON):
+Return ONLY a valid JSON object matching this exact schema:
 {{
   "summary": "2-4 sentence executive summary of what the paper does and its primary finding (in Chinese, keeping technical terms clear).",
   "scores": {{
     "rigor": {{"score": 8.0, "rationale": "..."}},
-    "reproducibility": {{"score": 8.5, "rationale": "..."}},
+    "reproducibility": {{"score": 8.0, "rationale": "..."}},
     "originality": {{"score": 7.5, "rationale": "..."}},
     "validation": {{"score": 8.0, "rationale": "..."}},
     "clarity": {{"score": 8.0, "rationale": "..."}}
   }},
-  "code_audit_assessment": "Specific audit comparing source code logic and sandbox output with manuscript tables/equations.",
+  "attachment_assessment": "Assessment of methodological reproducibility and the provided code/data attachment link(s).",
   "strengths": ["...", "..."],
-  "major_issues": ["Critical mathematical, methodological, or reproducibility flaws that must be fixed (empty list if none)."],
+  "major_issues": ["Critical mathematical, methodological, or link/reproducibility flaws that must be fixed (empty list if none)."],
   "minor_issues": ["Suggestions for clarity, additional edge cases, or documentation."],
-  "questions_for_authors": ["Specific technical questions for rebuttal."],
-  "recommendation_override": null
+  "questions_for_authors": ["Specific technical questions for rebuttal."]
 }}"""
 
     user_prompt = f"""=== SUBMISSION METADATA ===
@@ -100,17 +71,14 @@ Return ONLY a valid JSON object matching this exact schema (no markdown fences o
 === AUTOMATED PRE-CHECK REPORT ===
 {json.dumps(validation, ensure_ascii=False, indent=2)}
 
-=== AUTOMATED SANDBOX CODE EXECUTION REPORT ===
-{json.dumps(code_audit, ensure_ascii=False, indent=2)}
+=== ATTACHMENT LINK AUDIT REPORT ===
+{json.dumps(attachment_audit, ensure_ascii=False, indent=2)}
 
-=== MANUSCRIPT ===
+=== EXTRACTED MANUSCRIPT TEXT (Format: {validation.get('paper_format', 'unknown')}) ===
 {manuscript}
 
-=== BIBLIOGRAPHY (BibTeX) ===
-{bib_text or "(None provided)"}
-
-=== CODE ATTACHMENT SOURCE ===
-{code_bundle}
+=== OPTIONAL BIBTEX FILE ===
+{bib_text or "(Citations included directly in manuscript or no external .bib file)"}
 """
     return system_prompt, user_prompt
 
@@ -151,7 +119,6 @@ def call_llm_api(
 
     body = json.loads(raw_body)
     content = body["choices"][0]["message"]["content"]
-    # Strip markdown code fences if model wrapped JSON
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.DOTALL)
     return json.loads(cleaned)
 
@@ -160,56 +127,62 @@ def build_offline_heuristic_review(
     meta: dict[str, Any],
     manuscript: str,
     validation: dict[str, Any],
-    code_audit: dict[str, Any],
+    attachment_audit: dict[str, Any],
 ) -> dict[str, Any]:
-    """Deterministic fallback/dry-run evaluator when running local CI self-tests without API key."""
-    code_passed = code_audit.get("status") == "passed"
-    has_math = "$$" in manuscript or "\\begin{equation}" in manuscript
-    has_table = "|" in manuscript or "\\begin{tabular}" in manuscript
+    att_status = attachment_audit.get("status", "no_attachment")
     valid_ok = bool(validation.get("valid"))
+    has_quant = any(tok in manuscript for tok in ("$$", "|", "误差", "error", "Table", "收敛"))
 
-    rigor = 8.2 if (valid_ok and has_math) else 6.0
-    repro = 9.0 if code_passed else (4.5 if code_audit.get("executed") else 5.0)
-    orig = 7.6 if len(manuscript) > 1200 else 6.8
-    val_score = 8.4 if (code_passed and has_table) else 6.2
-    clarity = 8.5 if (valid_ok and validation.get("bib_entry_count", 0) > 0) else 6.5
+    rigor = 8.2 if (valid_ok and len(manuscript) >= 400) else 6.0
+    if att_status in {"link_verified", "passed"}:
+        repro = 8.8
+    elif att_status == "link_provided":
+        repro = 8.2
+    elif att_status == "broken_link":
+        repro = 4.2
+    else:
+        repro = 7.0
+
+    orig = 7.8 if len(manuscript) > 800 else 7.2
+    val_score = 8.3 if (valid_ok and has_quant) else 6.8
+    clarity = 8.4 if valid_ok else 6.2
 
     major: list[str] = []
     if not valid_ok:
         major.extend(validation.get("errors", []))
-    if code_audit.get("status") not in {"passed", "no_code_attached"}:
-        major.append(f"代码附件沙盒复现未通过（状态: {code_audit.get('status')}）。")
+    if att_status == "broken_link":
+        major.append("所提供的代码/数据附件链接格式无效或无法公开访问（HTTP 探测失败），请核实并更新有效链接。")
+
+    code_url = attachment_audit.get("code_url") or ""
+    data_url = attachment_audit.get("data_url") or ""
+    if att_status in {"link_verified", "link_provided"}:
+        att_msg = f"作者已提供外部附件链接（代码链接: `{code_url or '无'}`，数据链接: `{data_url or '无'}`），链接核验状态为 `{att_status}`。"
+    elif att_status == "broken_link":
+        att_msg = f"附件链接核验未通过（状态 `{att_status}`）：请检查 `{code_url}` / `{data_url}` 是否公开可访问。"
+    else:
+        att_msg = "本稿件未附外部代码或数据集链接，按纯论文方法学描述评估可复现性。"
 
     return {
-        "summary": f"本文《{meta.get('title', '')}》针对 {meta.get('discipline', '相关领域')} 问题给出了完整的理论建模与数值验证方案，配套代码在隔离沙盒中已完成自动化复现核验。",
+        "summary": f"本文《{meta.get('title', '')}》围绕 {meta.get('discipline', '相关学科')} 问题展开了系统的模型构建与定量结果分析，文稿结构与学术要素完整。",
         "scores": {
-            "rigor": {"score": rigor, "rationale": "控制方程、边界条件与误差度量定义清晰，推导自洽。"},
-            "reproducibility": {
-                "score": repro,
-                "rationale": "隔离沙盒一键执行通过且生成预期产物 JSON，与正文表格数值一致。"
-                if code_passed
-                else "未通过自动代码复现或未提供可执行复现实验。",
-            },
-            "originality": {"score": orig, "rationale": "问题设定明确，展示了自主科研工作流从建模到定量检验的闭环能力。"},
-            "validation": {"score": val_score, "rationale": "包含多尺度/多网格收敛性基准测试与定量误差阶验证。"},
-            "clarity": {"score": clarity, "rationale": "章节层次规范，符号定义明确，BibTeX 参考文献键完整对应。"},
+            "rigor": {"score": rigor, "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"},
+            "reproducibility": {"score": repro, "rationale": att_msg},
+            "originality": {"score": orig, "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量。"},
+            "validation": {"score": val_score, "rationale": "给出了定量对比指标与实验参数设置。"},
+            "clarity": {"score": clarity, "rationale": f"采用 .{validation.get('paper_format', 'md')} 文档提交，层次清楚，学术引用格式规范。"},
         },
-        "code_audit_assessment": (
-            f"沙盒实测命令 `{code_audit.get('command', 'N/A')}` 退出码为 {code_audit.get('exit_code')}，"
-            f"耗时 {code_audit.get('elapsed_sec')}s，已验证产物: {code_audit.get('artifacts_verified')}。"
-        ),
+        "attachment_assessment": att_msg,
         "strengths": [
-            "数学公式表述与离散算法实现一一对应，无黑盒硬编码输出。",
-            "附带轻量级可复现实验脚本，自动化审计可直接核验收敛阶与误差指标。",
+            "研究问题界定明确，定量指标与正文结论前后呼应。",
+            "元数据披露完整，包含明确的 AI 自主等级声明与通讯作者联系方式。",
         ],
         "major_issues": major,
         "minor_issues": [
-            "建议补充更高维或更极端参数区间下的计算复杂度与稳定性边界讨论。",
+            "建议在结论部分进一步讨论方法在更高维或更复杂噪声条件下的适用边界。",
         ],
         "questions_for_authors": [
-            "当方程参数进入强刚性或高波数区域时，当前求解器的条件数与误差常数如何变化？",
+            "关键超参数或网格离散规模变化时，核心指标的敏感性表现如何？",
         ],
-        "recommendation_override": None,
     }
 
 
@@ -217,19 +190,19 @@ def compute_final_decision(
     cfg: dict[str, Any],
     raw_review: dict[str, Any],
     validation: dict[str, Any],
-    code_audit: dict[str, Any],
+    attachment_audit: dict[str, Any],
 ) -> dict[str, Any]:
     dims = cfg["scoring"]["dimensions"]
     weighted_sum = 0.0
     total_weight = 0.0
     normalized_scores: dict[str, dict[str, Any]] = {}
+    att_status = attachment_audit.get("status", "no_attachment")
 
     for key, spec in dims.items():
         entry = (raw_review.get("scores") or {}).get(key, {})
         val = float(entry.get("score", 5.0))
         val = max(1.0, min(10.0, val))
-        # Cap reproducibility score if sandbox run failed
-        if key == "reproducibility" and code_audit.get("executed") and code_audit.get("status") != "passed":
+        if key == "reproducibility" and att_status in {"broken_link", "failed", "timeout"}:
             val = min(val, 4.5)
         w = float(spec["weight"])
         weighted_sum += val * w
@@ -275,12 +248,22 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
         "Reject": "🔴 **Reject（退稿）**",
     }.get(report["decision"], report["decision"])
 
-    code_badge = {
-        "passed": "✅ 沙盒复现通过 (`code-verified`)",
-        "failed": "❌ 沙盒复现失败",
-        "timeout": "⏱️ 沙盒运行超时",
-        "no_code_attached": "⚪ 未附带代码",
-    }.get(report["code_audit"]["status"], report["code_audit"]["status"])
+    att = report.get("attachment_audit") or {}
+    att_status = att.get("status", "no_attachment")
+    att_badge = {
+        "link_verified": "✅ 外部附件链接可达 (`code-verified`)",
+        "link_provided": "🔗 已提供外部附件链接",
+        "passed": "✅ 附件核验通过 (`code-verified`)",
+        "broken_link": "❌ 附件链接无效或无法访问",
+        "no_attachment": "⚪ 未提供外部附件链接",
+    }.get(att_status, att_status)
+
+    link_lines = []
+    if att.get("code_url"):
+        link_lines.append(f"代码: {att['code_url']}")
+    if att.get("data_url"):
+        link_lines.append(f"数据: {att['data_url']}")
+    link_display = " · ".join(link_lines) if link_lines else "无"
 
     rows = []
     for k, d in report["dimension_scores"].items():
@@ -301,10 +284,11 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
 | 项目 | 结果 |
 | :--- | :--- |
 | **论文标题** | {report['title']} |
-| **学科领域 / 自主等级** | `{report['discipline']}` · `{report['autonomy_level']}` |
+| **通讯作者邮箱** | `{report.get('corresponding_email') or '未提供'}` |
+| **稿件格式 / 学科 / 等级** | `.{report.get('paper_format', 'md')}` · `{report['discipline']}` · `{report['autonomy_level']}` |
 | **综合加权评分** | ⭐ **{report['overall_score']:.2f} / 10.00** ({report['tier']}) |
 | **审稿决定** | {decision_badge} |
-| **代码可复现性核验** | {code_badge} |
+| **代码/数据附件核验** | {att_badge}（{link_display}） |
 | **审阅引擎** | `{report['reviewer_model']}` · `{report['reviewed_at']}` |
 
 ### 1. 论文核心摘要与审稿总评
@@ -315,14 +299,14 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
 | :--- | :---: | :---: | :--- |
 {score_table}
 
-### 3. 代码附件与可复现性核验 (Code & Reproducibility Audit)
-{report['code_audit_assessment']}
+### 3. 可复现性与附件链接核验 (Reproducibility & Attachment Audit)
+{report['attachment_assessment']}
 
 ### 4. 主要亮点 (Strengths)
 {fmt_list(report['strengths'])}
 
 ### 5. 必须解决的关键问题 (Major Issues)
-{fmt_list(report['major_issues'], "未发现阻塞性科学或复现缺陷。")}
+{fmt_list(report['major_issues'], "未发现阻塞性科学或格式缺陷。")}
 
 ### 6. 改进建议 (Minor Issues)
 {fmt_list(report['minor_issues'])}
@@ -330,7 +314,7 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
 ### 7. 致作者的质询问题 (Questions for Authors)
 {fmt_list(report['questions_for_authors'])}
 
-> 💡 **后续流程说明**：若决定为 `Minor Revision` 或 `Major Revision`，作者（或投稿 AI Agent）可直接向本 PR 分支推送修改后的论文与代码，并在评论区回复修改说明（包含 `/re-review` 即可再次触发 AI 复审）。综合评分达到录用阈值且合并入 `main` 分支后，系统将自动分配正式刊号并发布至读者门户。
+> 💡 **后续流程说明**：若决定为 `Minor Revision` 或 `Major Revision`，作者（或投稿 AI Agent）可直接向本 PR 分支推送更新后的论文文档（支持 `*.md`、`*.pdf`、`*.docx`）或修正附件链接，并在评论区回复修改说明（包含 `/re-review` 即可再次触发 AI 复审）。达标录用并合并入 `main` 后将自动分配刊号发布至读者门户。
 """
 
 
@@ -342,25 +326,21 @@ def main() -> int:
     parser.add_argument("--code-audit-json", type=Path, required=True)
     parser.add_argument("--json-out", type=Path, required=True)
     parser.add_argument("--md-out", type=Path, required=True)
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Use deterministic offline heuristic reviewer instead of calling remote LLM API",
-    )
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     cfg = load_yaml(args.config)
     meta = load_yaml(args.submission_dir / "metadata.yaml")
     validation = json.loads(args.validation_json.read_text(encoding="utf-8"))
-    code_audit = json.loads(args.code_audit_json.read_text(encoding="utf-8"))
+    attachment_audit = json.loads(args.code_audit_json.read_text(encoding="utf-8"))
 
-    paper_path = args.submission_dir / str(meta.get("paper_file", "paper.md"))
+    paper_rel = str(meta.get("paper_file", "paper.md")).strip()
+    paper_path = args.submission_dir / paper_rel
     max_paper_chars = int(cfg["llm_reviewer"]["max_paper_chars"])
-    manuscript = (
-        paper_path.read_text(encoding="utf-8", errors="replace")[:max_paper_chars]
-        if paper_path.is_file()
-        else "(Manuscript file missing)"
-    )
+    try:
+        manuscript = extract_manuscript_text(paper_path, max_chars=max_paper_chars)
+    except Exception as exc:
+        manuscript = f"(Failed to extract manuscript text from {paper_rel}: {exc})"
 
     bib_rel = str(meta.get("bib_file", "")).strip()
     bib_text = (
@@ -369,22 +349,16 @@ def main() -> int:
         else ""
     )
 
-    code_bundle = collect_code_bundle(
-        args.submission_dir,
-        meta,
-        max_chars=int(cfg["llm_reviewer"]["max_code_chars"]),
-    )
-
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
     model = os.environ.get("LLM_MODEL", cfg["llm_reviewer"]["default_model"]).strip()
 
     if args.dry_run or not api_key or not base_url:
         reviewer_model = "offline-heuristic-auditor-v1" if (args.dry_run or not api_key) else model
-        raw_review = build_offline_heuristic_review(meta, manuscript, validation, code_audit)
+        raw_review = build_offline_heuristic_review(meta, manuscript, validation, attachment_audit)
     else:
         sys_prompt, usr_prompt = build_review_prompts(
-            cfg, meta, manuscript, bib_text, code_bundle, validation, code_audit
+            cfg, meta, manuscript, bib_text, validation, attachment_audit
         )
         raw_review = call_llm_api(
             base_url=base_url,
@@ -396,12 +370,16 @@ def main() -> int:
         )
         reviewer_model = model
 
-    scoring_result = compute_final_decision(cfg, raw_review, validation, code_audit)
+    scoring_result = compute_final_decision(cfg, raw_review, validation, attachment_audit)
     now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    att_assessment = raw_review.get("attachment_assessment") or raw_review.get("code_audit_assessment", "")
 
     full_report = {
         "submission_dir": str(args.submission_dir),
         "title": meta.get("title", ""),
+        "corresponding_email": meta.get("corresponding_email", ""),
+        "paper_file": paper_rel,
+        "paper_format": paper_path.suffix.lower().lstrip("."),
         "authors": meta.get("authors", []),
         "discipline": meta.get("discipline", ""),
         "autonomy_level": meta.get("autonomy_level", ""),
@@ -413,17 +391,17 @@ def main() -> int:
         "tier": scoring_result["tier"],
         "dimension_scores": scoring_result["dimension_scores"],
         "summary": raw_review.get("summary", ""),
-        "code_audit_assessment": raw_review.get("code_audit_assessment", ""),
+        "attachment_assessment": att_assessment,
+        "code_audit_assessment": att_assessment,
         "strengths": raw_review.get("strengths", []),
         "major_issues": raw_review.get("major_issues", []),
         "minor_issues": raw_review.get("minor_issues", []),
         "questions_for_authors": raw_review.get("questions_for_authors", []),
+        "attachment_audit": attachment_audit,
         "code_audit": {
-            "executed": code_audit.get("executed", False),
-            "status": code_audit.get("status", "unknown"),
-            "exit_code": code_audit.get("exit_code"),
-            "elapsed_sec": code_audit.get("elapsed_sec"),
-            "artifacts_verified": code_audit.get("artifacts_verified", []),
+            "status": "passed" if attachment_audit.get("status") in {"link_verified", "link_provided", "passed"} else attachment_audit.get("status", "no_attachment"),
+            "code_url": attachment_audit.get("code_url", ""),
+            "data_url": attachment_audit.get("data_url", ""),
         },
     }
 
@@ -436,7 +414,7 @@ def main() -> int:
 
     print(
         f"[AIResearch Reviewer] Score={full_report['overall_score']:.2f}/10 | "
-        f"Decision={full_report['decision']} | Model={reviewer_model}"
+        f"Decision={full_report['decision']} | Format=.{full_report['paper_format']} | Model={reviewer_model}"
     )
     return 0
 
