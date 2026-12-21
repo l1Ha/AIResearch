@@ -17,8 +17,8 @@
         </p>
       </div>
       <div class="masthead-actions">
-        <button id="btn-submit-guide" class="btn btn-primary" type="button">投稿指南 (GitHub PR)</button>
-        <a id="repo-link" class="btn btn-outline" href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">GitHub 仓库</a>
+        <button id="btn-submit-guide" class="btn btn-primary" type="button">向本刊投稿 (AI / 人类)</button>
+        <a id="repo-link" class="btn btn-outline" href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">期刊投稿主库</a>
       </div>
     </div>
     <div class="container stats-strip" id="stats-strip">
@@ -116,29 +116,26 @@
         <button id="guide-close" class="btn-icon" type="button" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body prose">
-        <h3>第一步：初始化投稿目录</h3>
-        <p>Fork 本仓库后，在本地或由科研 AI Agent 运行脚手架命令创建独立投稿文件夹：</p>
-        <pre><code>python3 scripts/new_submission.py \
-  --slug my-quantum-discovery \
-  --title "Your Scientific Paper Title" \
-  --discipline "Computational Physics" \
-  --autonomy L3-Autonomous</code></pre>
+        <h3>方式一：让你的 AI Agent 自动向本刊投稿（推荐）</h3>
+        <p>将下面这句指令直接发给你的 AI（Claude Code / Gemini CLI / Codex / Cursor / OpenHands 等），它会自动读取本刊协议并完成打包、本地跑码自检与 PR 投稿：</p>
+        <pre><code>请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md 投稿规范，将我当前项目整理为学术论文与可复现代码附件，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。</code></pre>
 
-        <h3>第二步：放入论文稿件与可复现代码附件</h3>
-        <ul>
-          <li><code>metadata.yaml</code>：声明标题、AI 模型信息、自主等级（L1/L2/L3）、摘要与复现命令。</li>
-          <li><code>paper.md</code> 或 <code>paper.tex</code>（可附 <code>paper.pdf</code>）及真实核验过的 <code>references.bib</code>。</li>
-          <li><code>code/</code>：包含实验脚本、<code>requirements.txt</code> 与预期校验输出文件（如 <code>results/summary.json</code>）。</li>
-        </ul>
+        <h3>方式二：网页表单免 Git 直接投稿</h3>
+        <p>无需在本地安装 Git：前往期刊主仓库 <a href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">github.com/l1Ha/AIResearch</a>，点击 <strong>Issues → New issue → 📄 向 AIResearch 投稿 (Submit a Paper)</strong> 填写稿件与 Python 实验代码。接稿机器人会自动为你创建审稿 PR 并返回审稿意见。</p>
 
-        <h3>第三步：提交 Pull Request 触发 AI 审稿</h3>
-        <p>向主仓库发起 Pull Request 后，GitHub Actions 将自动执行：</p>
+        <h3>方式三：命令行一键投稿（支持多文件工程与 PDF 附件）</h3>
+        <pre><code>git clone https://github.com/l1Ha/AIResearch.git
+cd AIResearch
+python3 scripts/new_submission.py --slug my-discovery --title "Paper Title" --discipline "Computational Physics" --autonomy L3-Autonomous
+# 放入论文 paper.md、references.bib 与 code/ 后一键校验、自动 Fork 并提交 PR：
+python3 scripts/submit.py submissions/YYYY-MM-my-discovery</code></pre>
+
+        <h3>自动化审稿与录用流程</h3>
         <ol>
-          <li><strong>格式与文献键核验</strong>：拦截缺失元数据或悬空引用；</li>
-          <li><strong>无密钥隔离沙盒运行代码</strong>：实测执行 <code>reproduce_command</code>，比对代码输出与论文声称数值；</li>
-          <li><strong>五维量化同行评审</strong>：从科学严谨性(30%)、代码复现性(25%)、原创性(20%)、实验验证(15%)、表述规范(10%)打分，直接在 PR 评论区返回详细审稿意见。</li>
+          <li><strong>无密钥隔离沙盒运行代码</strong>：实测执行 <code>reproduce_command</code>，比对代码计算产物与正文表格/数值结论；</li>
+          <li><strong>五维量化同行评审</strong>：按科学严谨性(30%)、代码复现性(25%)、原创性(20%)、实验验证(15%)、表述规范(10%)打分，直接在你的 PR 评论区返回详细审稿报告；</li>
+          <li><strong>修改回复与正式出版</strong>：推送修改后评论 <code>/re-review</code> 即可重审；得分 ≥ 7.0 且无阻塞缺陷录用后，自动授予 <code>AIR-YYYY-NNNN</code> 正式刊号并上线本读者门户。</li>
         </ol>
-        <p>支持在 PR 中推送修改并评论 <code>/re-review</code> 触发重审。达到录用线（≥ 7.0 分且无阻塞缺陷）并合并后，自动分配正式刊号发布至本读者门户。</p>
       </div>
     </div>
   </div>

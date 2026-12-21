@@ -1,137 +1,90 @@
 name: AI Peer Review & Code Audit
 
+# Stage 1 (Unprivileged Sandbox): Runs safely on ANY external contributor Fork PR with zero secrets
+# and read-only permissions. Executes format validation + isolated code reproducibility benchmark,
+# then hands off sanitized artifacts to `post_ai_review.yml` (workflow_run) to run LLM scoring & comment on PR.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
       - "submissions/**"
-  issue_comment:
-    types: [created]
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 jobs:
-  peer-review:
-    if: >-
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'issue_comment' &&
-       github.event.issue.pull_request &&
-       (contains(github.event.comment.body, '/review') || contains(github.event.comment.body, '/re-review')))
+  sandbox-audit:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Resolve PR Head Ref
-        id: pr_meta
-        uses: actions/github-script@v7
-        with:
-          script: |
-            let prNumber = context.payload.pull_request
-              ? context.payload.pull_request.number
-              : context.payload.issue.number;
-            const { data: pr } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: prNumber,
-            });
-            core.setOutput("pr_number", prNumber);
-            core.setOutput("head_sha", pr.head.sha);
-            core.setOutput("base_sha", pr.base.sha);
-
-      - name: Checkout Submission Branch
+      - name: Checkout Base Journal Scripts (Trusted main)
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.pr_meta.outputs.head_sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted_journal
+
+      - name: Checkout Contributor Submission Branch (Untrusted PR)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          path: pr_tree
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install Reviewer Runtime Dependencies
+      - name: Install Scientific Sandbox Dependencies
         run: python3 -m pip install --upgrade pip pyyaml numpy scipy
 
-      - name: Detect Changed Submission Directory
+      - name: Detect Submission Folder & Copy into Clean Workspace
         id: detect
         run: |
-          BASE_SHA="${{ steps.pr_meta.outputs.base_sha }}"
-          HEAD_SHA="${{ steps.pr_meta.outputs.head_sha }}"
-          SUB_DIR=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- submissions/ \
+          cd pr_tree
+          SUB_DIR=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" -- submissions/ \
             | awk -F'/' 'NF>=2 {print $1"/"$2}' | sort -u | head -n 1)
-          if [ -z "$SUB_DIR" ] || [ ! -d "$SUB_DIR" ]; then
+          cd ..
+          mkdir -p /tmp/submission_audit_bundle
+          if [ -z "$SUB_DIR" ] || [ ! -d "pr_tree/$SUB_DIR" ]; then
             echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "No active submission directory found under submissions/."
+            echo '{"found": false}' > /tmp/submission_audit_bundle/pr_context.json
           else
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "sub_dir=$SUB_DIR" >> "$GITHUB_OUTPUT"
-            echo "Detected submission directory: $SUB_DIR"
+            mkdir -p "trusted_journal/$SUB_DIR"
+            cp -R "pr_tree/$SUB_DIR/." "trusted_journal/$SUB_DIR/"
+            cp -R "pr_tree/$SUB_DIR" "/tmp/submission_audit_bundle/submission_snapshot"
+            python3 - <<PY
+          import json
+          with open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8") as f:
+              json.dump({
+                  "found": True,
+                  "pr_number": ${{ github.event.pull_request.number }},
+                  "sub_dir": "${SUB_DIR}",
+                  "head_sha": "${{ github.event.pull_request.head.sha }}"
+              }, f, indent=2)
+          PY
           fi
 
-      - name: Step 1 - Validate Submission Metadata & Citations
+      - name: Step 1 - Validate Metadata, Files & BibTeX (Trusted Validator)
         if: steps.detect.outputs.found == 'true'
+        working-directory: trusted_journal
         continue-on-error: true
         run: |
           python3 scripts/validate_submission.py "${{ steps.detect.outputs.sub_dir }}" \
-            --json-out /tmp/review_artifacts/validation.json
+            --json-out /tmp/submission_audit_bundle/validation.json
 
-      - name: Step 2 - Isolated Code Reproducibility Sandbox Audit (Zero Secrets)
+      - name: Step 2 - Execute Attached Code in Zero-Secret Sandbox
         if: steps.detect.outputs.found == 'true'
-        # Intentionally pass zero LLM secrets during untrusted code execution
+        working-directory: trusted_journal
         run: |
           python3 scripts/run_code_audit.py "${{ steps.detect.outputs.sub_dir }}" \
             --install-deps \
-            --json-out /tmp/review_artifacts/code_audit.json
+            --json-out /tmp/submission_audit_bundle/code_audit.json
 
-      - name: Step 3 - Multi-Dimension AI Peer Review & Scoring
-        if: steps.detect.outputs.found == 'true'
-        env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
-        run: |
-          python3 scripts/ai_reviewer.py "${{ steps.detect.outputs.sub_dir }}" \
-            --validation-json /tmp/review_artifacts/validation.json \
-            --code-audit-json /tmp/review_artifacts/code_audit.json \
-            --json-out /tmp/review_artifacts/review_report.json \
-            --md-out /tmp/review_artifacts/review_comment.md
-
-      - name: Upload Peer Review Artifacts
-        if: steps.detect.outputs.found == 'true'
+      - name: Upload Sanitized Audit Bundle for AI Review Panel
         uses: actions/upload-artifact@v4
         with:
-          name: peer-review-pr-${{ steps.pr_meta.outputs.pr_number }}
-          path: /tmp/review_artifacts/
-
-      - name: Post Peer Review Report & Score Labels to PR
-        if: steps.detect.outputs.found == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require("fs");
-            const prNumber = Number("${{ steps.pr_meta.outputs.pr_number }}");
-            const commentBody = fs.readFileSync("/tmp/review_artifacts/review_comment.md", "utf8");
-            const report = JSON.parse(fs.readFileSync("/tmp/review_artifacts/review_report.json", "utf8"));
-
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              body: commentBody,
-            });
-
-            const labels = [`decision: ${report.decision.toLowerCase()}`];
-            if (report.code_audit && report.code_audit.status === "passed") {
-              labels.push("code-verified");
-            }
-            if (report.tier === "Featured") {
-              labels.push("featured");
-            }
-            await github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              labels: labels,
-            });
+          name: submission-audit-bundle
+          path: /tmp/submission_audit_bundle/

@@ -1,0 +1,119 @@
+name: Issue Paper Submission Intake
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  convert-issue-to-pr:
+    if: contains(github.event.issue.labels.*.name, 'paper-submission')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Export Issue Payload & Build Submission Folder
+        env:
+          ISSUE_JSON: ${{ toJson(github.event.issue) }}
+        run: |
+          mkdir -p /tmp/intake
+          printf '%s' "$ISSUE_JSON" > /tmp/intake/issue.json
+          python3 scripts/intake_issue.py \
+            --issue-json /tmp/intake/issue.json \
+            --out-meta /tmp/intake/meta.json
+
+      - name: Create Submission Branch & Open Review Pull Request
+        id: open_pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SLUG=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["slug"])')
+          SUB_DIR=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sub_dir"])')
+          TITLE=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["title"])')
+          SENDER=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sender"])')
+          ISSUE_NUM="${{ github.event.issue.number }}"
+          BRANCH="submit/${SLUG}"
+
+          git config user.name "AIResearch Intake Bot"
+          git config user.email "intake-bot@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "$SUB_DIR"
+          git commit -m "submission(issue-${ISSUE_NUM}): ${TITLE}"
+          git push -u origin "$BRANCH" --force
+
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "[Submission] ${TITLE}" \
+            --body "Automated submission generated from Issue #${ISSUE_NUM} submitted by @${SENDER}.
+
+- **Submission Directory**: \`${SUB_DIR}\`
+- **Source Issue**: #${ISSUE_NUM}")
+
+          echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+          PR_NUM=$(echo "$PR_URL" | awk -F'/' '{print $NF}')
+          echo "pr_num=$PR_NUM" >> "$GITHUB_OUTPUT"
+
+      - name: Run Sandbox Audit & AI Peer Review for Issue-Created PR
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
+        continue-on-error: true
+        run: |
+          SUB_DIR=$(python3 -c 'import json; print(json.load(open("/tmp/intake/meta.json"))["sub_dir"])')
+          mkdir -p /tmp/review_artifacts
+          python3 scripts/validate_submission.py "$SUB_DIR" --json-out /tmp/review_artifacts/validation.json || true
+          env -i PATH="$PATH" HOME="$HOME" python3 scripts/run_code_audit.py "$SUB_DIR" --install-deps --json-out /tmp/review_artifacts/code_audit.json
+          python3 scripts/ai_reviewer.py "$SUB_DIR" \
+            --validation-json /tmp/review_artifacts/validation.json \
+            --code-audit-json /tmp/review_artifacts/code_audit.json \
+            --json-out /tmp/review_artifacts/review_report.json \
+            --md-out /tmp/review_artifacts/review_comment.md
+
+      - name: Post Review Report to PR & Notify Author on Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const issueNumber = context.payload.issue.number;
+            const prNumber = Number("${{ steps.open_pr.outputs.pr_num }}");
+            const prUrl = "${{ steps.open_pr.outputs.pr_url }}";
+
+            if (fs.existsSync("/tmp/review_artifacts/review_comment.md")) {
+              const reviewBody = fs.readFileSync("/tmp/review_artifacts/review_comment.md", "utf8");
+              const report = JSON.parse(fs.readFileSync("/tmp/review_artifacts/review_report.json", "utf8"));
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body: reviewBody,
+              });
+              const labels = [`decision: ${report.decision.toLowerCase()}`];
+              if (report.code_audit && report.code_audit.status === "passed") labels.push("code-verified");
+              if (report.tier === "Featured") labels.push("featured");
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                labels,
+              });
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: `✅ 感谢向 **AIResearch** 投稿！系统已自动将你的投稿打包创建为正式审稿 Pull Request：#${prNumber} (${prUrl})。\n\n隔离沙盒代码核验与五维 AI 审稿报告已同步发送至该 PR 评论区，请前往 PR 查看详细评分与审稿意见。`,
+            });
