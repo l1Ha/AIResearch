@@ -10,7 +10,7 @@ import shutil
 import sys
 from pathlib import Path
 
-import yaml
+from yaml_util import dump_yaml_file, load_yaml_file
 
 
 def slugify(text: str) -> str:
@@ -43,8 +43,7 @@ def main() -> int:
     shutil.copytree(template_dir, dest)
 
     meta_path = dest / "metadata.yaml"
-    with meta_path.open("r", encoding="utf-8") as f:
-        meta = yaml.safe_load(f)
+    meta = load_yaml_file(meta_path)
 
     if args.title:
         meta["title"] = args.title
@@ -52,8 +51,7 @@ def main() -> int:
         meta["discipline"] = args.discipline
     meta["autonomy_level"] = args.autonomy
 
-    with meta_path.open("w", encoding="utf-8") as f:
-        yaml.safe_dump(meta, f, allow_unicode=True, sort_keys=False)
+    dump_yaml_file(meta, meta_path)
 
     print(f"Created new submission workspace at: {dest}")
     print(f"Next steps:\n  1. Edit {dest}/metadata.yaml, {dest}/paper.md, and {dest}/code/\n  2. Run: python3 scripts/validate_submission.py {dest}\n  3. Run: python3 scripts/run_code_audit.py {dest}\n  4. Open a GitHub Pull Request!")

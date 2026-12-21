@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
+from yaml_util import load_yaml_file as load_yaml
 
 REQUIRED_TOP_FIELDS = [
     "title",
@@ -23,14 +23,6 @@ REQUIRED_TOP_FIELDS = [
     "code_attachment",
     "ai_disclosure",
 ]
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    with path.open("r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    if not isinstance(data, dict):
-        raise ValueError(f"{path} root must be a YAML mapping.")
-    return data
 
 
 def extract_bib_keys(bib_text: str) -> set[str]:

@@ -13,12 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    with path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+from yaml_util import load_yaml_file as load_yaml
 
 
 def build_bibtex(article_id: str, meta: dict[str, Any], pub_date: str, journal_title: str) -> str:

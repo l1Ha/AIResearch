@@ -21,14 +21,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-import yaml
+from yaml_util import load_yaml_file as load_yaml
 
 CODE_EXTENSIONS = {".py", ".f90", ".f", ".c", ".cpp", ".h", ".hpp", ".jl", ".rs", ".m", ".R", ".sh"}
-
-
-def load_yaml(path: Path) -> dict[str, Any]:
-    with path.open("r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
 
 
 def collect_code_bundle(sub_dir: Path, meta: dict[str, Any], max_chars: int) -> str:

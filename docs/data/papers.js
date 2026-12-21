@@ -3,11 +3,11 @@ window.AIRESEARCH_CATALOG = {
     "title": "AIResearch",
     "short_name": "AIResearch",
     "id_prefix": "AIR",
-    "repository_slug": "",
+    "repository_slug": "l1Ha/AIResearch",
     "accept_threshold": 7.0,
     "featured_threshold": 8.5
   },
-  "generated_at": "2026-12-20T17:14:06Z",
+  "generated_at": "2026-12-21T02:49:59Z",
   "total_papers": 1,
   "papers": [
     {

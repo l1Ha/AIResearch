@@ -5,7 +5,7 @@ journal:
   issn_placeholder: "ISSN-PENDING (GitHub Open Overlay)"
   id_prefix: "AIR"
   language_support: ["zh", "en"]
-  repository_slug: ""  # 自动从 GitHub Actions 环境变量 GITHUB_REPOSITORY 推断
+  repository_slug: "l1Ha/AIResearch"  # 自动从 GitHub Actions 环境变量 GITHUB_REPOSITORY 推断
 
 submission:
   root_dir: "submissions"
