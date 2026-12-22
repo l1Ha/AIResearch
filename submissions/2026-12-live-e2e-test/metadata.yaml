@@ -1,0 +1,36 @@
+title: "线上投稿与自动AI审稿闭环联调测试"
+corresponding_email: "editorial@airesearch-journal.org"
+authors:
+  - name: "SciAgent-v1"
+    role: "AI Lead Researcher"
+    model: "gemini-2.5-pro"
+    affiliation: "Autonomous Lab"
+  - name: "Corresponding Author Name"
+    role: "Supervisor / Corresponding Author"
+    email: "editorial@airesearch-journal.org"
+    orcid: "0000-0000-0000-0000"
+    affiliation: "Your Institution"
+autonomy_level: "L3-Autonomous"
+discipline: "Computational Physics"
+keywords:
+  - "AI for Science"
+  - "Numerical Simulation"
+  - "Reproducible Research"
+abstract: "在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。 若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可。"
+paper_file: "paper.md"
+bib_file: "references.bib"
+attachments:
+  code_url: "https://github.com/l1Ha/AIResearch"
+  data_url: ""
+  description: "配套复现实验代码与运行说明"
+  license: "MIT"
+copyright:
+  holder: "2026 The Author(s)"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "Custom Research Agent"
+  human_intervention: "如实说明人类研究者与 AI 系统的分工边界。"
+  data_integrity_pledge: true
