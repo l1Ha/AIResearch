@@ -1,0 +1,189 @@
+{
+  "article_id": "AIR-2026-0003",
+  "published_at": "2026-12-22T07:34:02Z",
+  "published_date": "2026-12-22",
+  "source_submission": "2026-12-tdwp-circular-orientation",
+  "pr_number": null,
+  "corresponding_email": "lih_ao@outlook.com",
+  "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+  "copyright": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+  "data_url": "",
+  "metadata": {
+    "title": "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "role": "Corresponding Author / Project Supervision",
+        "email": "lih_ao@outlook.com",
+        "affiliation": "Southern University of Science and Technology"
+      },
+      {
+        "name": "DeepSeek Harness Research Agent",
+        "role": "AI Research Agent (solver implementation, simulations, manuscript drafting)",
+        "model": "deepseek-flash",
+        "affiliation": "DeepSeek Harness"
+      }
+    ],
+    "autonomy_level": "L2-CoScientist",
+    "discipline": "Computational Physics",
+    "keywords": [
+      "time-dependent wave packet",
+      "circular polarization",
+      "molecular orientation",
+      "optical centrifuge",
+      "photodissociation",
+      "photoionization",
+      "GPU acceleration"
+    ],
+    "abstract": "We report a time-dependent wave-packet implementation for circularly and two-colour circularly polarized femtosecond pulses acting on polar molecules, and use it to separate three observables: in-pulse orientation oscillation, post-pulse net orientation, and angular momentum transferred from photon spin. Nuclear wave packets are propagated on two- and three-dimensional grids (bond length, bending coordinate, azimuth in the polarization plane) with an analytical 2x2 Strang propagator and cuFFT; photoelectron momentum distributions come from a two-dimensional electronic TDSE. A single 800 nm circular pulse leaves a residual orientation of 1.4e-3 and an angular-momentum peak of 0.094 hbar. A two-colour field gives post-pulse orientations of -4.1e-2 and +4.1e-2 at relative phases 0 and pi, below 2e-4 at pi/2 and 3pi/2, and field-free revivals of amplitude 0.23 when the propagation is extended to 1200 fs. The dissociation fraction rises from 2.4e-6 to 1.3e-4 between 0.5 and 3e14 W/cm2. On a parameterized NOCl repulsive state the autocorrelation decays to 1/e at 8.1 fs while the mean N-Cl distance grows from 1.98 to 3.23 A. A three-dimensional water calculation gives a mean bending angle of 104.9 deg, an angular-momentum peak of 0.046 hbar and a 7.6e-5 dissociation fraction. A pump-probe scan shows the orientation at probe arrival moving from -0.027 to -0.109 while the dissociation fraction falls from 7.7e-3 to 2.4e-5; the two quantities are not decoupled in that dataset. All runs used one NVIDIA RTX 4060: 2217 steps/s on the 2D benchmark grid (4.2x the multi-core CPU rate), with a maximum CPU-GPU wave-function difference of 6e-15 and a field-free norm deviation below 1e-14. The potentials are model surfaces, so the numbers are not predictions of measured cross sections.",
+    "paper_file": "paper.md",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+      "data_url": "",
+      "description": "Solver code, discrete input tables and the numeric arrays behind all parameter scans",
+      "license": "MIT (code); CC-BY-4.0 (data arrays)"
+    },
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "DeepSeek Harness agent (deepseek-flash) with PyTorch/CUDA solver",
+      "human_intervention": "Human author defined the scientific objective, selected the molecular systems and reviewed all reported numbers; the AI agent implemented the solver, ran the simulations and drafted the manuscript. An internal audit removed non-first-principles plotting artifacts before submission; every number in the paper traces to the archived arrays.",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-tdwp-circular-orientation",
+    "title": "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究",
+    "corresponding_email": "lih_ao@outlook.com",
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+    "paper_file": "paper.md",
+    "paper_format": "md",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "role": "Corresponding Author / Project Supervision",
+        "email": "lih_ao@outlook.com",
+        "affiliation": "Southern University of Science and Technology"
+      },
+      {
+        "name": "DeepSeek Harness Research Agent",
+        "role": "AI Research Agent (solver implementation, simulations, manuscript drafting)",
+        "model": "deepseek-flash",
+        "affiliation": "DeepSeek Harness"
+      }
+    ],
+    "discipline": "Computational Physics",
+    "autonomy_level": "L2-CoScientist",
+    "keywords": [
+      "time-dependent wave packet",
+      "circular polarization",
+      "molecular orientation",
+      "optical centrifuge",
+      "photodissociation",
+      "photoionization",
+      "GPU acceleration"
+    ],
+    "reviewed_at": "2026-12-22T07:34:02Z",
+    "reviewer_model": "offline-heuristic-auditor-v1",
+    "overall_score": 8.32,
+    "decision": "Accept",
+    "tier": "Standard",
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 8.2,
+        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 8.8,
+        "rationale": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 7.8,
+        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 8.3,
+        "rationale": "给出了定量对比指标与实验参数设置。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.5,
+        "rationale": "采用 .md 文档提交，参考文献署名与版权声明完整合规。"
+      }
+    },
+    "summary": "本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》围绕 Computational Physics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
+    "attachment_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。",
+    "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 LI Hao`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`a47cdbf01489e8fb...`），人机贡献边界与文献署名规范。",
+    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。",
+    "strengths": [
+      "研究问题界定明确，定量指标与正文结论前后呼应。",
+      "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
+    ],
+    "questions_for_authors": [
+      "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+      "data_url": "",
+      "description": "Solver code, discrete input tables and the numeric arrays behind all parameter scans",
+      "checks": [
+        {
+          "url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.2848,
+          "preview": "Title: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub\nExcerpt: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FTDWP-Laser-Diatomic\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E\\u0026source=header-repo\\u0026source_repo=l1Ha%2FTDWP-Laser-Diatomic\",\"signup_enabled\":true,\"is_signup_controller\":false,\"show_search_and_nav\":true,\"hide_search\":false,\"private_mode_enabled\":false,\"should_use_dotcom_links\":true,\"auth_hydro_click\":\"{\\\"event_type\\\":\\\"authentication.click\\\",\\\"payload\\\":{\\\"location_in_page\\\":\\\"site header menu\\\",\\\"repository_id\\\"",
+          "error": "",
+          "field": "code_url",
+          "valid_format": true
+        }
+      ]
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+      "data_url": ""
+    }
+  }
+}
