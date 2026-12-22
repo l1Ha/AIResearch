@@ -116,13 +116,20 @@ def detect_uploaded_document(content: str) -> tuple[str, str] | None:
 
 
 def download_file(url: str, dest: Path) -> None:
-    headers = {"User-Agent": "AIResearch-IssueIntake/1.0"}
-    gh_token = os.environ.get("GH_TOKEN", "").strip()
-    if gh_token:
-        headers["Authorization"] = f"Bearer {gh_token}"
-    req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        dest.write_bytes(resp.read())
+    base_headers = {"User-Agent": "AIResearch-IssueIntake/1.0"}
+    try:
+        req = urllib.request.Request(url, headers=base_headers)
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            dest.write_bytes(resp.read())
+            return
+    except Exception:
+        gh_token = os.environ.get("GH_TOKEN", "").strip()
+        if not gh_token:
+            raise
+        auth_headers = {**base_headers, "Authorization": f"Bearer {gh_token}"}
+        req_auth = urllib.request.Request(url, headers=auth_headers)
+        with urllib.request.urlopen(req_auth, timeout=60) as resp:
+            dest.write_bytes(resp.read())
 
 
 def slugify(text: str, issue_number: int) -> str:

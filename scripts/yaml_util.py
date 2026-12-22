@@ -112,9 +112,7 @@ def _stdlib_safe_load(text: str) -> Any:
             arr: list[Any] = []
             while idx < len(lines):
                 cur_indent, cur_text = lines[idx]
-                if cur_indent < indent or not (cur_text.startswith("- ") or cur_text == "-"):
-                    break
-                if cur_indent > indent:
+                if cur_indent != indent or not (cur_text.startswith("- ") or cur_text == "-"):
                     break
                 rest = cur_text[2:].strip() if cur_text.startswith("- ") else ""
                 idx += 1
@@ -128,8 +126,14 @@ def _stdlib_safe_load(text: str) -> Any:
                     if v_str:
                         item_dict[k.strip()] = _parse_scalar(v_str)
                     else:
-                        child, idx = parse_node(idx, cur_indent + 1)
-                        item_dict[k.strip()] = child
+                        if idx < len(lines) and (
+                            lines[idx][0] > cur_indent
+                            or (lines[idx][0] == cur_indent + 2 and lines[idx][1].startswith("-"))
+                        ):
+                            child, idx = parse_node(idx, cur_indent + 1)
+                            item_dict[k.strip()] = child
+                        else:
+                            item_dict[k.strip()] = None
                     if idx < len(lines) and lines[idx][0] > cur_indent:
                         more, idx = parse_node(idx, cur_indent + 1)
                         if isinstance(more, dict):
@@ -142,9 +146,7 @@ def _stdlib_safe_load(text: str) -> Any:
         mapping: dict[str, Any] = {}
         while idx < len(lines):
             cur_indent, cur_text = lines[idx]
-            if cur_indent < indent or cur_text.startswith("- "):
-                break
-            if cur_indent > indent:
+            if cur_indent != indent or cur_text.startswith("- ") or cur_text == "-":
                 break
             if ":" not in cur_text:
                 idx += 1
@@ -154,10 +156,27 @@ def _stdlib_safe_load(text: str) -> Any:
             v_str = v_str.strip()
             idx += 1
             if v_str:
-                mapping[key] = _parse_scalar(v_str)
+                # Join wrapped plain continuation lines (if any)
+                cont_parts = [v_str]
+                while (
+                    idx < len(lines)
+                    and lines[idx][0] > cur_indent
+                    and not lines[idx][1].startswith("-")
+                    and ":" not in lines[idx][1]
+                    and not (v_str.startswith('"') and v_str.endswith('"'))
+                ):
+                    cont_parts.append(lines[idx][1])
+                    idx += 1
+                joined_val = " ".join(cont_parts) if len(cont_parts) > 1 else v_str
+                mapping[key] = _parse_scalar(joined_val)
             else:
-                if idx < len(lines) and lines[idx][0] > cur_indent:
-                    child, idx = parse_node(idx, cur_indent + 1)
+                # Support both indented child blocks (> cur_indent) AND YAML indentless sequences (== cur_indent starting with '-')
+                if idx < len(lines) and (
+                    lines[idx][0] > cur_indent
+                    or (lines[idx][0] == cur_indent and (lines[idx][1].startswith("- ") or lines[idx][1] == "-"))
+                ):
+                    child_min = lines[idx][0]
+                    child, idx = parse_node(idx, child_min)
                     mapping[key] = child
                 else:
                     mapping[key] = None
@@ -226,7 +245,7 @@ def load_yaml_file(path: Path) -> dict[str, Any]:
 
 def dump_yaml_file(data: dict[str, Any], path: Path) -> None:
     if _pyyaml is not None:
-        rendered = _pyyaml.safe_dump(data, allow_unicode=True, sort_keys=False)
+        rendered = _pyyaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=100000)
     else:
         rendered = _stdlib_dump(data) + "\n"
     path.write_text(rendered, encoding="utf-8")

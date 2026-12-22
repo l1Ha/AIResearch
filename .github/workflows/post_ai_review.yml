@@ -104,12 +104,16 @@ jobs:
             const labels = [`decision: ${report.decision.toLowerCase()}`];
             if (report.code_audit && report.code_audit.status === "passed") labels.push("code-verified");
             if (report.tier === "Featured") labels.push("featured");
-            await github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              labels,
-            });
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                labels,
+              });
+            } catch (e) {
+              core.warning(`Could not attach one or more labels: ${e.message}`);
+            }
 
   re-review-on-comment:
     if: >-
