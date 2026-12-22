@@ -1,0 +1,39 @@
+title: "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究"
+corresponding_email: "lih_ao@outlook.com"
+authors:
+  - name: "LI Hao"
+    role: "Corresponding Author / Project Supervision"
+    email: "lih_ao@outlook.com"
+    affiliation: "Southern University of Science and Technology"
+  - name: "DeepSeek Harness Research Agent"
+    role: "AI Research Agent (solver implementation, simulations, manuscript drafting)"
+    model: "deepseek-flash"
+    affiliation: "DeepSeek Harness"
+autonomy_level: "L2-CoScientist"
+discipline: "Computational Physics"
+keywords:
+  - "time-dependent wave packet"
+  - "circular polarization"
+  - "molecular orientation"
+  - "optical centrifuge"
+  - "photodissociation"
+  - "photoionization"
+  - "GPU acceleration"
+abstract: "We report a time-dependent wave-packet implementation for circularly and two-colour circularly polarized femtosecond pulses acting on polar molecules, and use it to separate three observables: in-pulse orientation oscillation, post-pulse net orientation, and angular momentum transferred from photon spin. Nuclear wave packets are propagated on two- and three-dimensional grids (bond length, bending coordinate, azimuth in the polarization plane) with an analytical 2x2 Strang propagator and cuFFT; photoelectron momentum distributions come from a two-dimensional electronic TDSE. A single 800 nm circular pulse leaves a residual orientation of 1.4e-3 and an angular-momentum peak of 0.094 hbar. A two-colour field gives post-pulse orientations of -4.1e-2 and +4.1e-2 at relative phases 0 and pi, below 2e-4 at pi/2 and 3pi/2, and field-free revivals of amplitude 0.23 when the propagation is extended to 1200 fs. The dissociation fraction rises from 2.4e-6 to 1.3e-4 between 0.5 and 3e14 W/cm2. On a parameterized NOCl repulsive state the autocorrelation decays to 1/e at 8.1 fs while the mean N-Cl distance grows from 1.98 to 3.23 A. A three-dimensional water calculation gives a mean bending angle of 104.9 deg, an angular-momentum peak of 0.046 hbar and a 7.6e-5 dissociation fraction. A pump-probe scan shows the orientation at probe arrival moving from -0.027 to -0.109 while the dissociation fraction falls from 7.7e-3 to 2.4e-5; the two quantities are not decoupled in that dataset. All runs used one NVIDIA RTX 4060: 2217 steps/s on the 2D benchmark grid (4.2x the multi-core CPU rate), with a maximum CPU-GPU wave-function difference of 6e-15 and a field-free norm deviation below 1e-14. The potentials are model surfaces, so the numbers are not predictions of measured cross sections."
+paper_file: "paper.md"
+bib_file: "references.bib"
+attachments:
+  code_url: "https://github.com/l1Ha/TDWP-Laser-Diatomic"
+  data_url: ""
+  description: "Solver code, discrete input tables and the numeric arrays behind all parameter scans"
+  license: "MIT (code); CC-BY-4.0 (data arrays)"
+copyright:
+  holder: "2026 LI Hao"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "DeepSeek Harness agent (deepseek-flash) with PyTorch/CUDA solver"
+  human_intervention: "Human author defined the scientific objective, selected the molecular systems and reviewed all reported numbers; the AI agent implemented the solver, ran the simulations and drafted the manuscript. An internal audit removed non-first-principles plotting artifacts before submission; every number in the paper traces to the archived arrays."
+  data_integrity_pledge: true
