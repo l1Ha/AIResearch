@@ -66,6 +66,7 @@ jobs:
           done
 
           python3 scripts/build_catalog.py --docs-dir docs
+          python3 scripts/build_article_pages.py --docs-dir docs --published-dir published
 
           if [ "$CHANGED" -eq 1 ]; then
             git config user.name "AIResearch Editorial Bot"
