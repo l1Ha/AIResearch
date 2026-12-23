@@ -171,7 +171,7 @@ def build_page(article_dir: Path, docs_dir: Path, published_dir: Path) -> Path:
   <section class="article-abstract">
     <h2>摘要</h2>
     <p>{esc(meta.get('abstract', ''))}</p>
-    <p><a href="{esc(paper_file)}">下载原稿（{esc(paper_file)}，{esc(meta.get('manuscript_format', 'md'))}）</a></p>
+    <p><a href="{esc(paper_file)}">下载原稿（{esc(paper_file)}）</a></p>
   </section>
 
   <section>
