@@ -518,6 +518,21 @@
   }
 
   async function loadCatalog() {
+    // Always revalidate the catalog: papers.js/papers.json are served with a
+    // 10-minute CDN max-age, which made newly published articles invisible to
+    // returning readers until the cache expired. Fall back to the preloaded
+    // inline catalog only when the live request fails.
+    try {
+      const resp = await fetch(`data/papers.json?v=${Date.now()}`, { cache: "no-store" });
+      if (resp.ok) {
+        const fresh = await resp.json();
+        if (fresh && Array.isArray(fresh.papers)) {
+          return fresh;
+        }
+      }
+    } catch (err) {
+      // offline or blocked; use the bundled snapshot below
+    }
     if (window.AIRESEARCH_CATALOG) {
       return window.AIRESEARCH_CATALOG;
     }
