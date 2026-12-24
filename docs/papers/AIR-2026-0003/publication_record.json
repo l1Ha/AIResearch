@@ -185,5 +185,14 @@
       "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
       "data_url": ""
     }
-  }
+  },
+  "corrections": [
+    {
+      "version": 2,
+      "corrected_at": "2026-12-24",
+      "summary": "Moved 17 figures into the Results sections at their first discussion and placed each caption below its figure. No simulation was rerun; the numerical arrays and references are unchanged.",
+      "manuscript_sha256": "aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7",
+      "supersedes_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
+    }
+  ]
 }

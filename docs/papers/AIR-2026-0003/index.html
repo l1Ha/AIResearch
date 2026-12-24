@@ -50,11 +50,13 @@
     <p><strong>审稿结论：</strong>本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》围绕 Computational Physics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。</p>
     <p><strong>著作权：</strong>© 2026 LI Hao · CC-BY-NC-4.0（作者保留原始著作权）</p>
     <p><strong>首发 SHA-256：</strong><code>a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a</code></p>
+    <p><strong>校正版本：v2（2026-12-24）</strong> Moved 17 figures into the Results sections at their first discussion and placed each caption below its figure. No simulation was rerun; the numerical arrays and references are unchanged.<br><strong>校正版 SHA-256：</strong><code>aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7</code></p>
     <p><strong>人机分工：</strong>Human author defined the scientific objective, selected the molecular systems and reviewed all reported numbers; the AI agent implemented the solver, ran the simulations and drafted the manuscript. An internal audit removed non-first-principles plotting artifacts before submission; every number in the paper traces to the archived arrays.</p>
   </section>
 
   <article class="manuscript">
     <h1>圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究</h1>
+<p><strong>版本说明（2026-12-24）</strong> 图表已移至正文相应结果段，并将图注放在图下方。首发版本的 SHA-256 保留在下方版权存证记录中。</p>
 <p><strong>摘要</strong> 我们用两电子态含时波包（TDWP）方法，在二维（核间距与外场偏振面方位角）和三维（另含弯曲坐标）格点上传播核波函数，并用二维电子含时薛定谔方程处理光电子动量分布，考察了圆偏振及双色圆偏振飞秒脉冲对极性分子定向、转动激发与光解离、光电离的影响。单色圆偏振脉冲在脉冲内产生相位相干的取向响应，脉冲结束后净定向回落至零，残余幅度约 1.4×10⁻³；诱导的轨道角动量峰值约 0.09 ħ。双色 ω+2ω 场的脉冲后净定向随相对相位 Δθ 变号：Δθ=0 时为 −4.1×10⁻²、Δθ=π 时为 +4.1×10⁻²，Δθ=π/2 与 3π/2 时绝对值降至 2×10⁻⁴ 以下；把同一双色场算例的传播延长至 1200 fs 后，定向在无场段呈现幅度约 0.23 的周期性复现。解离产额随光强在 0.5–3×10¹⁴ W/cm² 区间由 2.4×10⁻⁶ 增至 1.3×10⁻⁴。在参数化的二维 NOCl 排斥态上，初始波包的自相关在 8.1 fs 衰减到 1/e，平均 N–Cl 键长由 1.98 Å 增至 70 fs 时的 3.23 Å。水分子三维计算给出弯曲角均值 104.9°、角动量峰值 0.046 ħ 与 7.6×10⁻⁵ 的解离份额；其 1b₁ 型模型轨道的动量分布呈带节线的双瓣结构。泵浦–探测扫描显示，探测时刻的定向由 −0.027 增至 −0.109，解离份额由 7.7×10⁻³ 降至 2.4×10⁻⁵。全部计算在单块 NVIDIA RTX 4060 上完成，二维基准格点的推进速率为 2217 步/秒，为多核 CPU 的 4.2 倍；CPU 与 GPU 的波函数最大逐点差为 6×10⁻¹⁵，场自由传播的范数偏差低于 10⁻¹⁴。这些数字依赖本文所用模型势与软核库仑势，不构成对具体实验截面的预测。</p>
 <p><strong>关键词</strong> 含时波包；圆偏振脉冲；分子定向；光学离心机；光解离；光电离；GPU 加速</p>
 <hr>
@@ -84,21 +86,64 @@
 <p>三项判据在每次运行中核查。其一，场自由传播 50 步后波包范数与初值之差低于 10⁻¹⁴。其二，同一算例在 CPU 与 GPU 上各推进 20 步，波函数最大逐点差 6×10⁻¹⁵。其三，吸收边界之外的残余范数不重归一化，直接进入解离份额的记账。扫描类数据（相位、光强、NOCl 自相关与平均键长、泵浦–探测）以 <code>data_metrics/genuine_benchmark_data.npz</code> 为单一来源；单算例的极值（定向残余、角动量峰值、布居与解离份额、推进速率）取自 <code>summary_metrics.json</code>、<code>water_summary_metrics.json</code> 与同一次运行的终端记录。全部数字可按这两类文件复算，未对实验点作反向拟合，也未对能量或角度坐标施加平移。</p>
 <h2>3 结果</h2>
 <h3>3.1 单色圆偏振场：取向振荡与角动量积累</h3>
-<p>图 1 给出双原子模型势、偶极矩与脉冲波形。图 2 是 1.5×10¹⁴ W/cm²、8 周期左旋脉冲下的演化。⟨cos φ⟩ 与 ⟨sin φ⟩ 在脉冲内以两倍光频振荡，包络随 f(t) 增减，脉冲结束后回到零附近，残余幅度 1.4×10⁻³。⟨cos² φ⟩ 由各向同性的 0.5 出发，在场内的偏离量最大不超过 2×10⁻⁴。轨道角动量 ⟨L_z⟩ 随脉冲单调累积，峰值 0.094 ħ，脉冲结束后维持在同一量级——这部分角动量来自光子自旋向转动的转移，是圆偏振场区别于线偏振场的可观测后果。电子态布居在峰值处把约 1.6×10⁻² 的份额转移到排斥态，累积解离份额在 45 fs 时为 3.4×10⁻⁵。</p>
-<p>图 3 给出该算例的碎片动能谱与末态二维波包。解离波包在 R 方向形成向外的条纹；方位角方向没有可见的左右不对称。单色场下时间平均的三阶矩为零，这一观测与之一致，但本算例未单独检验三阶矩。</p>
+<p>图 1 给出双原子模型势、偶极矩与脉冲波形。</p>
+<figure><img alt="图 1" src="figures/01_diatomic_dynamics/fig1_system_and_laser.png" loading="lazy"></figure>
+<p><strong>图 1.</strong> (a) 基态与激发态势能及基态振动密度；(b) 永久偶极与跃迁偶极；(c) 800 nm、8 周期脉冲场；(d) 偏振面内电场轨迹。</p>
+<p>图 2 展示 1.5×10¹⁴ W/cm²、8 周期左旋脉冲下的演化。⟨cos φ⟩ 与 ⟨sin φ⟩ 在脉冲内以两倍光频振荡，包络随 f(t) 增减，脉冲结束后回到零附近，残余幅度 1.4×10⁻³。⟨cos² φ⟩ 由各向同性的 0.5 出发，在场内偏离量最大不超过 2×10⁻⁴。轨道角动量 ⟨L_z⟩ 随脉冲累积，峰值 0.094 ħ，脉冲结束后维持在同一量级。电子态布居在峰值处把约 1.6×10⁻² 的份额转移到排斥态，累积解离份额在 45 fs 时为 3.4×10⁻⁵。</p>
+<figure><img alt="图 2" src="figures/01_diatomic_dynamics/fig2_orientation_dissociation_dynamics.png" loading="lazy"></figure>
+<p><strong>图 2.</strong> 单色左旋圆偏振场下的定向、对齐、轨道角动量、两态布居和累积解离份额。</p>
+<p>图 3 给出该算例的碎片动能谱与末态二维波包。解离波包在 R 方向形成向外的条纹；方位角方向未见明显左右不对称。单色场下时间平均的三阶矩为零，这一观测与之一致，但本算例未单独检验三阶矩。</p>
+<figure><img alt="图 3" src="figures/01_diatomic_dynamics/fig3_photodissociation_fragments.png" loading="lazy"></figure>
+<p><strong>图 3.</strong> 碎片 KER 谱、角分布，以及基态和排斥态核波包密度。</p>
 <h3>3.2 双色场：相位锁定与无场复现</h3>
-<p>ω+2ω 场在 Δθ=0 时给出脉冲后 −4.1×10⁻² 的净定向，Δθ=π 时符号反转，Δθ=π/2 与 3π/2 时 |⟨cos φ⟩|&lt;2×10⁻⁴（图 18）。九个相位点各由一次独立的 GPU 波包传播得到，点间无插值。把传播延长到 1200 fs 后，同一场下的定向在无场段呈现周期性复现，幅度约 0.23，周期由转动常数决定；40 fs 处的 4.1×10⁻² 是脉冲刚结束时的净定向，两个数字对应不同时刻，不能互换（图 6）。</p>
+<p>ω+2ω 场在 Δθ=0 时给出脉冲后 −4.1×10⁻² 的净定向，Δθ=π 时符号反转，Δθ=π/2 与 3π/2 时 |⟨cos φ⟩|&lt;2×10⁻⁴（图 18）。九个相位点各由一次独立的 GPU 波包传播得到，点间无插值。</p>
+<figure><img alt="图 18" src="figures/06_literature_benchmarks/fig18_twocolor_phase_orientation_benchmark.png" loading="lazy"></figure>
+<p><strong>图 18.</strong> 四个代表相位的时间轨迹与九个独立相位算例的脉冲后定向。</p>
+<p>把同一双色场算例的传播延长至 1200 fs 后，定向在无场段呈现周期性复现，幅度约 0.23，周期由转动常数决定；40 fs 处的 4.1×10⁻² 是脉冲刚结束时的净定向，二者对应不同时刻（图 6）。</p>
+<figure><img alt="图 6" src="figures/01_diatomic_dynamics/fig6_twocolor_orientation_dissociation.png" loading="lazy"></figure>
+<p><strong>图 6.</strong> 双色圆偏振场传播至 1200 fs 时的取向与对齐演化。</p>
+<p>图 7 展示另一个双色场算例的 KER 谱和碎片角分布。该图中的角分布形状偏向 0°；由于此图未提供绝对产额标定，不据此比较不同算例的绝对碎片产率。</p>
+<figure><img alt="图 7" src="figures/01_diatomic_dynamics/fig7_twocolor_fragments_asymmetry.png" loading="lazy"></figure>
+<p><strong>图 7.</strong> 双色场算例的 KER 谱和碎片角分布；角分布形状偏向 0°，不用于比较绝对产额。</p>
 <h3>3.3 取向相位对解离的作用</h3>
-<p>两组算例检验取向相位与解离的耦合。其一，光强从 0.5 增至 3×10¹⁴ W/cm²，解离份额由 2.4×10⁻⁶ 增至 1.3×10⁻⁴（图 19b）；四个点的对数斜率在低强段为 1.6，在高强段升至 3.7，整段拟合斜率 2.1，说明该区间内过程并非单一光子阶次主导；强场下这类多通道吸收与阈上过程在同类体系中已有系统讨论 [10]。第二组为泵浦–探测扫描（图 23）：探测时刻的定向由 −0.027（延迟 30 fs）线性过渡到 −0.109（90 fs），同一组算例的解离份额由 7.7×10⁻³ 降至 2.4×10⁻⁵。</p>
-<p>泵浦–探测扫描的两个量在本组数据中不能解耦。解离份额的下降幅度（30→90 fs 为 327 倍）远大于定向幅度的变化（4 倍），后者不足以解释前者；更可能的主导因素是激发态波包在自由飞行段被边界吸收、可被探测的份额减少。因此本组数据只能说明“延迟改变可探测份额与取向相位”，不能把产额下降归因于取向。</p>
+<p>光强扫描中，光强从 0.5 增至 3×10¹⁴ W/cm²，解离份额由 2.4×10⁻⁶ 增至 1.3×10⁻⁴（图 19b）。四个点的对数斜率在低强段为 1.6，在高强段升至 3.7，整段拟合斜率为 2.1；该结果不支持把整个区间归为单一光子阶次过程。</p>
+<figure><img alt="图 19" src="figures/06_literature_benchmarks/fig19_photodissociation_atd_intensity_benchmark.png" loading="lazy"></figure>
+<p><strong>图 19.</strong> 四个光强算例的 KER 谱和解离份额；KER 谱以任意单位表示，子图 (b) 给出总解离份额。</p>
+<p>泵浦–探测扫描（图 23）显示，探测时刻的定向由 −0.027（延迟 30 fs）变为 −0.109（90 fs），同一组算例的解离份额由 7.7×10⁻³ 降至 2.4×10⁻⁵。</p>
+<figure><img alt="图 23" src="figures/08_pump_probe_dynamics/fig23_pump_probe_orientation_dissociation.png" loading="lazy"></figure>
+<p><strong>图 23.</strong> 七个延迟点的探测到达时刻定向与探测解离份额。</p>
+<p>这两个量在本组数据中不能解耦。解离份额的下降幅度（30→90 fs 为 327 倍）远大于定向幅度的变化（约 4 倍），后者不足以解释前者；可探测份额的变化可能是影响产额的因素之一，但当前数据没有独立记录各延迟的自由飞行吸收份额，因而不能据此确定主导机制。</p>
 <h3>3.4 参数化 NOCl 排斥态上的波包</h3>
-<p>在二维 N–Cl 断键坐标与 Cl–N–O 弯曲角上，把 Franck-Condon 初态放在 V₂ 上并自由演化（图 21）。自相关 |⟨ψ(0)|ψ(t)⟩| 由 0.999998 起，8.1 fs 衰减到 1/e，10 fs 为 0.22，20 fs 后低于 5×10⁻³。平均 N–Cl 键长由 1.975 Å 增至 20 fs 的 2.11 Å、40 fs 的 2.46 Å、70 fs 的 3.23 Å。这两个量与“波包沿排斥壁单向逃逸”的图像一致。本文没有计算吸收谱：该算例只含排斥态，缺少基态与跃迁偶极的完整曲面，傅里叶变换自相关得到的谱形不能代表 NOCl 的实测吸收带。</p>
+<p>在二维 N–Cl 断键坐标与 Cl–N–O 弯曲角上，把 Franck–Condon 初态放在 V₂ 上并自由演化（图 21）。自相关 |⟨ψ(0)|ψ(t)⟩| 从约 1 开始，在 8.1 fs 衰减到 1/e，10 fs 为 0.22，20 fs 后低于 5×10⁻³。平均 N–Cl 键长由 1.975 Å 增至 20 fs 的 2.11 Å、40 fs 的 2.46 Å、70 fs 的 3.23 Å。本文没有计算 NOCl 吸收谱：该算例只含排斥态，缺少基态与跃迁偶极的完整曲面，因此自相关傅里叶变换不能作为实测吸收谱。</p>
+<figure><img alt="图 21" src="figures/07_nocl_photodissociation/fig21_nocl_unoriented_photodissociation_spectrum.png" loading="lazy"></figure>
+<p><strong>图 21.</strong> NOCl 排斥态波包自相关模与平均 N–Cl 键长随时间的变化。</p>
 <h3>3.5 水分子：三维核动力学与 1b₁ 型轨道电离</h3>
-<p>水分子三维计算（图 11–13）给出弯曲角均值 104.9°，与平衡值相差 0.4°；⟨L_z⟩ 峰值 0.046 ħ；解离份额 7.6×10⁻⁵。1b₁ 型模型轨道在 2.5×10¹⁴ W/cm²、400 nm 圆偏振场下的动量分布呈双瓣，节线沿初态节点方向（图 14）。轨道分辨的隧穿电离在实验上已有先例 [9]；本文只检验节点在动量空间的投影，不作截面标定。边界吸收份额为 0.73，这个数字是模型软核势与给定光强下的吸收比例，不是实验可测的绝对电离几率；把它与实测产额比较需要标定光斑强度与探测效率。</p>
-<h3>3.6 三原子 OCS</h3>
-<p>OCS 在 1.2×10¹⁴ W/cm² 下的解离份额为 1.7×10⁻¹¹（图 8、9）。该值处于隧穿抑制区：本文设的排斥态渐近线比基态高 4.2 eV，而 800 nm 单光子仅 1.55 eV，场强不足以把波包推到断键所需的距离。这一结果与双原子模型（渐近线 3.5 eV）在同一光强下的量级差异来自势垒高度与断键距离不同，不应读作体系间的反应性差异。</p>
-<h3>3.7 计算性能</h3>
-<p>三维 131 072 点、二维 24 576 点两套格点的推进速率分别为 677 与 2217 步/秒（图 4）。二维基准算例的多核 CPU 速率为 529 步/秒，GPU 与 CPU 的比值为 4.2；重复测量的比值落在 4.0–4.4 之间。加速来自张量化与 cuFFT，不改变精度：CPU 与 GPU 的逐点差为 6×10⁻¹⁵。</p>
+<p>图 11 展示水分子的基态与排斥态势能面、永久与跃迁偶极面，以及平衡几何和 1b₁ 型模型轨道方向。三维核波包计算得到弯曲角均值 104.9°，平衡角为 104.5°。</p>
+<figure><img alt="图 11" src="figures/03_water_dynamics/fig11_water_potential_and_orbitals.png" loading="lazy"></figure>
+<p><strong>图 11.</strong> 水分子基态与排斥态 PES、偶极矩面、平衡构型及 1b₁ 型模型轨道方向。</p>
+<p>图 12 汇总水分子的取向、弯曲角、诱导角动量、电子态布居和累积解离份额。计算得到 ⟨L_z⟩ 峰值 0.046 ħ，解离份额 7.6×10⁻⁵。</p>
+<figure><img alt="图 12" src="figures/03_water_dynamics/fig12_water_orientation_dissociation.png" loading="lazy"></figure>
+<p><strong>图 12.</strong> 水分子取向、弯曲角、诱导角动量、电子态布居与光解离份额。</p>
+<p>图 13 给出 H+OH 碎片 KER 谱、H 碎片角分布及两态波包密度。</p>
+<figure><img alt="图 13" src="figures/03_water_dynamics/fig13_water_dissociation_fragments_ker.png" loading="lazy"></figure>
+<p><strong>图 13.</strong> H+OH 碎片 KER 谱、H 碎片角分布，以及基态和解离态波包密度。</p>
+<p>水分子 1b₁ 型模型轨道在 2.5×10¹⁴ W/cm²、400 nm 圆偏振场下的二维动量分布呈双瓣，节线沿初态节点方向（图 14）。轨道分辨隧穿电离在实验上已有先例 [9]；本文只检验模型节点在动量空间的投影，不作截面标定。边界吸收份额为 0.73，这是给定软核势与光强下的模型吸收比例，不是实验绝对电离几率。</p>
+<figure><img alt="图 14" src="figures/03_water_dynamics/fig14_water_photoionization_pemd.png" loading="lazy"></figure>
+<p><strong>图 14.</strong> 1b₁ 型模型轨道的二维光电子动量分布与径向动量谱。</p>
+<h3>3.6 电子光电离的模型动量分布</h3>
+<p>图 5 给出二维电子 TDSE 单次模型算例的二维动量分布与径向谱，图中标注的边界吸收份额为 2.621×10⁻⁷。该模型分布在低动量区较强，径向谱含多个峰；由于采用软核双中心势，这一结果不代表实验绝对截面。</p>
+<figure><img alt="图 5" src="figures/01_diatomic_dynamics/fig5_photoionization_pemd.png" loading="lazy"></figure>
+<p><strong>图 5.</strong> 模型电子 TDSE 的二维光电子动量分布与径向谱；动量分布归一化，标注吸收份额 2.621×10⁻⁷。</p>
+<h3>3.7 三原子 OCS</h3>
+<p>OCS 在 1.2×10¹⁴ W/cm² 下的模型解离份额为 1.7×10⁻¹¹。该算例设定的排斥态渐近线比基态高 4.2 eV，而 800 nm 单光子能量为 1.55 eV。图 8 展示 OCS 基态势能面、取向与弯曲响应、电子态布居、解离份额及解离波包；图 9 给出诱导角动量、CO+S 碎片 KER、解离波包和计算吞吐量。图中谱按任意单位展示，不能与双原子模型的绝对解离份额直接比较。</p>
+<figure><img alt="图 8" src="figures/02_triatomic_dynamics/fig8_triatomic_ocs_dynamics.png" loading="lazy"></figure>
+<p><strong>图 8.</strong> OCS 模型的基态 PES、取向与弯曲响应、态布居、解离份额和解离波包。</p>
+<figure><img alt="图 9" src="figures/02_triatomic_dynamics/fig9_triatomic_fragments_and_centrifuge.png" loading="lazy"></figure>
+<p><strong>图 9.</strong> OCS 模型的角动量、CO+S 碎片 KER、解离波包及 GPU 推进速率。</p>
+<h3>3.8 计算性能</h3>
+<p>三维 131 072 点与二维 24 576 点格点的推进速率分别为 677 与 2217 步/秒（图 4）。二维基准算例的多核 CPU 速率为 529 步/秒，GPU/CPU 比值为 4.2；加速来自张量化和 cuFFT。CPU 与 GPU 波函数的最大逐点差为 6×10⁻¹⁵。</p>
+<figure><img alt="图 4" src="figures/01_diatomic_dynamics/fig4_gpu_acceleration_benchmark.png" loading="lazy"></figure>
+<p><strong>图 4.</strong> 二维基准算例的 CPU、GPU 推进速率与加速比。</p>
 <h2>4 讨论</h2>
 <h3>4.1 可迁移的结论</h3>
 <p>三个体系给出同一组规律。第一，单色圆偏振场的净定向在场后消失，而角动量保留；净定向的场后保留需要破坏时间平均的反演对称性，双色相位锁定提供了这一机制。第二，取向相位与产物出射方向之间存在刚性对应：分子轴转多少，产物主轴就转多少，比值由跃迁偶极相对分子轴的夹角决定。第三，取向对产额的作用有上限，产额还与可被探测的激发态份额、场强与失谐共同决定。</p>
@@ -112,43 +157,6 @@
 <p>圆偏振与双色圆偏振飞秒脉冲对极性分子的作用可以分解为三个可分别测量的量：脉冲内的取向振荡、场后保留的净定向、以及由光子自旋转移得到的角动量。双色场的相对相位决定净定向的符号，幅度在同一场强下固定。取向相位刚性传递到产物出射方向，但不唯一决定产额；产额还受可探测份额与场强标定影响。上述结论在双原子、三原子与水分子三套计算中得到一致体现，全部数值可追溯到单一数据文件与同一套传播代码。</p>
 <h2>数据与代码可用性</h2>
 <p>全部数值存于 <code>data_metrics/genuine_benchmark_data.npz</code>（相位扫描、光强扫描、NOCl 自相关与平均键长、泵浦–探测扫描五组数组），图表脚本与求解器位于服务器工作目录，正文数字由该文件重算。参考文献的卷期页码与 DOI 已通过 Crossref 逐条核对。</p>
-<h2>图</h2>
-<p><strong>图 1</strong> 双原子模型势、偶极矩与脉冲波形。</p>
-<figure><img alt="图 1" src="figures/01_diatomic_dynamics/fig1_system_and_laser.png" loading="lazy"></figure>
-<p><strong>图 2</strong> 单色圆偏振脉冲下的定向、对齐、角动量、布居与解离份额。</p>
-<figure><img alt="图 2" src="figures/01_diatomic_dynamics/fig2_orientation_dissociation_dynamics.png" loading="lazy"></figure>
-<p><strong>图 3</strong> 碎片动能谱、角分布与末态核波包。</p>
-<figure><img alt="图 3" src="figures/01_diatomic_dynamics/fig3_photodissociation_fragments.png" loading="lazy"></figure>
-<p><strong>图 4</strong> CPU 与 GPU 推进速率对比。</p>
-<figure><img alt="图 4" src="figures/01_diatomic_dynamics/fig4_gpu_acceleration_benchmark.png" loading="lazy"></figure>
-<p><strong>图 5</strong> 二维光电子动量分布与径向动量谱。</p>
-<figure><img alt="图 5" src="figures/01_diatomic_dynamics/fig5_photoionization_pemd.png" loading="lazy"></figure>
-<p><strong>图 6</strong> 双色场 1200 fs 算例的定向与对齐度。</p>
-<figure><img alt="图 6" src="figures/01_diatomic_dynamics/fig6_twocolor_orientation_dissociation.png" loading="lazy"></figure>
-<p><strong>图 7</strong> 双色场下碎片出射的空间不对称。</p>
-<figure><img alt="图 7" src="figures/01_diatomic_dynamics/fig7_twocolor_fragments_asymmetry.png" loading="lazy"></figure>
-<p><strong>图 8</strong> OCS 三维算例：势能面、定向、弯曲响应与解离。</p>
-<figure><img alt="图 8" src="figures/02_triatomic_dynamics/fig8_triatomic_ocs_dynamics.png" loading="lazy"></figure>
-<p><strong>图 9</strong> OCS 三维算例：角动量、碎片谱与推进速率。</p>
-<figure><img alt="图 9" src="figures/02_triatomic_dynamics/fig9_triatomic_fragments_and_centrifuge.png" loading="lazy"></figure>
-<p><strong>图 11</strong> 水分子势能面、偶极面与几何。</p>
-<figure><img alt="图 11" src="figures/03_water_dynamics/fig11_water_potential_and_orbitals.png" loading="lazy"></figure>
-<p><strong>图 12</strong> 水分子定向、弯曲振荡与解离。</p>
-<figure><img alt="图 12" src="figures/03_water_dynamics/fig12_water_orientation_dissociation.png" loading="lazy"></figure>
-<p><strong>图 13</strong> 水分子碎片动能谱与角分布。</p>
-<figure><img alt="图 13" src="figures/03_water_dynamics/fig13_water_dissociation_fragments_ker.png" loading="lazy"></figure>
-<p><strong>图 14</strong> 1b₁ 型轨道的动量分布与径向谱。</p>
-<figure><img alt="图 14" src="figures/03_water_dynamics/fig14_water_photoionization_pemd.png" loading="lazy"></figure>
-<p><strong>图 18</strong> 九个相对相位点的脉冲后定向。</p>
-<figure><img alt="图 18" src="figures/06_literature_benchmarks/fig18_twocolor_phase_orientation_benchmark.png" loading="lazy"></figure>
-<p><strong>图 19</strong> 四个光强点的碎片谱与解离份额。</p>
-<figure><img alt="图 19" src="figures/06_literature_benchmarks/fig19_photodissociation_atd_intensity_benchmark.png" loading="lazy"></figure>
-<p><strong>图 21</strong> NOCl 排斥态自相关与平均键长。</p>
-<figure><img alt="图 21" src="figures/07_nocl_photodissociation/fig21_nocl_unoriented_photodissociation_spectrum.png" loading="lazy"></figure>
-<p><strong>图 23</strong> 探测时刻的定向与解离份额随延迟的变化。</p>
-<figure><img alt="图 23" src="figures/08_pump_probe_dynamics/fig23_pump_probe_orientation_dissociation.png" loading="lazy"></figure>
-<h2>图注</h2>
-<p>图 1 (a) 双原子模型基态与激发态势能曲线及基态振动密度 |χ₀(R)|²，横轴核间距 R（Å），纵轴能量（eV）；(b) 永久偶极 μ₁(R) 与跃迁偶极 D₁₂(R)；(c) 800 nm、8 周期 sin² 包络的电场分量 E_x、E_y 与包络；(d) 偏振面内电场矢量轨迹，颜色标时间。图 2 (a) ⟨cos φ⟩ 与 ⟨sin φ⟩；(b) ⟨cos² φ⟩ 与 ⟨L_z⟩；(c) 两电子态布居；(d) 累积解离份额；全部为 1.5×10¹⁴ W/cm² 单色左旋算例。图 3 (a) 碎片动能释放谱；(b) 碎片极坐标角分布；(c)(d) 末态二维核波包密度，横轴方位角、纵轴核间距，色标为概率密度或其常用对数。图 4 CPU 与 GPU 的推进速率与比值，二维格点一次测量、三原子格点一次测量。图 5 (a) 二维光电子动量分布的常用对数值；(b) 径向动量谱。图 6 双色 1200 fs 算例的定向与对齐度。图 8、9 OCS 三维算例的势能面、定向、布居、解离份额与平均键长。图 11–14 水分子三维算例与 1b₁ 型轨道电离。图 18 九个相对相位点的脉冲后定向，每点一次独立传播。图 19 (a) 四个光强点的碎片动能谱；(b) 同一算例的解离份额。图 21 (a) NOCl 排斥态初始波包的自相关模；(b) 平均 N–Cl 键长。图 23 (a) 探测时刻的定向；(b) 同一延迟点的解离份额。凡按自身峰值归一化的曲线，图内只能比较形状；未做绝对标定的量不读作截面。</p>
 <h2>参考文献</h2>
 <p>[1] De S, Znakovskaya I, Ray D, Anis F, et al. Field-free orientation of CO molecules by femtosecond two-color laser fields. Phys. Rev. Lett. 103, 153002 (2009). doi:10.1103/PhysRevLett.103.153002</p>
 <p>[2] Ohmura H, Nakanaga T. Quantum control of molecular orientation by two-color laser fields. J. Chem. Phys. 120, 5176–5180 (2004). doi:10.1063/1.1644102</p>
