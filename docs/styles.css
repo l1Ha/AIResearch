@@ -1023,3 +1023,18 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Manuscript figures (rendered by app.js from markdown image syntax) */
+.manuscript-figure-wrap {
+  margin: 18px 0;
+}
+
+.manuscript-figure {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
