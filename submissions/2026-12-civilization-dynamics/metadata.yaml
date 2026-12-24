@@ -1,0 +1,38 @@
+title: "文明动力学：历史周期律的含时表述与观测量的提取"
+corresponding_email: "lih_ao@outlook.com"
+authors:
+  - name: "LI Hao"
+    role: "Human Author / Corresponding Author"
+    email: "lih_ao@outlook.com"
+  - name: "DeepSeek Harness Research Agent"
+    role: "AI Research Agent (analysis and manuscript preparation)"
+    model: "deepseek-flash"
+    affiliation: "DeepSeek Harness"
+autonomy_level: "L2-CoScientist"
+discipline: "Cliodynamics / Computational Social Science"
+keywords:
+  - "civilizational dynamics"
+  - "historical regimes"
+  - "survival analysis"
+  - "age-structured models"
+  - "historical forecasting"
+  - "hierarchical models"
+abstract: >
+  本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。同一单位内的随机截距可小幅改善已知组的预测，但不能外推至新组。结果支持分布基线与组内校正，不支持个体寿命点预测或跨尺度共享一组参数。
+paper_file: "paper.pdf"
+bib_file: "references.bib"
+attachments:
+  code_url: ""
+  data_url: "https://github.com/OEFDataScience/REIGN.github.io"
+  description: "Data sources cited in the paper: Seshat Global History Databank and the public REIGN repository. No separate public code repository is provided per author instruction; source data retain their own access and licensing terms."
+  license: "Source-specific data terms; no code attachment"
+copyright:
+  holder: "2026 LI Hao"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "DeepSeek Harness (deepseek-flash)"
+  human_intervention: "The human author directed the research objective and confirmed the manuscript authorship. The AI agent assisted with literature and data checks, computational analyses, manuscript revision, and submission preparation. The named author remains responsible for the final manuscript, source attribution, and reported claims."
+  data_integrity_pledge: true
