@@ -19,8 +19,18 @@
       .replace(/"/g, "&quot;");
   }
 
-  function formatInline(text) {
+  function resolveAsset(src, articleId) {
+    const raw = String(src || "").trim();
+    if (!raw || /^(https?:|data:|\/)/.test(raw) || !articleId) return raw;
+    return `papers/${articleId}/${raw.replace(/^\.\//, "")}`;
+  }
+
+  function formatInline(text, articleId) {
     let s = escapeHtml(text);
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
+      const url = resolveAsset(src, articleId);
+      return `<img class="manuscript-figure" alt="${alt}" src="${url}" loading="lazy">`;
+    });
     s = s.replace(/\$([^$]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
     s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -61,7 +71,7 @@
       .replace(/_([0-9a-zA-Z+\-])/g, "<sub>$1</sub>");
   }
 
-  function renderMarkdown(md) {
+  function renderMarkdown(md, articleId) {
     if (!md) return "<p><em>暂无正文文本预览，请点击上方原文档按钮查看或下载。</em></p>";
     const lines = md.replace(/\r\n/g, "\n").split("\n");
     const out = [];
@@ -130,6 +140,12 @@
         continue;
       }
 
+      if (/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(line)) {
+        out.push(`<figure class="manuscript-figure-wrap">${formatInline(line.trim(), articleId)}</figure>`);
+        i++;
+        continue;
+      }
+
       if (/^\s*[-*]\s+/.test(line)) {
         const items = [];
         while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
@@ -153,7 +169,7 @@
         !lines[i].trim().startsWith("```") &&
         !lines[i].trim().startsWith("$$")
       ) {
-        pLines.push(formatInline(lines[i].trim()));
+        pLines.push(formatInline(lines[i].trim(), articleId));
         i++;
       }
       out.push(`<p>${pLines.join(" ")}</p>`);
@@ -398,7 +414,7 @@
         ${downloadBar}
         <div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>
         ${pdfEmbed}
-        ${renderMarkdown(p.manuscript_text)}
+        ${renderMarkdown(p.manuscript_text, p.article_id)}
         ${bibSection}
         ${copyrightFooterNotice}
       </div>`;
