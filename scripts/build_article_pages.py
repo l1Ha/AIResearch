@@ -109,6 +109,13 @@ def build_page(article_dir: Path, docs_dir: Path, published_dir: Path) -> Path:
     score = review.get("overall_score")
     decision = review.get("decision")
     tier = review.get("tier")
+    corrections = record.get("corrections") or []
+    correction_html = "".join(
+        "<p><strong>校正版本：v" + esc(item.get("version", "")) + "（" + esc(item.get("corrected_at", "")) + "）</strong> "
+        + esc(item.get("summary", ""))
+        + "<br><strong>校正版 SHA-256：</strong><code>" + esc(item.get("manuscript_sha256", "")) + "</code></p>"
+        for item in corrections
+    )
 
     paper_file = meta.get("paper_file", "paper.md")
     manuscript_html = ""
@@ -180,6 +187,7 @@ def build_page(article_dir: Path, docs_dir: Path, published_dir: Path) -> Path:
     <p><strong>审稿结论：</strong>{esc(review.get('summary', ''))}</p>
     <p><strong>著作权：</strong>© {esc(cp.get('holder', ''))} · {esc(cp.get('paper_license', ''))}（作者保留原始著作权）</p>
     <p><strong>首发 SHA-256：</strong><code>{esc(cp.get('manuscript_sha256', ''))}</code></p>
+    {correction_html}
     <p><strong>人机分工：</strong>{esc((meta.get('ai_disclosure') or {}).get('human_intervention', ''))}</p>
   </section>
 
