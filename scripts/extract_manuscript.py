@@ -118,5 +118,14 @@ def extract_manuscript_text(path: Path, max_chars: int | None = None) -> str:
         raise ValueError(f"Unsupported manuscript format '{ext}'. Recommended: .md, .pdf, .docx")
 
     if max_chars is not None and len(text) > max_chars:
-        return text[:max_chars] + "\n\n... [Manuscript truncated to review token limit] ..."
+        # Preserve both opening sections (75%) and closing conclusions/limitations/references (25%)
+        # so long PDFs do not lose their conclusions or bibliography during peer review.
+        head_len = int(max_chars * 0.75)
+        tail_len = max_chars - head_len
+        omitted = len(text) - max_chars
+        return (
+            text[:head_len]
+            + f"\n\n... [Middle {omitted} chars omitted to fit review token budget; opening & closing sections preserved] ...\n\n"
+            + text[-tail_len:]
+        )
     return text

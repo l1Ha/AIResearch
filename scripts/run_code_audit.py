@@ -49,13 +49,19 @@ def check_ssrf_safe(url: str) -> tuple[bool, str]:
     ):
         return False, f"Blocked local/internal hostname: {host}"
 
-    def _is_public_ip(ip_str: str) -> bool:
+    fake_ip_net = ipaddress.ip_network("198.18.0.0/15")
+    in_ci = bool(os.environ.get("GITHUB_ACTIONS"))
+
+    def _is_public_ip(ip_str: str, allow_local_tun_fakeip: bool = False) -> bool:
         try:
             ip_obj = ipaddress.ip_address(ip_str)
         except ValueError:
             return False
         if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
             ip_obj = ip_obj.ipv4_mapped
+        if allow_local_tun_fakeip and not in_ci and isinstance(ip_obj, ipaddress.IPv4Address) and ip_obj in fake_ip_net:
+            # Allow local desktop TUN/Fake-IP DNS proxies (e.g. Clash/Surge) for real external domain names outside CI
+            return True
         return ip_obj.is_global and not (
             ip_obj.is_private
             or ip_obj.is_loopback
@@ -67,7 +73,7 @@ def check_ssrf_safe(url: str) -> tuple[bool, str]:
 
     try:
         ipaddress.ip_address(host)
-        if not _is_public_ip(host):
+        if not _is_public_ip(host, allow_local_tun_fakeip=False):
             return False, f"Blocked non-public IP address: {host}"
         return True, ""
     except ValueError:
@@ -84,7 +90,7 @@ def check_ssrf_safe(url: str) -> tuple[bool, str]:
 
     for info in infos:
         ip_str = info[4][0]
-        if not _is_public_ip(ip_str):
+        if not _is_public_ip(ip_str, allow_local_tun_fakeip=True):
             return False, f"Blocked hostname '{host}' resolving to non-public IP '{ip_str}'"
 
     return True, ""

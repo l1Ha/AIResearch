@@ -200,6 +200,17 @@ def extract_cited_keys(paper_text: str, is_tex: bool) -> set[str]:
     return keys
 
 
+def extract_local_figure_refs(paper_text: str) -> list[str]:
+    """Extract relative local image paths referenced in Markdown `![alt](path)`."""
+    refs: list[str] = []
+    for _, raw_src in re.findall(r"!\[([^\]]*)\]\(([^)\s]+)\)", paper_text or ""):
+        src = raw_src.strip()
+        if not src or re.match(r"^(https?:|data:|//)", src, re.I):
+            continue
+        refs.append(src)
+    return refs
+
+
 def validate_submission(
     sub_dir: Path,
     config_path: Path,
@@ -377,11 +388,41 @@ def validate_submission(
                 "copyright.originality_and_ip_pledge must be true (certifying originality & third-party IP compliance)."
             )
         if declared_sha and manuscript_sha256 and declared_sha != manuscript_sha256:
-            errors.append(
-                f"Manuscript SHA-256 mismatch! Declared '{declared_sha[:16]}...' != actual '{manuscript_sha256[:16]}...' (file tampered or out of sync)."
-            )
+            # Allow published articles whose manuscript_sha256 was updated via an official `corrections` entry
+            matched_correction = False
+            rec_file = sub_dir / "publication_record.json"
+            if exclude_article_id and rec_file.is_file():
+                try:
+                    rec_obj = json.loads(rec_file.read_text(encoding="utf-8"))
+                    corr_shas = {
+                        str(c.get("manuscript_sha256") or "").strip().lower()
+                        for c in (rec_obj.get("corrections") or [])
+                        if isinstance(c, dict)
+                    }
+                    if manuscript_sha256.lower() in corr_shas:
+                        matched_correction = True
+                except Exception:
+                    pass
+            if not matched_correction:
+                errors.append(
+                    f"Manuscript SHA-256 mismatch! Declared '{declared_sha[:16]}...' != actual '{manuscript_sha256[:16]}...' (file tampered or out of sync)."
+                )
 
-    # 5. Validate optional BibTeX integrity (with path confinement)
+    # 5. Validate optional BibTeX integrity & local Markdown figure references (with path confinement)
+    broken_figures: list[str] = []
+    local_figure_count = 0
+    if paper_text and paper_ext == ".md":
+        fig_refs = extract_local_figure_refs(paper_text)
+        local_figure_count = len(fig_refs)
+        for rel_fig in fig_refs:
+            fig_path = resolve_within_dir(sub_dir, rel_fig)
+            if fig_path is None:
+                errors.append(f"Unsafe local figure path '{rel_fig}': escapes submission directory.")
+                broken_figures.append(rel_fig)
+            elif not fig_path.is_file():
+                errors.append(f"Missing local figure referenced in manuscript: '{rel_fig}'.")
+                broken_figures.append(rel_fig)
+
     bib_rel = str(meta.get("bib_file", "")).strip()
     bib_entry_count = 0
     if bib_rel:
@@ -448,6 +489,8 @@ def validate_submission(
         "code_url": code_url,
         "data_url": data_url,
         "bib_entry_count": bib_entry_count,
+        "local_figure_count": local_figure_count,
+        "broken_figures": broken_figures,
         "placeholder_issues": placeholder_issues,
         "duplicate_of": duplicate_of,
         "errors": errors,
