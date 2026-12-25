@@ -5,7 +5,18 @@
   let allPapers = [];
   let currentPaperId = null;
   let currentTabId = "tab-manuscript";
-  let currentLang = localStorage.getItem("airesearch_lang") || "zh";
+  let currentLang = (() => {
+    try {
+      const qLang = new URLSearchParams(window.location.search).get("lang");
+      if (qLang === "en" || qLang === "zh") {
+        localStorage.setItem("airesearch_lang", qLang);
+        return qLang;
+      }
+    } catch {
+      // ignore
+    }
+    return localStorage.getItem("airesearch_lang") || "zh";
+  })();
   let readerTheme = localStorage.getItem("airesearch_reader_theme") || "light";
   let readerFontSize = Number(localStorage.getItem("airesearch_reader_font") || "16.5");
   if (!Number.isFinite(readerFontSize) || readerFontSize < 13 || readerFontSize > 23) readerFontSize = 16.5;

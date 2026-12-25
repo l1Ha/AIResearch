@@ -2,6 +2,7 @@
   "use strict";
 
   const DRAFT_KEY = "airesearch_submission_draft_v3";
+  const LANG_KEY = "airesearch_lang";
   const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
   const ORCID_RE = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
   const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9\-]{0,37}[A-Za-z0-9])?$/;
@@ -29,6 +30,500 @@
   const ALLOWED_EXTS = new Set(["md", "tex", "pdf", "docx"]);
   const MAX_MB = 25;
 
+  const DISCIPLINE_SUGGESTIONS = {
+    zh: [
+      "Mathematics & Statistics (数学与统计学)",
+      "Physics (物理学)",
+      "Computational Physics (计算物理)",
+      "Chemistry (化学)",
+      "Astronomy & Astrophysics (天文学与天体物理)",
+      "Earth & Planetary Sciences (地球与行星科学)",
+      "Environmental Science & Ecology (环境科学与生态学)",
+      "Computer Science & AI (计算机科学与人工智能)",
+      "Machine Learning & Data Science (机器学习与数据科学)",
+      "Materials Science & Engineering (材料科学与工程)",
+      "Electrical & Electronic Engineering (电子与电气工程)",
+      "Mechanical & Aerospace Engineering (机械与航空航天工程)",
+      "Civil & Architectural Engineering (土木与建筑工程)",
+      "Energy & Chemical Engineering (能源与化学工程)",
+      "Biology & Life Sciences (生物学与生命科学)",
+      "Neuroscience & Cognitive Science (神经与认知科学)",
+      "Medicine & Clinical Sciences (临床医学与基础医学)",
+      "Public Health & Epidemiology (公共卫生与流行病学)",
+      "Agricultural & Food Sciences (农学与食品科学)",
+      "Economics & Finance (经济学与金融学)",
+      "Management & Business (管理学与商科)",
+      "Sociology & Computational Social Science (社会学与计算社会科学)",
+      "Cliodynamics & Quantitative History (文明动力学与计量历史学)",
+      "Political Science & Public Policy (政治学与公共政策)",
+      "Law & Legal Studies (法学)",
+      "Psychology (心理学)",
+      "Education (教育学)",
+      "History & Archaeology (历史学与考古学)",
+      "Linguistics & Literature (语言学与文学)",
+      "Philosophy & Ethics (哲学与伦理学)",
+      "Digital Humanities (数字人文)",
+      "Art, Design & Architecture (艺术、设计与建筑学)",
+      "Interdisciplinary Research (交叉科学研究)",
+    ],
+    en: [
+      "Mathematics & Statistics",
+      "Physics",
+      "Computational Physics",
+      "Chemistry",
+      "Astronomy & Astrophysics",
+      "Earth & Planetary Sciences",
+      "Environmental Science & Ecology",
+      "Computer Science & AI",
+      "Machine Learning & Data Science",
+      "Materials Science & Engineering",
+      "Electrical & Electronic Engineering",
+      "Mechanical & Aerospace Engineering",
+      "Civil & Architectural Engineering",
+      "Energy & Chemical Engineering",
+      "Biology & Life Sciences",
+      "Neuroscience & Cognitive Science",
+      "Medicine & Clinical Sciences",
+      "Public Health & Epidemiology",
+      "Agricultural & Food Sciences",
+      "Economics & Finance",
+      "Management & Business",
+      "Sociology & Computational Social Science",
+      "Cliodynamics & Quantitative History",
+      "Political Science & Public Policy",
+      "Law & Legal Studies",
+      "Psychology",
+      "Education",
+      "History & Archaeology",
+      "Linguistics & Literature",
+      "Philosophy & Ethics",
+      "Digital Humanities",
+      "Art, Design & Architecture",
+      "Interdisciplinary Research",
+    ],
+  };
+
+  const I18N = {
+    zh: {
+      pageTitle: "在线投稿与版权确权系统 — AIResearch 开放科研期刊",
+      subtitle:
+        "面向人类与 AI 双读者 · 推荐 <code>*.md</code> / <code>*.tex</code> / <code>*.pdf</code> / <code>*.docx</code> + AI 可直读数据化链接 · 作者保留 100% 原始著作权 · SHA-256 存证",
+      navBrowse: "📖 浏览已发表论文",
+      navSubmit: "📤 在线上传投稿",
+      navRepo: "GitHub 主库",
+      langToggleText: "EN",
+      step1Title: "上传论文原稿文件（自动生成 SHA-256 原创存证指纹）",
+      step1Desc:
+        "推荐格式：<strong><code>*.md</code> 与 <code>*.tex</code>（面向人类 + AI 双读者首选，AI 可无损解析公式、表格与 <code>\\cite</code> 引用）</strong>、<code>*.pdf</code>、<code>*.docx</code>（上限 25 MB）。文件选定瞬间将在浏览器本地生成密码学哈希指纹，确立首发优先权与防篡改凭证。",
+      dropTitle: "点击选择论文文件，或将 <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> 拖拽至此",
+      dropHint: "支持 Markdown、LaTeX (.tex) 源码、编译好的 PDF 论文或 Microsoft Word / WPS / Google Docs (.docx) 文稿",
+      changeFile: "更换文件",
+      previewHeading: "📖 稿件内容实时解析预览",
+      modeRendered: "渲染视图",
+      modeRaw: "源码视图",
+      step2Title: "论文基本信息、作者列表与通讯作者联络邮箱",
+      step2Desc:
+        "支持<strong>人类与 AI 混合署名、多位共同通讯作者（<code>*</code>）、共同第一作者（<code>†</code>）</strong>。至少一位人类通讯作者必须留有真实邮箱，其他人类作者可选填邮箱、ORCID、GitHub、主页与 CRediT 贡献标签。",
+      lblTitle: "论文标题 (Paper Title)",
+      phTitle: "例如：基于等变神经网络的三体反应散射势能面自主构建与误差上界验证",
+      lblEmail: "主通讯作者联系邮箱 (Primary Corresponding Email)",
+      phEmail: "author@university.edu（自动与下方 * 通讯作者同步）",
+      corrHintDefault: "必填：至少一位人类通讯作者须留真实邮箱；如需共同通讯，请在下方作者卡片勾选多位「* 通讯作者」并填各自邮箱",
+      corrHintMulti: (n, list) => `✓ 已汇总 ${n} 位共同通讯邮箱：${list}`,
+      lblDiscipline: "学科领域 (Discipline — 允许所有学科自由填写)",
+      phDiscipline: "全学科开放：可下拉选择或自由输入任意中英文学科/交叉方向，如 Economics / 临床医学 / 历史学 / Physics",
+      hintDiscipline: "不限学科门类：自然科学、工程、医学、社科、经管、人文艺术及任意新兴交叉方向均可自由输入",
+      lblAutonomy: "AI 科研自主等级 (Autonomy Level)",
+      descL3: "AI Agent 端到端自主推导、实验与撰稿",
+      descL2: "人类与 AI 协同提出假设、验证与成文",
+      descL1: "人类主导科研，AI 辅助编码、计算或写作",
+      lblAuthors: "作者与 AI 模型署名列表 (支持排序、共同通讯 <code>*</code>、共同一作 <code>†</code> 与选填邮箱)",
+      btnAddHuman: "+ 添加人类作者",
+      btnAddAi: "+ 添加 AI 模型",
+      lblKeywords: "关键词 (Keywords，逗号分隔，选填)",
+      phKeywords: "选填：如 AI for Science, Economics, Clinical Trial, Historical Analysis",
+      lblAbstract: "论文摘要 (Abstract)",
+      phAbstract: "简明阐述研究问题、核心理论/算法方法、定量实验/数值基准结果以及主要科学结论（建议 150–300 词）...",
+      abstractCount: (n) => `${n} 字符（需 ≥ 40 字符）`,
+      optDisclosureSummary: "🏛️ 选填学术声明：资助基金 (Funding)、利益冲突 (Competing Interests) 与致谢",
+      lblFunding: "基金项目与资助声明 (Funding, Optional)",
+      phFunding: "例如：Supported by NSFC Grant No. 12345678 / National Key R&D Program...",
+      lblCoi: "利益冲突声明 (Competing Interests, Optional)",
+      lblAck: "致谢 (Acknowledgments, Optional)",
+      phAck: "可选：感谢审阅者、算力支持或讨论者",
+      step3Title: "外部代码、AI 可直读数据化资料链接与参考文献 (BibTeX)",
+      step3Desc: "无需上传代码或大文件：只需提供公开访问链接（代码与数据许可证同论文文本版权相互独立）。",
+      aiEncourageHtml:
+        "<strong>🤖 面向人类与 AI 双读者的资料开放倡议（强烈鼓励，非强制）：</strong>本刊论文不仅供人类学者阅读，也希望能够被其他科研 AI Agent 直接识别、解析与复核。强烈鼓励在下方提供<strong>数据化、机器可读的原始直链</strong>（如 <code>metrics.json</code> / <code>results.csv</code> / <code>*.parquet</code> / HuggingFace / Zenodo / JSON Schema 或 API 接口），系统会自动生成每篇论文的 <code>ai_package.json</code> 并在门户点亮 <strong>🤖 AI-Native</strong> 徽章。",
+      lblCodeUrl: "代码仓库 / 复现脚本链接 (Code Attachment URL)",
+      phCodeUrl: "例如 GitHub / Zenodo / Gist 公开链接 (推荐)",
+      lblDataUrl: "补充数据集 / 材料链接 (Supplementary Data URL)",
+      phDataUrl: "可选：外部数据集或补充材料链接",
+      lblMetricsUrl: '📈 AI 可直读核心数值指标直链 (Metrics JSON / CSV URL) <span class="badge badge-ai-friendly" style="margin-left:4px">鼓励提供</span>',
+      phMetricsUrl: "如 raw.githubusercontent.com/.../metrics.json 或 results.csv",
+      hintMetricsUrl: "直接指向 JSON / CSV / JSONL / Parquet 数值结果文件，AI 可免 OCR 直接读取全部表格与指标",
+      lblStructUrl: '🗃️ AI 可直读结构化数据集链接 (Structured Dataset URL) <span class="badge badge-ai-friendly" style="margin-left:4px">鼓励提供</span>',
+      phStructUrl: "如 HuggingFace Dataset / Zenodo / Parquet / HDF5 / NetCDF 直链",
+      hintStructUrl: "结构化原始实验数据、基准集、模拟张量或知识图谱公开地址",
+      lblSchemaUrl: "🧩 数据字典 / JSON Schema / OpenAPI / Notebook / 模型接口 (Optional)",
+      phSchemaUrl: "可选：字段 Schema、MCP/OpenAPI 端点、Jupyter Notebook 或权重链接",
+      lblAiFormats: "🏷️ 声明可供 AI 直接解析的资料类型 (AI-Readable Formats，可多选)",
+      lblAttDesc: "复现与数据结构说明 (Attachment Notes)",
+      phAttDesc: "简述运行环境、复现入口脚本及数据字段结构",
+      lblCodeLicense: "外部代码/数据独立许可证 (Code/Data License)",
+      optLicMit: "MIT License",
+      optLicApache: "Apache-2.0",
+      optLicGpl: "GPL-3.0 (Copyleft 传染保护)",
+      optLicBsd: "BSD-3-Clause",
+      optLicAcad: "仅限非商业学术复现核验 (Academic Non-Commercial)",
+      optLicNa: "无外部代码附件 (N/A)",
+      lblBib: "参考文献 BibTeX (Optional <code>references.bib</code>)",
+      btnLoadBib: "📂 导入 .bib 文件",
+      step4Title: "⚖️ 知识产权保护、著作权许可与学术原创声明",
+      step4Desc:
+        "<strong>作者保留 100% 原始著作权（无版权转让）</strong>。本刊实行平台代码与投稿论文双轨法律隔离，严格保护你的首发优先权与署名权。",
+      lblCopyrightHolder: "著作权持有人署名 (Copyright Holder)",
+      phCopyrightHolder: "例如：2026 张三 & Autonomous Lab",
+      hintCopyrightHolder: "将印制在发表页面顶部 © Copyright Holder 处",
+      lblPaperLicense: "论文文本版权许可协议 (Paper License)",
+      optPaperCcByNc: "CC BY-NC 4.0（署名-非商业性使用：禁止未授权商用）",
+      optPaperCcByNcNd: "CC BY-NC-ND 4.0（署名-非商业-禁止演绎：禁止商用与篡改洗稿）",
+      optPaperCcBy: "CC BY 4.0（国际开放获取标准：允许传播演绎，必须保留原作者署名）",
+      optPaperArr: "保留全部著作权（仅授权本刊在线展示与读者标准引用，禁止全文转载）",
+      lblFramework: "科研生成框架 / Agent 工具链",
+      phFramework: "例如：Claude Code / Gemini CLI / Custom Agent",
+      lblIntervention: "人类研究者智力贡献与参与边界",
+      phIntervention: "如实披露人类提出的核心思想/监督边界与 AI 执行部分，确立著作权贡献",
+      optOutTrainingHtml:
+        "<strong>禁止未授权商业大模型盗训保护（Commercial AI Training Opt-Out）：</strong>在元数据与发表页显式声明禁止外部商业机构未经版权持有人许可抓取本文用于商业大模型训练。",
+      pledgeHtml:
+        "<strong>原创性、知识产权合规与真实性承诺（必选）：</strong>我确认 ① 本文系原创成果，未抄袭、洗稿或侵犯任何第三方著作权/保密协议，也未违反他刊排他版权；② AI 推导与写作中所引用的全部前人理论、算法、开源代码与数据均已按许可证完整署名引用；③ 所有实验数据与所留通讯邮箱真实可核验。",
+      sideTitle: "⚖️ 投稿与版权实时预检",
+      btnResetDraft: "清空草稿",
+      draftLocalHint: "草稿自动保存于浏览器本地",
+      draftSavedAt: (time) => `✓ 草稿已自动保存于 ${time}`,
+      draftRestoredAt: (time) => `✓ 已恢复上次本地草稿 (${time})`,
+      confirmResetDraft: "确定清空当前表单草稿并重置吗？",
+      btnSubmitMain: "📤 确权上传稿件并提交审稿",
+      btnSubmitting: "⏳ 正在确权上传原稿并创建审稿 PR...",
+      btnServerValidate: "🔍 服务器端深度预检（查重与链接探测）",
+      btnDownloadYaml: "📥 导出含指纹的 metadata.yaml",
+      yamlPreviewSummary: "查看含版权与 SHA-256 的 <code>metadata.yaml</code>",
+      footerText: "<strong>AIResearch</strong> · 作者保留 100% 著作权 · SHA-256 密码学首发存证",
+      footerBack: "返回期刊读者门户 →",
+      // Author card
+      authorTypeHuman: "👤 人类作者",
+      authorTypeAi: "🤖 AI 模型",
+      phAuthorNameAi: "AI Agent 名称 *",
+      phAuthorNameHuman: "人类作者姓名 *",
+      phAuthorRoleAi: "角色 (如 AI Lead Researcher)",
+      phAuthorRoleHuman: "角色 (如 第一作者 / 通讯作者)",
+      phAuthorAffil: "所属机构 / 实验室",
+      phAuthorEmailCorr: "通讯作者必填邮箱 (name@university.edu)",
+      phAuthorEmailOpt: "选填：其他人类作者可留邮箱或留空",
+      phAuthorModel: "AI 模型版本 * (如 gemini-2.5-pro / deepseek-r1)",
+      lblCorrPill: "* 通讯 / 共同通讯",
+      titleCorrPill: "支持对多位人类作者勾选，表示共同通讯作者 (*)",
+      lblCoFirstPill: "† 共同第一作者",
+      titleCoFirstPill: "勾选多位作者表示共同第一作者 (†)",
+      authorExtraSummary: "选填更多信息：ORCID、GitHub、个人主页、CRediT 贡献标签",
+      phAuthorOrcid: "ORCID (选填，如 0000-0002-1825-0097)",
+      phAuthorGithub: "GitHub 用户名 (选填，如 alice-lab)",
+      phAuthorHomepage: "个人主页 / Google Scholar / 模型页 URL (选填)",
+      titleMoveUp: "上移作者顺序",
+      titleMoveDown: "下移作者顺序",
+      titleRemoveAuthor: "移除该作者",
+      // Validation & AI readiness
+      orcidBadFormat: "ORCID 格式应为 0000-0002-1825-0097（不能为全零占位符）",
+      orcidBadCheck: (exp) => `ORCID 校验位错误（应以 ${exp} 结尾）`,
+      chkNoFile: "上传论文原稿 (*.md / *.tex / *.pdf / *.docx)",
+      chkBadExt: (ext) => `不支持的格式 .${ext}（仅限 .md / .tex / .pdf / .docx）`,
+      chkTooBig: (mb) => `文件体积 ${mb} MB 超过 25 MB 上限`,
+      chkFileOk: (name) => `原稿已就绪 & SHA-256 已生成 (${name})`,
+      chkPlaceholder: "检测到模板占位词，请替换为真实论文信息",
+      chkShortTitle: "填写论文标题（至少 5 个字符）",
+      chkShortDisc: "填写学科领域（全学科开放，可自由输入）",
+      chkTitleDiscOk: (disc) => `标题与学科已填写 (${disc})`,
+      chkEmailNeed: "至少有一位人类通讯作者留有真实邮箱",
+      chkEmailMissingCorr: (names) => `共同通讯作者 ${names} 尚未填写联系邮箱`,
+      chkEmailInvalid: (val) => `检测到无效或占位邮箱：${val}`,
+      chkEmailMultiOk: (n, first) => `已登记 ${n} 位共同通讯邮箱 (${first} 等)`,
+      chkEmailOneOk: (em) => `通讯邮箱有效 (${em})`,
+      chkAuthorBadGithub: (name) => `${name} GitHub 用户名格式无效`,
+      chkAuthorBadHomepage: (name) => `${name} 主页需为合法 http(s) 链接`,
+      chkAuthorsOk: (total, h, ai) => `已登记 ${total} 位作者（人类 ${h} · AI ${ai}）`,
+      chkAuthorsNeed: "至少填写 1 位作者或主导 AI 模型",
+      chkAbstractOk: "论文摘要完整",
+      chkAbstractNeed: "填写论文摘要（≥ 40 字符）",
+      chkUrlsBad: "外部代码 / 数据 / AI 指标链接需为合法的 http(s) 网址",
+      chkIpOk: (lic) => `知识产权确权已就绪 (© ${lic})`,
+      chkIpNeed: "确认版权持有人、人机贡献边界并勾选知识产权原创声明",
+      aiScoreTitle: "🤖 AI 机器可读性指数（鼓励项）",
+      aiNativeCongrats:
+        "✨ 太棒了！你的稿件与数据化直链已达 <strong>AI-Native</strong> 标准，发表后将自动生成 <code>ai_package.json</code> 供全球人类与 AI 直接调用。",
+      aiTipDefault: "鼓励补充结构化指标/数据集直链以点亮 AI-Native 徽章（不影响正常投稿）。",
+      aiTipPdf: "PDF/DOCX 投稿鼓励额外附带 JSON/CSV 指标直链，免去 AI OCR 损耗",
+      aiTipMetrics: "补充 metrics.json / results.csv 直链可立即加 20 分",
+      aiTipData: "可补充结构化开放数据集链接（HuggingFace/Zenodo/Parquet）",
+      aiTipCode: "补充可复现代码仓库链接可显著提升可复现性评分",
+      // File handling & banners
+      alertUnsupportedExt: "仅支持上传 *.md、*.tex、*.pdf 或 *.docx 格式的论文文档！",
+      shaBarHash: (sha) => `🔒 原稿 SHA-256 首发存证指纹: ${sha}`,
+      shaBarLoaded: (bytes) => `🔒 原稿已加载 (${bytes} bytes)`,
+      statusMdOk: "✓ Markdown 全文已加载",
+      statusTexOk: "✓ LaTeX (.tex) 源码已加载",
+      statusDocxParsing: "正在解析 Word 文档...",
+      statusDocxOk: "✓ Word 正文已解析",
+      statusPdfOk: "✓ PDF 原稿已就绪",
+      charsCount: (n) => `${n} 字符`,
+      extractedCharsCount: (n) => `提取正文 ${n} 字符`,
+      pdfInlineLabel: "内嵌 PDF 预览",
+      gatewayOnlineHtml:
+        "<strong>🟢 在线直传与版权确权网关已连接：</strong>点击右侧「确权上传稿件并提交审稿」即可将你的 <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> 原稿连同 SHA-256 指纹、BibTeX 与版权声明一键直传至 <strong>AIResearch</strong> 并自动创建审稿 PR。",
+      gatewayStaticHtml:
+        "<strong>⚖️ 在线稿件上传、SHA-256 首发指纹确权与预填投稿工作台：</strong>上传你的 <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> 原稿并选定版权协议（作者保留 100% 原始著作权），系统将在浏览器本地生成防篡改哈希凭证并一键预填 GitHub 投稿单。",
+      // Server check & submit results
+      serverValidating: "⏳ 正在执行服务器端深度预检（模板占位符、SHA-256 查重与附件校验）...",
+      serverValidPass: (sha, att) =>
+        `<strong>✅ 服务器端深度预检全部通过！</strong><br/>SHA-256：<code>${sha}...</code> · 附件状态：<code>${att}</code>`,
+      serverValidFailTitle: "⚠️ 服务器端预检发现以下问题：",
+      serverValidErr: (msg) => `<strong>预检请求失败：</strong>${msg}`,
+      uploadingMsg: (name) => `正在上传 <strong>${name}</strong> 并校验 SHA-256 指纹，请稍候...`,
+      uploadSuccessTitle: "🎉 稿件上传与版权存证成功！",
+      uploadSuccessDir: "投稿目录：",
+      uploadPrBtn: "前往审稿 PR 查看 AI 审稿进度 →",
+      uploadQueuedFallback: "稿件已成功写入待审队列。",
+      uploadErrorTitle: "上传出错：",
+      issueSuccessTitle: "✓ 版权确权与预检通过！已导出含 SHA-256 指纹的 <code>metadata.yaml</code>。",
+      issueSuccessBodyIncluded:
+        "已自动将所有表单字段预填入 GitHub 投稿单：点击下方按钮打开预填好的提交页，确认无误直接点击 <strong>Submit new issue</strong> 即可！",
+      issueSuccessBodyAttach: (name) =>
+        `已自动将所有表单字段预填入 GitHub 投稿单：点击下方按钮打开预填好的提交页，再将 <code>${name}</code> 拖入正文框（或粘贴已复制的正文）提交！`,
+      issueOpenBtn: "🚀 一键打开已预填的 GitHub 投稿表单 →",
+      issueSummaryToggle: "查看版权存证与投稿摘要",
+    },
+    en: {
+      pageTitle: "Online Manuscript Submission & IP Proof — AIResearch Open Journal",
+      subtitle:
+        "Dual-audience open journal for Humans & AI Agents · Preferred <code>*.md</code> / <code>*.tex</code> / <code>*.pdf</code> / <code>*.docx</code> + AI-readable data links · 100% Author-Retained Copyright · SHA-256 Proof",
+      navBrowse: "📖 Browse Papers",
+      navSubmit: "📤 Submit Paper",
+      navRepo: "GitHub Repo",
+      langToggleText: "中文",
+      step1Title: "Upload Manuscript File (Automatic Local SHA-256 Priority Fingerprint)",
+      step1Desc:
+        "Preferred formats: <strong><code>*.md</code> &amp; <code>*.tex</code> (lossless for both humans and AI agents — equations, tables, and <code>\\cite</code> keys parse directly)</strong>, plus <code>*.pdf</code> and <code>*.docx</code> (max 25 MB). A cryptographic SHA-256 fingerprint is computed locally in your browser to establish priority and tamper evidence.",
+      dropTitle: "Click to choose your manuscript, or drag &amp; drop a <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> file here",
+      dropHint: "Supports Markdown, LaTeX (.tex) source, compiled PDF papers, or Word / Google Docs (.docx) manuscripts",
+      changeFile: "Change File",
+      previewHeading: "📖 Live Manuscript Preview",
+      modeRendered: "Rendered",
+      modeRaw: "Source",
+      step2Title: "Core Metadata, Authors & Corresponding Email",
+      step2Desc:
+        "Supports <strong>Human + AI co-authorship, co-corresponding authors (<code>*</code>), and co-first authors (<code>†</code>)</strong>. At least one human corresponding author must provide a valid email; other co-authors may optionally add email, ORCID, GitHub, homepage, and CRediT roles.",
+      lblTitle: "Paper Title",
+      phTitle: "e.g., Verification-First Equivariant Potential Energy Surfaces for Quantum Scattering",
+      lblEmail: "Primary Corresponding Email",
+      phEmail: "author@university.edu (auto-synced with * corresponding author below)",
+      corrHintDefault:
+        "Required: at least one human corresponding author must provide a real email; check '* Corresponding' on multiple human cards below for co-corresponding authors",
+      corrHintMulti: (n, list) => `✓ Aggregated ${n} co-corresponding emails: ${list}`,
+      lblDiscipline: "Academic Discipline (All Disciplines Welcome — Free Text)",
+      phDiscipline: "Open to all fields: pick a suggestion or type any discipline, e.g., Economics, Clinical Medicine, History, Physics",
+      hintDiscipline:
+        "All scholarly disciplines accepted: natural sciences, engineering, medicine, social sciences, economics, law, humanities, arts, and interdisciplinary fields",
+      lblAutonomy: "AI Research Autonomy Level",
+      descL3: "AI Agent autonomously derives, runs experiments, and writes end-to-end",
+      descL2: "Humans and AI co-formulate hypotheses, verify, and author together",
+      descL1: "Human-led research with AI assistance for coding, analysis, or writing",
+      lblAuthors: "Authors & AI Models (Supports ordering, co-corresponding <code>*</code>, co-first <code>†</code> & optional emails)",
+      btnAddHuman: "+ Add Human Author",
+      btnAddAi: "+ Add AI Model",
+      lblKeywords: "Keywords (comma-separated, optional)",
+      phKeywords: "Optional: e.g., AI for Science, Economics, Clinical Trial, Historical Analysis",
+      lblAbstract: "Abstract",
+      phAbstract: "Concisely summarize the research question, methodology, quantitative results, and key conclusions (recommended 150–300 words)...",
+      abstractCount: (n) => `${n} chars (min 40 required)`,
+      optDisclosureSummary: "🏛️ Optional Disclosures: Funding, Competing Interests & Acknowledgments",
+      lblFunding: "Funding Statement (Optional)",
+      phFunding: "e.g., Supported by NSF Grant No. 1234567 / ERC Starting Grant...",
+      lblCoi: "Competing Interests (Optional)",
+      lblAck: "Acknowledgments (Optional)",
+      phAck: "Optional: acknowledge reviewers, compute resources, or colleagues",
+      step3Title: "External Code, AI-Readable Data Links & References (BibTeX)",
+      step3Desc: "No need to upload heavy code or data files — provide public URLs (external code/data keep their own independent license).",
+      aiEncourageHtml:
+        "<strong>🤖 Dual-Audience Open Data Initiative (Strongly Encouraged, Optional):</strong> AIResearch papers serve both human scientists and autonomous AI agents. We strongly encourage linking <strong>direct, machine-readable resources</strong> (e.g., <code>metrics.json</code>, <code>results.csv</code>, <code>*.parquet</code>, HuggingFace, Zenodo, JSON Schema, or APIs). Published papers automatically generate an <code>ai_package.json</code> manifest and earn the <strong>🤖 AI-Native</strong> badge.",
+      lblCodeUrl: "Code Repository / Reproducibility Script URL",
+      phCodeUrl: "Public GitHub / Zenodo / Gist URL (recommended)",
+      lblDataUrl: "Supplementary Data / Materials URL",
+      phDataUrl: "Optional: external dataset or supplementary archive URL",
+      lblMetricsUrl: '📈 Machine-Readable Metrics URL (JSON / CSV) <span class="badge badge-ai-friendly" style="margin-left:4px">Encouraged</span>',
+      phMetricsUrl: "e.g., raw.githubusercontent.com/.../metrics.json or results.csv",
+      hintMetricsUrl: "Raw URL to JSON / CSV / JSONL / Parquet tables so AI agents can verify numbers without OCR",
+      lblStructUrl: '🗃️ Structured Dataset URL <span class="badge badge-ai-friendly" style="margin-left:4px">Encouraged</span>',
+      phStructUrl: "e.g., HuggingFace Dataset / Zenodo / Parquet / HDF5 / NetCDF link",
+      hintStructUrl: "Public URL for structured experimental datasets, benchmarks, tensors, or knowledge graphs",
+      lblSchemaUrl: "🧩 Data Dictionary / JSON Schema / OpenAPI / Notebook / Model Endpoint (Optional)",
+      phSchemaUrl: "Optional: schema file, MCP/OpenAPI endpoint, Jupyter Notebook, or weights URL",
+      lblAiFormats: "🏷️ Declare AI-Readable Resource Formats (multi-select)",
+      lblAttDesc: "Reproducibility & Data Schema Notes",
+      phAttDesc: "Briefly describe environment, reproduction entrypoint, and data schema",
+      lblCodeLicense: "Independent Code/Data License",
+      optLicMit: "MIT License",
+      optLicApache: "Apache-2.0",
+      optLicGpl: "GPL-3.0 (Copyleft)",
+      optLicBsd: "BSD-3-Clause",
+      optLicAcad: "Academic Non-Commercial Verification Only",
+      optLicNa: "No External Code Attachment (N/A)",
+      lblBib: "BibTeX References (Optional <code>references.bib</code>)",
+      btnLoadBib: "📂 Import .bib File",
+      step4Title: "⚖️ Intellectual Property, Copyright License & Originality Pledge",
+      step4Desc:
+        "<strong>Authors retain 100% of original copyright (no copyright transfer)</strong>. Platform code and published manuscripts are legally separated to safeguard your priority and attribution rights.",
+      lblCopyrightHolder: "Copyright Holder",
+      phCopyrightHolder: "e.g., 2026 Alice Chen & Autonomous Lab",
+      hintCopyrightHolder: "Displayed on the published article header as © Copyright Holder",
+      lblPaperLicense: "Manuscript License",
+      optPaperCcByNc: "CC BY-NC 4.0 (Attribution-NonCommercial)",
+      optPaperCcByNcNd: "CC BY-NC-ND 4.0 (Attribution-NonCommercial-NoDerivatives)",
+      optPaperCcBy: "CC BY 4.0 (Open Access Standard — Attribution Required)",
+      optPaperArr: "All Rights Reserved (Academic Online Viewing & Citation Only)",
+      lblFramework: "AI Generation Framework / Agent Toolchain",
+      phFramework: "e.g., Claude Code / Gemini CLI / Custom Agent",
+      lblIntervention: "Human Intellectual Contributions & Oversight Boundary",
+      phIntervention: "Disclose human conceptual/oversight contributions vs. AI-executed work",
+      optOutTrainingHtml:
+        "<strong>Commercial AI Training Opt-Out:</strong> Explicitly declare in metadata and article HTML that unauthorized scraping for commercial LLM training is prohibited without written permission from the copyright holder.",
+      pledgeHtml:
+        "<strong>Originality, IP Compliance & Integrity Pledge (Required):</strong> I confirm that (1) this manuscript is original and does not infringe any third-party copyright, confidentiality agreement, or exclusive publishing contract; (2) all prior theories, algorithms, open-source code, and datasets used by human or AI authors are properly cited; and (3) all reported data and corresponding author emails are genuine and verifiable.",
+      sideTitle: "⚖️ Live Pre-Flight & IP Check",
+      btnResetDraft: "Clear Draft",
+      draftLocalHint: "Draft auto-saved locally in your browser",
+      draftSavedAt: (time) => `✓ Draft auto-saved at ${time}`,
+      draftRestoredAt: (time) => `✓ Restored local draft (${time})`,
+      confirmResetDraft: "Clear the current form draft and reset all fields?",
+      btnSubmitMain: "📤 Certify & Submit Manuscript",
+      btnSubmitting: "⏳ Uploading & Creating Review PR...",
+      btnServerValidate: "🔍 Run Server Deep Check (Duplicates & Links)",
+      btnDownloadYaml: "📥 Export metadata.yaml with SHA-256",
+      yamlPreviewSummary: "Inspect live <code>metadata.yaml</code> (Copyright &amp; SHA-256)",
+      footerText: "<strong>AIResearch</strong> · 100% Author-Retained Copyright · SHA-256 Priority Proof",
+      footerBack: "Back to Journal Portal →",
+      // Author card
+      authorTypeHuman: "👤 Human Author",
+      authorTypeAi: "🤖 AI Model",
+      phAuthorNameAi: "AI Agent Name *",
+      phAuthorNameHuman: "Human Author Full Name *",
+      phAuthorRoleAi: "Role (e.g., AI Lead Researcher)",
+      phAuthorRoleHuman: "Role (e.g., First Author / Corresponding)",
+      phAuthorAffil: "Institution / Affiliation",
+      phAuthorEmailCorr: "Required corresponding email (name@university.edu)",
+      phAuthorEmailOpt: "Optional: co-author email (leave blank if none)",
+      phAuthorModel: "AI Model Version * (e.g., gemini-2.5-pro / deepseek-r1)",
+      lblCorrPill: "* Corresponding / Co-Corr",
+      titleCorrPill: "Check on multiple human authors to mark co-corresponding authors (*)",
+      lblCoFirstPill: "† Co-First Author",
+      titleCoFirstPill: "Check on multiple authors to mark equal first authorship (†)",
+      authorExtraSummary: "Optional metadata: ORCID, GitHub, Homepage, CRediT roles",
+      phAuthorOrcid: "ORCID (optional, e.g., 0000-0002-1825-0097)",
+      phAuthorGithub: "GitHub handle (optional, e.g., alice-lab)",
+      phAuthorHomepage: "Homepage / Google Scholar / Model URL (optional)",
+      titleMoveUp: "Move author up",
+      titleMoveDown: "Move author down",
+      titleRemoveAuthor: "Remove author",
+      // Validation & AI readiness
+      orcidBadFormat: "ORCID must match 0000-0002-1825-0097 (placeholder all-zeros forbidden)",
+      orcidBadCheck: (exp) => `Invalid ORCID checksum (expected final digit ${exp})`,
+      chkNoFile: "Upload manuscript file (*.md / *.tex / *.pdf / *.docx)",
+      chkBadExt: (ext) => `Unsupported format .${ext} (only .md / .tex / .pdf / .docx allowed)`,
+      chkTooBig: (mb) => `File size ${mb} MB exceeds 25 MB limit`,
+      chkFileOk: (name) => `Manuscript ready & SHA-256 computed (${name})`,
+      chkPlaceholder: "Template placeholder text detected — replace with real metadata",
+      chkShortTitle: "Enter paper title (at least 5 characters)",
+      chkShortDisc: "Enter academic discipline (any field welcome)",
+      chkTitleDiscOk: (disc) => `Title & discipline filled (${disc})`,
+      chkEmailNeed: "At least one human corresponding author must provide a valid email",
+      chkEmailMissingCorr: (names) => `Co-corresponding author(s) missing email: ${names}`,
+      chkEmailInvalid: (val) => `Invalid or placeholder email detected: ${val}`,
+      chkEmailMultiOk: (n, first) => `${n} co-corresponding emails verified (${first}, ...)`,
+      chkEmailOneOk: (em) => `Corresponding email valid (${em})`,
+      chkAuthorBadGithub: (name) => `${name}: invalid GitHub handle format`,
+      chkAuthorBadHomepage: (name) => `${name}: homepage must be a valid http(s) URL`,
+      chkAuthorsOk: (total, h, ai) => `${total} author(s) listed (Human ${h} · AI ${ai})`,
+      chkAuthorsNeed: "Add at least 1 human author or AI model",
+      chkAbstractOk: "Abstract complete",
+      chkAbstractNeed: "Enter abstract (≥ 40 characters)",
+      chkUrlsBad: "External code / data / AI metric links must be valid http(s) URLs",
+      chkIpOk: (lic) => `IP & copyright ready (© ${lic})`,
+      chkIpNeed: "Fill copyright holder, human oversight boundary, and check originality pledge",
+      aiScoreTitle: "🤖 AI-Readiness Score (Encouraged)",
+      aiNativeCongrats:
+        "✨ Excellent! Your manuscript and structured data links meet the <strong>AI-Native</strong> standard and will auto-generate <code>ai_package.json</code> upon publication.",
+      aiTipDefault: "Add structured metrics/dataset links to earn the AI-Native badge (optional).",
+      aiTipPdf: "For PDF/DOCX papers, attaching raw JSON/CSV metrics lets AI verify results without OCR loss",
+      aiTipMetrics: "Adding a raw metrics.json / results.csv URL adds +20 points immediately",
+      aiTipData: "Consider linking a structured open dataset (HuggingFace / Zenodo / Parquet)",
+      aiTipCode: "Linking a public reproducible code repository boosts reproducibility scoring",
+      // File handling & banners
+      alertUnsupportedExt: "Only *.md, *.tex, *.pdf, or *.docx manuscript files are supported!",
+      shaBarHash: (sha) => `🔒 Manuscript SHA-256 Priority Fingerprint: ${sha}`,
+      shaBarLoaded: (bytes) => `🔒 Manuscript loaded (${bytes} bytes)`,
+      statusMdOk: "✓ Markdown manuscript loaded",
+      statusTexOk: "✓ LaTeX (.tex) source loaded",
+      statusDocxParsing: "Parsing Word (.docx) document...",
+      statusDocxOk: "✓ Word text extracted",
+      statusPdfOk: "✓ PDF manuscript ready",
+      charsCount: (n) => `${n} chars`,
+      extractedCharsCount: (n) => `Extracted ${n} chars`,
+      pdfInlineLabel: "Embedded PDF Preview",
+      gatewayOnlineHtml:
+        "<strong>🟢 Direct Submission &amp; IP Certification Gateway Connected:</strong> Click \"Certify &amp; Submit Manuscript\" on the right to upload your <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> manuscript with its SHA-256 proof, BibTeX, and copyright declaration directly to <strong>AIResearch</strong> and open a peer-review PR.",
+      gatewayStaticHtml:
+        "<strong>⚖️ Online Manuscript Upload, SHA-256 Priority Proof &amp; Pre-Filled Submission Workbench:</strong> Upload your <code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code> manuscript and choose your license (authors retain 100% copyright) to compute a local tamper-proof fingerprint and launch a pre-filled GitHub submission.",
+      // Server check & submit results
+      serverValidating: "⏳ Running server-side deep check (placeholders, SHA-256 deduplication & link probes)...",
+      serverValidPass: (sha, att) =>
+        `<strong>✅ All server-side pre-flight checks passed!</strong><br/>SHA-256: <code>${sha}...</code> · Attachment status: <code>${att}</code>`,
+      serverValidFailTitle: "⚠️ Server-side validation found issues:",
+      serverValidErr: (msg) => `<strong>Validation request failed:</strong> ${msg}`,
+      uploadingMsg: (name) => `Uploading <strong>${name}</strong> and verifying SHA-256 fingerprint, please wait...`,
+      uploadSuccessTitle: "🎉 Manuscript uploaded and copyright certified!",
+      uploadSuccessDir: "Submission path: ",
+      uploadPrBtn: "Open Peer-Review PR to Track AI Review →",
+      uploadQueuedFallback: "Manuscript successfully written to the review queue.",
+      uploadErrorTitle: "Upload failed: ",
+      issueSuccessTitle: "✓ Pre-flight &amp; IP checks passed! Exported <code>metadata.yaml</code> with SHA-256 fingerprint.",
+      issueSuccessBodyIncluded:
+        "All form fields have been pre-filled into the GitHub submission form. Click the button below, review, and press <strong>Submit new issue</strong>!",
+      issueSuccessBodyAttach: (name) =>
+        `All metadata fields have been pre-filled into the GitHub submission form. Click below, then drag <code>${name}</code> into the manuscript box (or paste from clipboard) and submit!`,
+      issueOpenBtn: "🚀 Open Pre-Filled GitHub Submission Form →",
+      issueSummaryToggle: "View IP Certificate & Submission Summary",
+    },
+  };
+
+  function detectInitialLang() {
+    try {
+      const urlLang = new URLSearchParams(window.location.search).get("lang");
+      if (urlLang === "en" || urlLang === "zh") {
+        localStorage.setItem(LANG_KEY, urlLang);
+        return urlLang;
+      }
+    } catch {
+      // ignore
+    }
+    const saved = localStorage.getItem(LANG_KEY);
+    return saved === "en" ? "en" : "zh";
+  }
+
+  let currentLang = detectInitialLang();
+
+  function t(key) {
+    return (I18N[currentLang] || I18N.zh)[key] ?? I18N.zh[key] ?? key;
+  }
+
   function isPlaceholderEmail(email) {
     const low = String(email || "").trim().toLowerCase();
     return Boolean(low) && (PLACEHOLDER_EMAILS.has(low) || low.endsWith("@example.com") || low.endsWith("@example.org"));
@@ -41,7 +536,7 @@
       .toUpperCase();
     if (!clean) return { ok: true, clean: "" };
     if (!ORCID_RE.test(clean) || clean === "0000-0000-0000-0000") {
-      return { ok: false, clean, reason: "ORCID 格式应为 0000-0002-1825-0097（不能为全零占位符）" };
+      return { ok: false, clean, reason: t("orcidBadFormat") };
     }
     const digits = clean.replace(/-/g, "");
     let total = 0;
@@ -52,7 +547,7 @@
     const res = (12 - rem) % 11;
     const expected = res === 10 ? "X" : String(res);
     if (digits[15] !== expected) {
-      return { ok: false, clean, reason: `ORCID 校验位错误（应以 ${expected} 结尾）` };
+      return { ok: false, clean, reason: t("orcidBadCheck")(expected) };
     }
     return { ok: true, clean };
   }
@@ -64,6 +559,7 @@
   let directApiAvailable = false;
   let apiBaseUrl = "";
   let mdPreviewMode = "rendered";
+  let lastSavedTime = "";
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -108,7 +604,6 @@
 
   /**
    * Robust browser .docx text extractor using ZIP End-of-Central-Directory (EOCD) + Central Directory.
-   * Works reliably even when Word/Google Docs/LibreOffice sets bit 3 (data descriptor, local compSize == 0).
    */
   async function extractDocxInBrowser(file) {
     const buf = await file.arrayBuffer();
@@ -116,7 +611,6 @@
     const bytes = new Uint8Array(buf);
     const decoder = new TextDecoder("utf-8");
 
-    // 1. Locate End of Central Directory (signature 0x06054b50) scanning backwards
     let eocdOffset = -1;
     const minOff = Math.max(0, bytes.length - 65557);
     for (let pos = bytes.length - 22; pos >= minOff; pos--) {
@@ -126,13 +620,12 @@
       }
     }
     if (eocdOffset < 0) {
-      return `[Word 文档已加载: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
+      return `[Word document loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
     }
 
     const totalEntries = view.getUint16(eocdOffset + 10, true);
     const cdOffset = view.getUint32(eocdOffset + 16, true);
 
-    // 2. Walk Central Directory to find word/document.xml with exact compSize & localHeaderOffset
     let pos = cdOffset;
     for (let i = 0; i < totalEntries && pos + 46 <= bytes.length; i++) {
       if (view.getUint32(pos, true) !== 0x02014b50) break;
@@ -164,7 +657,7 @@
           const decompBuf = await new Response(ds.readable).arrayBuffer();
           xmlText = decoder.decode(decompBuf);
         } else {
-          return `[Word 文档已就绪: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
+          return `[Word document ready: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
         }
 
         const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
@@ -184,7 +677,7 @@
       pos += 46 + nameLen + extraLen + commentLen;
     }
 
-    return `[Word 文档已加载: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
+    return `[Word document loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
   }
 
   function renderSimpleMarkdownPreview(md) {
@@ -306,9 +799,38 @@
     return btoa(parts.join(""));
   }
 
+  function syncAuthorRowLanguage(row) {
+    const aiNow = row.querySelector(".a-type").value === "ai";
+    const corrCb = row.querySelector(".a-corr");
+    const optHuman = row.querySelector('.a-type option[value="human"]');
+    const optAi = row.querySelector('.a-type option[value="ai"]');
+    if (optHuman) optHuman.textContent = t("authorTypeHuman");
+    if (optAi) optAi.textContent = t("authorTypeAi");
+    row.querySelector(".a-name").placeholder = aiNow ? t("phAuthorNameAi") : t("phAuthorNameHuman");
+    row.querySelector(".a-role").placeholder = aiNow ? t("phAuthorRoleAi") : t("phAuthorRoleHuman");
+    row.querySelector(".a-affil").placeholder = t("phAuthorAffil");
+    row.querySelector(".a-email").placeholder = corrCb.checked ? t("phAuthorEmailCorr") : t("phAuthorEmailOpt");
+    row.querySelector(".a-model").placeholder = t("phAuthorModel");
+    const corrLblText = row.querySelector(".a-corr-text");
+    if (corrLblText) corrLblText.textContent = t("lblCorrPill");
+    const corrPill = corrCb.closest("label");
+    if (corrPill) corrPill.title = t("titleCorrPill");
+    const coFirstText = row.querySelector(".a-cofirst-text");
+    if (coFirstText) coFirstText.textContent = t("lblCoFirstPill");
+    const coFirstPill = row.querySelector(".a-cofirst")?.closest("label");
+    if (coFirstPill) coFirstPill.title = t("titleCoFirstPill");
+    const summaryEl = row.querySelector(".author-extra-details > summary");
+    if (summaryEl) summaryEl.textContent = t("authorExtraSummary");
+    row.querySelector(".a-orcid").placeholder = t("phAuthorOrcid");
+    row.querySelector(".a-github").placeholder = t("phAuthorGithub");
+    row.querySelector(".a-homepage").placeholder = t("phAuthorHomepage");
+    row.querySelector(".btn-move-up").title = t("titleMoveUp");
+    row.querySelector(".btn-move-down").title = t("titleMoveDown");
+    row.querySelector(".btn-remove-author").title = t("titleRemoveAuthor");
+  }
+
   function createAuthorRow(defaults = {}) {
-    const inferredType =
-      defaults.author_type || (defaults.model ? "ai" : "human");
+    const inferredType = defaults.author_type || (defaults.model ? "ai" : "human");
     const isAi = inferredType === "ai";
     const isCorr = !isAi && Boolean(defaults.corresponding);
     const isCoFirst = Boolean(defaults.equal_contribution);
@@ -319,45 +841,35 @@
     row.className = "author-card";
     row.innerHTML = `
       <div class="author-card-row1">
-        <select class="a-type" aria-label="作者类型">
-          <option value="human" ${!isAi ? "selected" : ""}>👤 人类作者</option>
-          <option value="ai" ${isAi ? "selected" : ""}>🤖 AI 模型</option>
+        <select class="a-type" aria-label="Author Type">
+          <option value="human" ${!isAi ? "selected" : ""}>${escapeHtml(t("authorTypeHuman"))}</option>
+          <option value="ai" ${isAi ? "selected" : ""}>${escapeHtml(t("authorTypeAi"))}</option>
         </select>
-        <input type="text" class="a-name" placeholder="${isAi ? "AI Agent 名称 *" : "人类作者姓名 *"}" value="${escapeHtml(defaults.name || "")}" />
-        <input type="text" class="a-role" placeholder="${isAi ? "角色 (如 AI Lead Researcher)" : "角色 (如 第一作者 / 通讯作者)"}" value="${escapeHtml(defaults.role || "")}" />
-        <input type="text" class="a-affil" placeholder="所属机构 / 实验室" value="${escapeHtml(defaults.affiliation || "")}" />
+        <input type="text" class="a-name" value="${escapeHtml(defaults.name || "")}" />
+        <input type="text" class="a-role" value="${escapeHtml(defaults.role || "")}" />
+        <input type="text" class="a-affil" value="${escapeHtml(defaults.affiliation || "")}" />
         <div class="author-card-controls">
-          <button type="button" class="btn-move-up" title="上移作者顺序">↑</button>
-          <button type="button" class="btn-move-down" title="下移作者顺序">↓</button>
-          <button type="button" class="btn-remove-author" title="移除该作者">✕</button>
+          <button type="button" class="btn-move-up">↑</button>
+          <button type="button" class="btn-move-down">↓</button>
+          <button type="button" class="btn-remove-author">✕</button>
         </div>
       </div>
       <div class="author-card-row2">
-        <input type="email" class="a-email ${isAi ? "hidden" : ""}" placeholder="${
-      isCorr ? "通讯作者必填邮箱 (name@university.edu)" : "选填：其他人类作者可留邮箱或留空"
-    }" value="${escapeHtml(defaults.email || "")}" />
-        <input type="text" class="a-model ${isAi ? "" : "hidden"}" placeholder="AI 模型版本 * (如 gemini-2.5-pro / deepseek-r1)" value="${escapeHtml(
-      defaults.model || ""
-    )}" />
-        <label class="author-flag-pill ${isAi ? "hidden" : ""}" title="支持对多位人类作者勾选，表示共同通讯作者 (*)">
-          <input type="checkbox" class="a-corr" ${isCorr ? "checked" : ""} /> * 通讯 / 共同通讯
+        <input type="email" class="a-email ${isAi ? "hidden" : ""}" value="${escapeHtml(defaults.email || "")}" />
+        <input type="text" class="a-model ${isAi ? "" : "hidden"}" value="${escapeHtml(defaults.model || "")}" />
+        <label class="author-flag-pill ${isAi ? "hidden" : ""}">
+          <input type="checkbox" class="a-corr" ${isCorr ? "checked" : ""} /> <span class="a-corr-text"></span>
         </label>
-        <label class="author-flag-pill" title="勾选多位作者表示共同第一作者 (†)">
-          <input type="checkbox" class="a-cofirst" ${isCoFirst ? "checked" : ""} /> † 共同第一作者
+        <label class="author-flag-pill">
+          <input type="checkbox" class="a-cofirst" ${isCoFirst ? "checked" : ""} /> <span class="a-cofirst-text"></span>
         </label>
       </div>
       <details class="author-extra-details" ${hasExtra ? "open" : ""}>
-        <summary>选填更多信息：ORCID、GitHub、个人主页、CRediT 贡献标签</summary>
+        <summary></summary>
         <div class="author-extra-grid">
-          <input type="text" class="a-orcid ${isAi ? "hidden" : ""}" placeholder="ORCID (选填，如 0000-0002-1825-0097)" value="${escapeHtml(
-      defaults.orcid || ""
-    )}" />
-          <input type="text" class="a-github ${isAi ? "hidden" : ""}" placeholder="GitHub 用户名 (选填，如 alice-lab)" value="${escapeHtml(
-      defaults.github || ""
-    )}" />
-          <input type="url" class="a-homepage" placeholder="个人主页 / Google Scholar / 模型页 URL (选填)" value="${escapeHtml(
-      defaults.homepage || ""
-    )}" />
+          <input type="text" class="a-orcid ${isAi ? "hidden" : ""}" value="${escapeHtml(defaults.orcid || "")}" />
+          <input type="text" class="a-github ${isAi ? "hidden" : ""}" value="${escapeHtml(defaults.github || "")}" />
+          <input type="url" class="a-homepage" value="${escapeHtml(defaults.homepage || "")}" />
         </div>
         <div class="credit-pills-row">
           ${CREDIT_ROLES.map(
@@ -379,11 +891,10 @@
       row.querySelector(".a-corr").closest("label").classList.toggle("hidden", aiNow);
       row.querySelector(".a-orcid").classList.toggle("hidden", aiNow);
       row.querySelector(".a-github").classList.toggle("hidden", aiNow);
-      row.querySelector(".a-name").placeholder = aiNow ? "AI Agent 名称 *" : "人类作者姓名 *";
-      row.querySelector(".a-email").placeholder = corrCb.checked
-        ? "通讯作者必填邮箱 (name@university.edu)"
-        : "选填：其他人类作者可留邮箱或留空";
+      syncAuthorRowLanguage(row);
     };
+
+    syncRowMode();
 
     row.querySelector(".a-type").addEventListener("change", () => {
       syncRowMode();
@@ -391,7 +902,6 @@
     });
     row.querySelector(".a-corr").addEventListener("change", () => {
       syncRowMode();
-      // If newly checked corresponding author has no email yet and top-level #f-email has one, keep synced cleanly
       const topEmailEl = document.getElementById("f-email");
       const rowEmailEl = row.querySelector(".a-email");
       const checkedCorrs = Array.from(document.querySelectorAll(".author-card .a-corr:checked"));
@@ -401,7 +911,6 @@
       updateLiveState();
     });
     row.querySelector(".a-email").addEventListener("input", () => {
-      // Sync first corresponding author's email into top-level primary #f-email automatically
       const firstCorrEmail = Array.from(document.querySelectorAll(".author-card"))
         .filter((c) => c.querySelector(".a-corr").checked && c.querySelector(".a-email").value.trim())
         .map((c) => c.querySelector(".a-email").value.trim())[0];
@@ -436,6 +945,80 @@
       }
     });
     return row;
+  }
+
+  function renderGatewayBanner() {
+    const banner = document.getElementById("gateway-banner");
+    if (!banner) return;
+    if (directApiAvailable) {
+      banner.className = "gateway-banner gateway-online";
+      banner.innerHTML = t("gatewayOnlineHtml");
+    } else {
+      banner.className = "gateway-banner gateway-static";
+      banner.innerHTML = t("gatewayStaticHtml");
+    }
+  }
+
+  function refreshFileStatusText() {
+    if (!selectedFile) return;
+    const ext = selectedFile.name.split(".").pop().toLowerCase();
+    document.getElementById("file-sha256-bar").textContent = selectedFileSha256
+      ? t("shaBarHash")(selectedFileSha256)
+      : t("shaBarLoaded")(selectedFile.size);
+    const statusBadge = document.getElementById("file-extract-status");
+    const countSpan = document.getElementById("preview-char-count");
+    if (ext === "md") {
+      statusBadge.textContent = t("statusMdOk");
+      countSpan.textContent = t("charsCount")(extractedPreviewText.length);
+    } else if (ext === "tex") {
+      statusBadge.textContent = t("statusTexOk");
+      countSpan.textContent = t("charsCount")(extractedPreviewText.length);
+    } else if (ext === "docx") {
+      statusBadge.textContent = t("statusDocxOk");
+      countSpan.textContent = t("extractedCharsCount")(extractedPreviewText.length);
+    } else if (ext === "pdf") {
+      statusBadge.textContent = t("statusPdfOk");
+      countSpan.textContent = t("pdfInlineLabel");
+    }
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+    document.title = t("pageTitle");
+
+    const langBtn = document.getElementById("btn-lang-toggle");
+    if (langBtn) langBtn.textContent = t("langToggleText");
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const val = t(el.dataset.i18n);
+      if (typeof val === "string") el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const val = t(el.dataset.i18nHtml);
+      if (typeof val === "string") el.innerHTML = val;
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const val = t(el.dataset.i18nPlaceholder);
+      if (typeof val === "string") el.placeholder = val;
+    });
+
+    // Populate discipline datalist in active language
+    const dl = document.getElementById("discipline-suggestions");
+    if (dl) {
+      const opts = DISCIPLINE_SUGGESTIONS[currentLang] || DISCIPLINE_SUGGESTIONS.zh;
+      dl.innerHTML = opts.map((v) => `<option value="${escapeHtml(v)}"></option>`).join("");
+    }
+
+    // Update all dynamic author rows, gateway banner, file status, and live precheck panel
+    document.querySelectorAll(".author-card").forEach((row) => syncAuthorRowLanguage(row));
+    renderGatewayBanner();
+    refreshFileStatusText();
+    updateLiveState(false);
+
+    const draftEl = document.getElementById("draft-status");
+    if (draftEl) {
+      draftEl.textContent = lastSavedTime ? t("draftSavedAt")(lastSavedTime) : t("draftLocalHint");
+    }
   }
 
   function collectFormData() {
@@ -592,6 +1175,7 @@
           credit_roles: Array.from(row.querySelectorAll(".a-credit:checked")).map((cb) => cb.value),
         });
       });
+      lastSavedTime = new Date().toLocaleTimeString();
       const draft = {
         title: document.getElementById("f-title").value,
         email: document.getElementById("f-email").value,
@@ -619,10 +1203,10 @@
         framework: document.getElementById("f-framework").value,
         intervention: document.getElementById("f-intervention").value,
         authors: rows,
-        savedAt: new Date().toLocaleTimeString(),
+        savedAt: lastSavedTime,
       };
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      document.getElementById("draft-status").textContent = `✓ 草稿已自动保存于 ${draft.savedAt}`;
+      document.getElementById("draft-status").textContent = t("draftSavedAt")(lastSavedTime);
     } catch {
       // ignore storage quota errors
     }
@@ -677,7 +1261,8 @@
       if (Array.isArray(d.authors) && d.authors.length > 0) {
         authorsContainer.innerHTML = "";
         d.authors.forEach((a) => authorsContainer.appendChild(createAuthorRow(a)));
-        document.getElementById("draft-status").textContent = `✓ 已恢复上次本地草稿 (${d.savedAt || ""})`;
+        lastSavedTime = d.savedAt || "";
+        document.getElementById("draft-status").textContent = t("draftRestoredAt")(lastSavedTime);
         return true;
       }
     } catch {
@@ -759,16 +1344,16 @@
 
     // 1. Manuscript file + SHA-256
     if (!selectedFile) {
-      checks.push({ ok: false, label: "上传论文原稿 (*.md / *.tex / *.pdf / *.docx)" });
+      checks.push({ ok: false, label: t("chkNoFile") });
     } else {
       const ext = selectedFile.name.split(".").pop().toLowerCase();
       const sizeMb = selectedFile.size / (1024 * 1024);
       if (!ALLOWED_EXTS.has(ext)) {
-        checks.push({ ok: false, label: `不支持的格式 .${ext}（仅限 .md / .tex / .pdf / .docx）` });
+        checks.push({ ok: false, label: t("chkBadExt")(ext) });
       } else if (sizeMb > MAX_MB) {
-        checks.push({ ok: false, label: `文件体积 ${sizeMb.toFixed(1)} MB 超过 25 MB 上限` });
+        checks.push({ ok: false, label: t("chkTooBig")(sizeMb.toFixed(1)) });
       } else {
-        checks.push({ ok: true, label: `原稿已就绪 & SHA-256 已生成 (${selectedFile.name})` });
+        checks.push({ ok: true, label: t("chkFileOk")(selectedFile.name) });
       }
     }
 
@@ -779,15 +1364,15 @@
     checks.push({
       ok: titleAndDiscOk,
       label: hasPlaceholder
-        ? "检测到模板占位词，请替换为真实论文信息"
+        ? t("chkPlaceholder")
         : meta.title.length < 5
-        ? "填写论文标题（至少 5 个字符）"
+        ? t("chkShortTitle")
         : meta.discipline.length < 2
-        ? "填写学科领域（全学科开放，可自由输入）"
-        : `标题与学科已填写 (${meta.discipline})`,
+        ? t("chkShortDisc")
+        : t("chkTitleDiscOk")(meta.discipline),
     });
 
-    // 3. Corresponding & Co-Corresponding Emails (at least 1 real corresponding email; optional emails for other human authors)
+    // 3. Corresponding & Co-Corresponding Emails
     const corrAuthors = meta.authors.filter((a) => a.corresponding);
     const missingCorrEmailAuthors = corrAuthors.filter(
       (a) => !a.email && (corrAuthors.length > 1 || !meta.corresponding_email)
@@ -805,17 +1390,14 @@
       (meta.corresponding_emails || []).length >= 1 &&
       missingCorrEmailAuthors.length === 0 &&
       invalidEmails.length === 0;
-    let emailLabel = "至少有一位人类通讯作者留有真实邮箱";
+    let emailLabel = t("chkEmailNeed");
     if (missingCorrEmailAuthors.length > 0) {
-      emailLabel = `共同通讯作者 ${missingCorrEmailAuthors.map((a) => a.name).join("、")} 尚未填写联系邮箱`;
+      emailLabel = t("chkEmailMissingCorr")(missingCorrEmailAuthors.map((a) => a.name).join(", "));
     } else if (invalidEmails.length > 0) {
-      emailLabel = `检测到无效或占位邮箱：${invalidEmails[0]}`;
+      emailLabel = t("chkEmailInvalid")(invalidEmails[0]);
     } else if (corrEmailsValid) {
       const nCorr = (meta.corresponding_emails || []).length;
-      emailLabel =
-        nCorr > 1
-          ? `已登记 ${nCorr} 位共同通讯邮箱 (${meta.corresponding_emails[0]} 等)`
-          : `通讯邮箱有效 (${meta.corresponding_email})`;
+      emailLabel = nCorr > 1 ? t("chkEmailMultiOk")(nCorr, meta.corresponding_emails[0]) : t("chkEmailOneOk")(meta.corresponding_email);
     }
     checks.push({ ok: corrEmailsValid, label: emailLabel });
 
@@ -824,13 +1406,13 @@
     for (const a of meta.authors) {
       if (a.orcid) {
         const res = isValidOrcid(a.orcid);
-        if (!res.ok) authorFieldErrs.push(`${a.name} ${res.reason}`);
+        if (!res.ok) authorFieldErrs.push(`${a.name}: ${res.reason}`);
       }
       if (a.github && !GITHUB_RE.test(a.github)) {
-        authorFieldErrs.push(`${a.name} GitHub 用户名格式无效`);
+        authorFieldErrs.push(t("chkAuthorBadGithub")(a.name));
       }
       if (a.homepage && !isValidHttpUrl(a.homepage)) {
-        authorFieldErrs.push(`${a.name} 主页需为合法 http(s) 链接`);
+        authorFieldErrs.push(t("chkAuthorBadHomepage")(a.name));
       }
     }
     const authorsOk = meta.authors.length >= 1 && authorFieldErrs.length === 0;
@@ -842,15 +1424,15 @@
         authorFieldErrs.length > 0
           ? authorFieldErrs[0]
           : meta.authors.length >= 1
-          ? `已登记 ${meta.authors.length} 位作者（人类 ${nHumans} · AI ${nAi}）`
-          : "至少填写 1 位作者或主导 AI 模型",
+          ? t("chkAuthorsOk")(meta.authors.length, nHumans, nAi)
+          : t("chkAuthorsNeed"),
     });
 
     // 5. Abstract (keywords are optional)
     const absOk = meta.abstract.length >= 40;
     checks.push({
       ok: absOk,
-      label: absOk ? "论文摘要完整" : "填写论文摘要（≥ 40 字符）",
+      label: absOk ? t("chkAbstractOk") : t("chkAbstractNeed"),
     });
 
     // 6. Copyright Holder, License, Attachment & AI-Readable URLs & IP Pledge
@@ -866,13 +1448,11 @@
       meta.ai_disclosure.human_intervention.length >= 2 &&
       meta.copyright.originality_and_ip_pledge;
     if (!urlsOk) {
-      checks.push({ ok: false, label: "外部代码 / 数据 / AI 指标链接需为合法的 http(s) 网址" });
+      checks.push({ ok: false, label: t("chkUrlsBad") });
     } else {
       checks.push({
         ok: ipOk,
-        label: ipOk
-          ? `知识产权确权已就绪 (© ${meta.copyright.paper_license})`
-          : "确认版权持有人、人机贡献边界并勾选知识产权原创声明",
+        label: ipOk ? t("chkIpOk")(meta.copyright.paper_license) : t("chkIpNeed"),
       });
     }
 
@@ -904,23 +1484,22 @@
     const tier = score >= 70 && hasMachineData ? "AI-Native" : score >= 30 ? "AI-Friendly" : "Human-Centric";
 
     const tips = [];
-    if (!plainText && selectedFile) tips.push("PDF/DOCX 投稿鼓励额外附带 JSON/CSV 指标直链，免去 AI OCR 损耗");
-    if (!att.metrics_url) tips.push("补充 metrics.json / results.csv 直链可立即加 20 分");
-    if (!att.structured_data_url && !att.data_url) tips.push("可补充结构化开放数据集链接（HuggingFace/Zenodo/Parquet）");
-    if (!att.code_url) tips.push("补充可复现代码仓库链接可显著提升可复现性评分");
+    if (!plainText && selectedFile) tips.push(t("aiTipPdf"));
+    if (!att.metrics_url) tips.push(t("aiTipMetrics"));
+    if (!att.structured_data_url && !att.data_url) tips.push(t("aiTipData"));
+    if (!att.code_url) tips.push(t("aiTipCode"));
     return { score, tier, tips };
   }
 
-  function updateLiveState() {
+  function updateLiveState(shouldSaveDraft = true) {
     const meta = collectFormData();
-    document.getElementById("abstract-counter").textContent = `${meta.abstract.length} 字符（需 ≥ 40 字符）`;
+    document.getElementById("abstract-counter").textContent = t("abstractCount")(meta.abstract.length);
     const corrSumEl = document.getElementById("corr-emails-summary");
     if (corrSumEl) {
       if ((meta.corresponding_emails || []).length > 1) {
-        corrSumEl.textContent = `✓ 已汇总 ${meta.corresponding_emails.length} 位共同通讯邮箱：${meta.corresponding_emails.join(", ")}`;
+        corrSumEl.textContent = t("corrHintMulti")(meta.corresponding_emails.length, meta.corresponding_emails.join(", "));
       } else {
-        corrSumEl.textContent =
-          "必填：至少一位人类通讯作者须留真实邮箱；如需共同通讯，请在下方作者卡片勾选多位「* 通讯作者」并填各自邮箱";
+        corrSumEl.textContent = t("corrHintDefault");
       }
     }
     document.getElementById("live-yaml-preview").textContent = buildYamlString(meta);
@@ -942,29 +1521,27 @@
       const badgeCls = aiR.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly";
       aiCard.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
-          <strong style="font-size:12.5px">🤖 AI 机器可读性指数（鼓励项）</strong>
+          <strong style="font-size:12.5px">${escapeHtml(t("aiScoreTitle"))}</strong>
           <span class="badge ${badgeCls}">${escapeHtml(aiR.tier)} · ${aiR.score}/100</span>
         </div>
         <div class="dim-track" style="margin-bottom:6px"><div class="dim-fill" style="width:${aiR.score}%;background:${
         aiR.tier === "AI-Native" ? "#0d9488" : "var(--accent)"
       }"></div></div>
         <div style="font-size:11.5px;color:var(--ink-secondary);line-height:1.45">${
-          aiR.tier === "AI-Native"
-            ? "✨ 太棒了！你的稿件与数据化直链已达 <strong>AI-Native</strong> 标准，发表后将自动生成 <code>ai_package.json</code> 供全球人类与 AI 直接调用。"
-            : escapeHtml(aiR.tips[0] || "鼓励补充结构化指标/数据集直链以点亮 AI-Native 徽章（不影响正常投稿）。")
+          aiR.tier === "AI-Native" ? t("aiNativeCongrats") : escapeHtml(aiR.tips[0] || t("aiTipDefault"))
         }</div>`;
     }
 
     document.getElementById("btn-direct-submit").disabled = !allValid;
     document.getElementById("btn-server-validate").disabled = !selectedFile;
-    saveDraft();
+    if (shouldSaveDraft) saveDraft();
   }
 
   async function handleFileSelection(file) {
     if (!file) return;
     const ext = file.name.split(".").pop().toLowerCase();
     if (!ALLOWED_EXTS.has(ext)) {
-      alert("仅支持上传 *.md、*.tex、*.pdf 或 *.docx 格式的论文文档！");
+      alert(t("alertUnsupportedExt"));
       return;
     }
 
@@ -981,8 +1558,8 @@
     document.getElementById("file-name-display").textContent = file.name;
     document.getElementById("file-size-display").textContent = `(${(file.size / 1024).toFixed(1)} KB)`;
     document.getElementById("file-sha256-bar").textContent = selectedFileSha256
-      ? `🔒 原稿 SHA-256 首发存证指纹: ${selectedFileSha256}`
-      : `🔒 原稿已加载 (${file.size} bytes)`;
+      ? t("shaBarHash")(selectedFileSha256)
+      : t("shaBarLoaded")(file.size);
 
     const previewWrap = document.getElementById("manuscript-preview-wrap");
     const previewBox = document.getElementById("manuscript-preview-box");
@@ -994,15 +1571,14 @@
 
     if (ext === "md") {
       extractedPreviewText = await file.text();
-      statusBadge.textContent = "✓ Markdown 全文已加载";
-      countSpan.textContent = `${extractedPreviewText.length} 字符`;
+      statusBadge.textContent = t("statusMdOk");
+      countSpan.textContent = t("charsCount")(extractedPreviewText.length);
       renderMdPreviewBox();
     } else if (ext === "tex") {
       extractedPreviewText = await file.text();
-      statusBadge.textContent = "✓ LaTeX (.tex) 源码已加载";
-      countSpan.textContent = `${extractedPreviewText.length} 字符`;
+      statusBadge.textContent = t("statusTexOk");
+      countSpan.textContent = t("charsCount")(extractedPreviewText.length);
       renderMdPreviewBox();
-      // Auto-extract \title{...} and \begin{abstract}...\end{abstract} if empty
       const titleEl = document.getElementById("f-title");
       if (!titleEl.value.trim()) {
         const mt = extractedPreviewText.match(/\\title(?:\[[^\]]*\])?\{([^}]+)\}/);
@@ -1018,19 +1594,19 @@
         }
       }
     } else if (ext === "docx") {
-      statusBadge.textContent = "正在解析 Word 文档...";
+      statusBadge.textContent = t("statusDocxParsing");
       extractedPreviewText = await extractDocxInBrowser(file);
-      statusBadge.textContent = "✓ Word 正文已解析";
-      countSpan.textContent = `提取正文 ${extractedPreviewText.length} 字符`;
+      statusBadge.textContent = t("statusDocxOk");
+      countSpan.textContent = t("extractedCharsCount")(extractedPreviewText.length);
       previewBox.innerHTML = `<div style="white-space:pre-wrap;font-size:13.5px">${escapeHtml(
         extractedPreviewText.slice(0, 5000)
       )}</div>`;
     } else if (ext === "pdf") {
       currentBlobUrl = URL.createObjectURL(file);
-      extractedPreviewText = `[PDF 原稿将原样上传，由审稿流水线 pypdf 提取全文送审]`;
-      statusBadge.textContent = "✓ PDF 原稿已就绪";
-      countSpan.textContent = "内嵌 PDF 预览";
-      previewBox.innerHTML = `<iframe src="${currentBlobUrl}" style="width:100%;height:420px;border:1px solid var(--border);border-radius:6px" title="PDF 原稿预览"></iframe>`;
+      extractedPreviewText = `[PDF manuscript will be uploaded verbatim and text-extracted by pypdf during peer review]`;
+      statusBadge.textContent = t("statusPdfOk");
+      countSpan.textContent = t("pdfInlineLabel");
+      previewBox.innerHTML = `<iframe src="${currentBlobUrl}" style="width:100%;height:420px;border:1px solid var(--border);border-radius:6px" title="PDF Preview"></iframe>`;
     }
 
     const titleInput = document.getElementById("f-title");
@@ -1102,14 +1678,16 @@
     }
     if (bibText && bibText.length < 1800) params.set("references_bib", bibText);
 
-    // Pre-fill manuscript field only when URL stays safely within browser/GitHub limits (~6500 chars)
     const testWithBody = new URLSearchParams(params);
     testWithBody.set("manuscript_content", manuscriptFieldText);
     if (`${base}?${testWithBody.toString()}`.length <= 6500) {
       return { url: `${base}?${testWithBody.toString()}`, bodyIncluded: true };
     }
 
-    const shortHint = `[请直接将原文件 ${selectedFile.name} 拖入此框上传，或按 Ctrl/Cmd+V 粘贴已复制的正文；原稿 SHA-256 指纹: ${selectedFileSha256}]`;
+    const shortHint =
+      currentLang === "en"
+        ? `[Drag and drop ${selectedFile.name} into this box to attach, or paste copied text with Ctrl/Cmd+V; Manuscript SHA-256: ${selectedFileSha256}]`
+        : `[请直接将原文件 ${selectedFile.name} 拖入此框上传，或按 Ctrl/Cmd+V 粘贴已复制的正文；原稿 SHA-256 指纹: ${selectedFileSha256}]`;
     params.set("manuscript_content", shortHint);
     return { url: `${base}?${params.toString()}`, bodyIncluded: false };
   }
@@ -1117,7 +1695,6 @@
   async function probeSubmissionGateway() {
     const catalogGateway = window.AIRESEARCH_CATALOG?.journal?.submission_api_url || "";
     const candidates = catalogGateway ? [catalogGateway.replace(/\/$/, "")] : [""];
-    const banner = document.getElementById("gateway-banner");
 
     for (const base of candidates) {
       try {
@@ -1128,8 +1705,7 @@
             directApiAvailable = true;
             apiBaseUrl = base;
             document.getElementById("btn-server-validate").classList.remove("hidden");
-            banner.className = "gateway-banner gateway-online";
-            banner.innerHTML = `<strong>🟢 在线直传与版权确权网关已连接：</strong>点击右侧「确权上传稿件并提交审稿」即可将你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿连同 SHA-256 指纹、BibTeX 与版权声明一键直传至 <strong>AIResearch</strong> 并自动创建审稿 PR。`;
+            renderGatewayBanner();
             return;
           }
         }
@@ -1139,8 +1715,7 @@
     }
 
     directApiAvailable = false;
-    banner.className = "gateway-banner gateway-static";
-    banner.innerHTML = `<strong>⚖️ 在线稿件上传、SHA-256 首发指纹确权与预填投稿工作台：</strong>上传你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿并选定版权协议（作者保留 100% 原始著作权），系统将在浏览器本地生成防篡改哈希凭证并一键预填 GitHub 投稿单。`;
+    renderGatewayBanner();
   }
 
   async function runServerPrecheck() {
@@ -1148,7 +1723,7 @@
     const meta = collectFormData();
     const resultBox = document.getElementById("submission-result-box");
     resultBox.classList.remove("hidden");
-    resultBox.innerHTML = `<p>⏳ 正在执行服务器端深度预检（模板占位符、SHA-256 查重与附件校验）...</p>`;
+    resultBox.innerHTML = `<p>${escapeHtml(t("serverValidating"))}</p>`;
 
     try {
       const buf = await selectedFile.arrayBuffer();
@@ -1167,17 +1742,18 @@
         throw new Error(res.error || `HTTP ${resp.status}`);
       }
       if (res.valid) {
-        resultBox.innerHTML = `<div class="submit-success"><strong>✅ 服务器端深度预检全部通过！</strong><br/>SHA-256：<code>${escapeHtml(
-          (res.computed_sha256 || "").slice(0, 24)
-        )}...</code> · 附件状态：<code>${escapeHtml(res.attachment_audit?.status || "")}</code></div>`;
+        resultBox.innerHTML = `<div class="submit-success">${t("serverValidPass")(
+          escapeHtml((res.computed_sha256 || "").slice(0, 24)),
+          escapeHtml(res.attachment_audit?.status || "")
+        )}</div>`;
       } else {
         const errs = res.validation?.errors || [];
-        resultBox.innerHTML = `<div class="submit-error"><strong>⚠️ 服务器端预检发现以下问题：</strong><ul style="margin:6px 0 0;padding-left:18px">${errs
-          .map((e) => `<li>${escapeHtml(e)}</li>`)
-          .join("")}</ul></div>`;
+        resultBox.innerHTML = `<div class="submit-error"><strong>${escapeHtml(
+          t("serverValidFailTitle")
+        )}</strong><ul style="margin:6px 0 0;padding-left:18px">${errs.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul></div>`;
       }
     } catch (err) {
-      resultBox.innerHTML = `<div class="submit-error"><strong>预检请求失败：</strong>${escapeHtml(err.message)}</div>`;
+      resultBox.innerHTML = `<div class="submit-error">${t("serverValidErr")(escapeHtml(err.message))}</div>`;
     }
   }
 
@@ -1193,8 +1769,8 @@
 
     if (directApiAvailable) {
       btn.disabled = true;
-      btn.textContent = "⏳ 正在确权上传原稿并创建审稿 PR...";
-      resultBox.innerHTML = `<p>正在上传 <strong>${escapeHtml(selectedFile.name)}</strong> 并校验 SHA-256 指纹，请稍候...</p>`;
+      btn.textContent = t("btnSubmitting");
+      resultBox.innerHTML = `<p>${t("uploadingMsg")(escapeHtml(selectedFile.name))}</p>`;
 
       try {
         const buf = await selectedFile.arrayBuffer();
@@ -1219,21 +1795,25 @@
 
         resultBox.innerHTML = `
           <div class="submit-success">
-            <strong>🎉 稿件上传与版权存证成功！</strong>
-            <p>投稿目录：<code>${escapeHtml(res.sub_dir)}</code><br/>SHA-256：<code>${escapeHtml(
+            <strong>${escapeHtml(t("uploadSuccessTitle"))}</strong>
+            <p>${escapeHtml(t("uploadSuccessDir"))}<code>${escapeHtml(res.sub_dir)}</code><br/>SHA-256: <code>${escapeHtml(
               (res.manuscript_sha256 || selectedFileSha256).slice(0, 24)
             )}...</code></p>
             ${
               res.pr_url
-                ? `<p><a class="btn btn-card" href="${escapeHtml(res.pr_url)}" target="_blank" rel="noopener">前往审稿 PR 查看 AI 审稿进度 →</a></p>`
-                : `<p>${escapeHtml(res.message || "稿件已成功写入待审队列。")}</p>`
+                ? `<p><a class="btn btn-card" href="${escapeHtml(res.pr_url)}" target="_blank" rel="noopener">${escapeHtml(
+                    t("uploadPrBtn")
+                  )}</a></p>`
+                : `<p>${escapeHtml(res.message || t("uploadQueuedFallback"))}</p>`
             }
           </div>`;
       } catch (err) {
-        resultBox.innerHTML = `<div class="submit-error"><strong>上传出错：</strong>${escapeHtml(err.message)}</div>`;
+        resultBox.innerHTML = `<div class="submit-error"><strong>${escapeHtml(t("uploadErrorTitle"))}</strong>${escapeHtml(
+          err.message
+        )}</div>`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "📤 确权上传稿件并提交审稿";
+        btn.textContent = t("btnSubmitMain");
       }
       return;
     }
@@ -1245,9 +1825,12 @@
     if (ext === "md" || ext === "tex") {
       manuscriptFieldText = extractedPreviewText;
     } else if (ext === "docx" && extractedPreviewText && !extractedPreviewText.startsWith("[Word")) {
-      manuscriptFieldText = `[以下正文由在线投稿系统从 ${selectedFile.name} 提取；原稿 SHA-256: ${selectedFileSha256}；推荐将原 .docx 文件直接拖入本框替换]\n\n${extractedPreviewText}`;
+      manuscriptFieldText = `[Extracted from ${selectedFile.name}; Manuscript SHA-256: ${selectedFileSha256}; drag original .docx file into this box if preferred]\n\n${extractedPreviewText}`;
     } else {
-      manuscriptFieldText = `[请将原文件 ${selectedFile.name} 直接拖入此框上传；原稿首发 SHA-256 指纹: ${selectedFileSha256}]`;
+      manuscriptFieldText =
+        currentLang === "en"
+          ? `[Drag and drop ${selectedFile.name} into this box to attach; Manuscript SHA-256: ${selectedFileSha256}]`
+          : `[请将原文件 ${selectedFile.name} 直接拖入此框上传；原稿首发 SHA-256 指纹: ${selectedFileSha256}]`;
     }
 
     const prefilled = buildPrefilledIssueUrl(meta, manuscriptFieldText);
@@ -1257,15 +1840,15 @@
         ? meta.corresponding_emails.join(", ")
         : meta.corresponding_email;
     const summaryClipboard = [
-      `论文标题: ${meta.title}`,
-      `通讯邮箱: ${corrListStr}`,
-      `作者与模型: ${authorsFormatted}`,
-      `著作权声明: © ${meta.copyright.holder} (${meta.copyright.paper_license})`,
-      `原稿 SHA-256: ${selectedFileSha256}`,
-      `商业大模型训练许可: ${meta.copyright.allow_commercial_ai_training ? "允许" : "禁止未授权商业训练抓取"}`,
-      `代码附件链接: ${meta.attachments.code_url || "无"} (${meta.attachments.license})`,
-      meta.attachments.metrics_url ? `AI 指标直链: ${meta.attachments.metrics_url}` : "",
-      `\n摘要:\n${meta.abstract}`,
+      `Title: ${meta.title}`,
+      `Corresponding Email(s): ${corrListStr}`,
+      `Authors & Models: ${authorsFormatted}`,
+      `Copyright: © ${meta.copyright.holder} (${meta.copyright.paper_license})`,
+      `Manuscript SHA-256: ${selectedFileSha256}`,
+      `Commercial AI Training: ${meta.copyright.allow_commercial_ai_training ? "Allowed under license" : "Opt-Out (Prohibited without permission)"}`,
+      `Code URL: ${meta.attachments.code_url || "None"} (${meta.attachments.license})`,
+      meta.attachments.metrics_url ? `AI Metrics URL: ${meta.attachments.metrics_url}` : "",
+      `\nAbstract:\n${meta.abstract}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -1280,19 +1863,17 @@
 
     resultBox.innerHTML = `
       <div class="submit-success">
-        <strong>✓ 版权确权与预检通过！已导出含 SHA-256 指纹的 <code>metadata.yaml</code>。</strong>
-        <p style="margin:8px 0">已自动将所有表单字段预填入 GitHub 投稿单：点击下方按钮打开预填好的提交页${
-          prefilled.bodyIncluded
-            ? "，确认无误直接点击 <strong>Submit new issue</strong> 即可！"
-            : `，再将 <code>${escapeHtml(selectedFile.name)}</code> 拖入正文框（或粘贴已复制的正文）提交！`
+        <strong>${t("issueSuccessTitle")}</strong>
+        <p style="margin:8px 0">${
+          prefilled.bodyIncluded ? t("issueSuccessBodyIncluded") : t("issueSuccessBodyAttach")(escapeHtml(selectedFile.name))
         }</p>
         <div style="display:flex;flex-direction:column;gap:8px">
           <a class="btn btn-card" href="${escapeHtml(prefilled.url)}" target="_blank" rel="noopener">
-            🚀 一键打开已预填的 GitHub 投稿表单 →
+            ${escapeHtml(t("issueOpenBtn"))}
           </a>
         </div>
         <details style="margin-top:10px">
-          <summary style="cursor:pointer;font-size:12px;color:var(--accent)">查看版权存证与投稿摘要</summary>
+          <summary style="cursor:pointer;font-size:12px;color:var(--accent)">${escapeHtml(t("issueSummaryToggle"))}</summary>
           <pre class="code-box" style="font-size:11.5px;white-space:pre-wrap">${escapeHtml(summaryClipboard)}</pre>
         </details>
       </div>`;
@@ -1322,6 +1903,15 @@
       );
     }
 
+    const langBtn = document.getElementById("btn-lang-toggle");
+    if (langBtn) {
+      langBtn.onclick = () => {
+        currentLang = currentLang === "zh" ? "en" : "zh";
+        localStorage.setItem(LANG_KEY, currentLang);
+        applyLanguage();
+      };
+    }
+
     document.getElementById("btn-add-human-author").onclick = () => {
       authorsContainer.appendChild(createAuthorRow({ author_type: "human", role: "Co-Author" }));
       updateLiveState();
@@ -1331,7 +1921,6 @@
       updateLiveState();
     };
 
-    // Sync top-level primary email into the first corresponding author row if it's currently blank
     document.getElementById("f-email").addEventListener("input", () => {
       const topVal = document.getElementById("f-email").value.trim();
       const firstCorrRow = Array.from(document.querySelectorAll(".author-card")).find((c) =>
@@ -1344,7 +1933,7 @@
     });
 
     document.getElementById("btn-reset-draft").onclick = () => {
-      if (!confirm("确定清空当前表单草稿并重置吗？")) return;
+      if (!confirm(t("confirmResetDraft"))) return;
       localStorage.removeItem(DRAFT_KEY);
       localStorage.removeItem("airesearch_submission_draft_v2");
       window.location.reload();
@@ -1429,7 +2018,7 @@
     document.getElementById("btn-server-validate").onclick = runServerPrecheck;
     document.getElementById("submission-form").addEventListener("submit", handleFormSubmit);
 
-    updateLiveState();
+    applyLanguage();
     probeSubmissionGateway();
   }
 
