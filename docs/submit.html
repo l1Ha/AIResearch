@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>在线投稿与版权确权系统 — AIResearch 开放科研期刊</title>
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <header class="masthead">
@@ -316,22 +316,32 @@
             <input type="checkbox" id="f-pledge" required />
             <span data-i18n-html="pledgeHtml"><strong>原创性、知识产权合规与真实性承诺（必选）：</strong>我确认 ① 本文系原创成果，未抄袭、洗稿或侵犯任何第三方著作权/保密协议，也未违反他刊排他版权；② AI 推导与写作中所引用的全部前人理论、算法、开源代码与数据均已按许可证完整署名引用；③ 所有实验数据与所留通讯邮箱真实可核验。</span>
           </label>
+
+          <div class="bottom-submit-bar">
+            <div id="bottom-submit-status" class="bottom-submit-status"></div>
+            <div class="bottom-submit-actions">
+              <button type="submit" id="btn-bottom-submit" class="btn btn-submit-main" data-i18n="btnSubmitMain">
+                📤 确权上传稿件并提交审稿
+              </button>
+              <button type="button" id="btn-bottom-download-pkg" class="btn btn-card-secondary" data-i18n="btnDownloadYaml">
+                📥 导出含指纹的 metadata.yaml
+              </button>
+            </div>
+            <div id="bottom-submission-result-box" class="submission-result-box hidden"></div>
+          </div>
         </section>
       </div>
 
       <!-- Right Sidebar: Live Pre-flight Check & Submission Controls -->
       <aside class="submit-side-col">
         <div class="sticky-panel form-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <h3 style="margin:0" data-i18n="sideTitle">⚖️ 投稿与版权实时预检</h3>
-            <button type="button" id="btn-reset-draft" class="btn btn-card-secondary" style="padding:4px 9px;font-size:11.5px" data-i18n="btnResetDraft">清空草稿</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+            <h3 style="margin:0;font-size:15.5px" data-i18n="sideTitle">⚖️ 投稿与版权实时预检</h3>
+            <button type="button" id="btn-reset-draft" class="btn btn-card-secondary" style="padding:4px 9px;font-size:11.5px;flex-shrink:0" data-i18n="btnResetDraft">清空草稿</button>
           </div>
           <div id="draft-status" class="muted-text" style="margin-bottom:10px" data-i18n="draftLocalHint">草稿自动保存于浏览器本地</div>
-          <ul id="precheck-list" class="precheck-list"></ul>
 
-          <div id="ai-readiness-card" class="ai-readiness-box"></div>
-
-          <div id="submit-actions-box" class="submit-actions-box">
+          <div id="submit-actions-box" class="submit-actions-box" style="margin-bottom:12px">
             <button type="submit" id="btn-direct-submit" class="btn btn-submit-main" data-i18n="btnSubmitMain">
               📤 确权上传稿件并提交审稿
             </button>
@@ -345,9 +355,13 @@
 
           <div id="submission-result-box" class="submission-result-box hidden"></div>
 
+          <ul id="precheck-list" class="precheck-list"></ul>
+
+          <div id="ai-readiness-card" class="ai-readiness-box"></div>
+
           <details class="yaml-preview-details">
             <summary data-i18n-html="yamlPreviewSummary">查看含版权与 SHA-256 的 <code>metadata.yaml</code></summary>
-            <pre id="live-yaml-preview" class="code-box" style="font-size:11.5px;max-height:260px"></pre>
+            <pre id="live-yaml-preview" class="code-box" style="font-size:11.5px;max-height:240px"></pre>
           </details>
         </div>
       </aside>
@@ -362,6 +376,6 @@
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="submit.js?v=9"></script>
+  <script src="submit.js?v=10"></script>
 </body>
 </html>

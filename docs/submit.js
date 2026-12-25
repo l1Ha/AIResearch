@@ -301,6 +301,8 @@
         `已自动将所有表单字段预填入 GitHub 投稿单：点击下方按钮打开预填好的提交页，再将 <code>${name}</code> 拖入正文框（或粘贴已复制的正文）提交！`,
       issueOpenBtn: "🚀 一键打开已预填的 GitHub 投稿表单 →",
       issueSummaryToggle: "查看版权存证与投稿摘要",
+      bottomReady: (n) => `✅ 全部 ${n}/${n} 项必检已通过，可直接点击下方按钮确权上传并提交审稿！`,
+      bottomPending: (done, total, nextItem) => `⏳ 已完成 ${done}/${total} 项预检 — 待补充：${nextItem}`,
     },
     en: {
       pageTitle: "Online Manuscript Submission & IP Proof — AIResearch Open Journal",
@@ -501,6 +503,8 @@
         `All metadata fields have been pre-filled into the GitHub submission form. Click below, then drag <code>${name}</code> into the manuscript box (or paste from clipboard) and submit!`,
       issueOpenBtn: "🚀 Open Pre-Filled GitHub Submission Form →",
       issueSummaryToggle: "View IP Certificate & Submission Summary",
+      bottomReady: (n) => `✅ All ${n}/${n} required checks passed — click below to certify and submit your manuscript!`,
+      bottomPending: (done, total, nextItem) => `⏳ ${done}/${total} checks complete — next required: ${nextItem}`,
     },
   };
 
@@ -1520,9 +1524,9 @@
     if (aiCard) {
       const badgeCls = aiR.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly";
       aiCard.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
           <strong style="font-size:12.5px">${escapeHtml(t("aiScoreTitle"))}</strong>
-          <span class="badge ${badgeCls}">${escapeHtml(aiR.tier)} · ${aiR.score}/100</span>
+          <span class="badge ${badgeCls}" style="white-space:nowrap;flex-shrink:0">${escapeHtml(aiR.tier)} · ${aiR.score}/100</span>
         </div>
         <div class="dim-track" style="margin-bottom:6px"><div class="dim-fill" style="width:${aiR.score}%;background:${
         aiR.tier === "AI-Native" ? "#0d9488" : "var(--accent)"
@@ -1532,7 +1536,21 @@
         }</div>`;
     }
 
-    document.getElementById("btn-direct-submit").disabled = !allValid;
+    const sideSubmitBtn = document.getElementById("btn-direct-submit");
+    const bottomSubmitBtn = document.getElementById("btn-bottom-submit");
+    if (sideSubmitBtn) sideSubmitBtn.disabled = !allValid;
+    if (bottomSubmitBtn) bottomSubmitBtn.disabled = !allValid;
+
+    const bottomStatus = document.getElementById("bottom-submit-status");
+    if (bottomStatus) {
+      const doneCount = checks.filter((c) => c.ok).length;
+      const firstMissing = checks.find((c) => !c.ok);
+      bottomStatus.className = `bottom-submit-status ${allValid ? "ready" : "pending"}`;
+      bottomStatus.textContent = allValid
+        ? t("bottomReady")(checks.length)
+        : t("bottomPending")(doneCount, checks.length, firstMissing ? firstMissing.label : "");
+    }
+
     document.getElementById("btn-server-validate").disabled = !selectedFile;
     if (shouldSaveDraft) saveDraft();
   }
@@ -1763,14 +1781,27 @@
     const { allValid } = validateFormState(meta);
     if (!allValid || !selectedFile) return;
 
-    const btn = document.getElementById("btn-direct-submit");
-    const resultBox = document.getElementById("submission-result-box");
-    resultBox.classList.remove("hidden");
+    const setSubmitResultHtml = (htmlStr) => {
+      ["submission-result-box", "bottom-submission-result-box"].forEach((id) => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.classList.remove("hidden");
+        box.innerHTML = htmlStr;
+      });
+    };
+
+    const setSubmitButtonsBusy = (busy) => {
+      ["btn-direct-submit", "btn-bottom-submit"].forEach((id) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.disabled = busy;
+        b.textContent = busy ? t("btnSubmitting") : t("btnSubmitMain");
+      });
+    };
 
     if (directApiAvailable) {
-      btn.disabled = true;
-      btn.textContent = t("btnSubmitting");
-      resultBox.innerHTML = `<p>${t("uploadingMsg")(escapeHtml(selectedFile.name))}</p>`;
+      setSubmitButtonsBusy(true);
+      setSubmitResultHtml(`<p>${t("uploadingMsg")(escapeHtml(selectedFile.name))}</p>`);
 
       try {
         const buf = await selectedFile.arrayBuffer();
@@ -1793,7 +1824,7 @@
           throw new Error(res.error || `HTTP ${resp.status}`);
         }
 
-        resultBox.innerHTML = `
+        setSubmitResultHtml(`
           <div class="submit-success">
             <strong>${escapeHtml(t("uploadSuccessTitle"))}</strong>
             <p>${escapeHtml(t("uploadSuccessDir"))}<code>${escapeHtml(res.sub_dir)}</code><br/>SHA-256: <code>${escapeHtml(
@@ -1806,14 +1837,13 @@
                   )}</a></p>`
                 : `<p>${escapeHtml(res.message || t("uploadQueuedFallback"))}</p>`
             }
-          </div>`;
+          </div>`);
       } catch (err) {
-        resultBox.innerHTML = `<div class="submit-error"><strong>${escapeHtml(t("uploadErrorTitle"))}</strong>${escapeHtml(
-          err.message
-        )}</div>`;
+        setSubmitResultHtml(
+          `<div class="submit-error"><strong>${escapeHtml(t("uploadErrorTitle"))}</strong>${escapeHtml(err.message)}</div>`
+        );
       } finally {
-        btn.disabled = false;
-        btn.textContent = t("btnSubmitMain");
+        setSubmitButtonsBusy(false);
       }
       return;
     }
@@ -1861,7 +1891,7 @@
 
     downloadMetadataYaml();
 
-    resultBox.innerHTML = `
+    setSubmitResultHtml(`
       <div class="submit-success">
         <strong>${t("issueSuccessTitle")}</strong>
         <p style="margin:8px 0">${
@@ -1876,7 +1906,7 @@
           <summary style="cursor:pointer;font-size:12px;color:var(--accent)">${escapeHtml(t("issueSummaryToggle"))}</summary>
           <pre class="code-box" style="font-size:11.5px;white-space:pre-wrap">${escapeHtml(summaryClipboard)}</pre>
         </details>
-      </div>`;
+      </div>`);
   }
 
   function init() {
@@ -2015,6 +2045,8 @@
     });
 
     document.getElementById("btn-download-pkg").onclick = downloadMetadataYaml;
+    const bottomDlBtn = document.getElementById("btn-bottom-download-pkg");
+    if (bottomDlBtn) bottomDlBtn.onclick = downloadMetadataYaml;
     document.getElementById("btn-server-validate").onclick = runServerPrecheck;
     document.getElementById("submission-form").addEventListener("submit", handleFormSubmit);
 
