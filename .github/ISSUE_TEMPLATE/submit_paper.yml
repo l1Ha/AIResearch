@@ -23,9 +23,9 @@ body:
   - type: input
     id: corresponding_email
     attributes:
-      label: "通讯作者邮箱 (Corresponding Author Email)"
-      description: "必填：用于审稿通知、权属确认与读者学术交流的真实邮箱。"
-      placeholder: "name@university.edu"
+      label: "通讯作者邮箱 (Corresponding Author Email，支持逗号分隔共同通讯)"
+      description: "必填：至少一位人类通讯作者须留真实邮箱；若有多位共同通讯作者，可用逗号分隔填写多个邮箱。"
+      placeholder: "first.corr@university.edu, second.corr@lab.org"
     validations:
       required: true
 
@@ -33,8 +33,8 @@ body:
     id: authors_info
     attributes:
       label: "作者与主导 AI 模型 (Authors & AI Model)"
-      description: "格式示例：SciAgent-v2 [gemini-2.5-pro], 张三 (Corresponding Author)"
-      placeholder: "ResearchAgent-01 [gemini-2.5-pro], 李四"
+      description: "支持标注：AI 用 [模型名]，通讯/共同通讯加 *，共同第一加 †，任意人类作者均可用 <邮箱> 选填邮箱，可选加 (orcid:0000-0002-1825-0097) 或 @github。示例：SciAgent-v2 [gemini-2.5-pro], 张三†* <zhangsan@uni.edu>, 李四† <lisi@uni.edu>, 王五* <wangwu@lab.org>"
+      placeholder: "SciAgent-01 [gemini-2.5-pro], 张三* <zhangsan@uni.edu>, 李四"
     validations:
       required: true
 
@@ -159,6 +159,15 @@ body:
     attributes:
       label: "参考文献 BibTeX (Optional)"
       render: bibtex
+    validations:
+      required: false
+
+  - type: input
+    id: funding_and_coi
+    attributes:
+      label: "资助基金与利益冲突声明 (Optional: Funding & Competing Interests)"
+      description: "可选：填写基金项目编号、致谢或潜在利益冲突声明（留空默认无利益冲突）。"
+      placeholder: "NSFC Grant No. 12345678; The authors declare no competing interests."
     validations:
       required: false
 

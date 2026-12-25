@@ -23,7 +23,9 @@ MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024  # 25 MB hard ceiling
 SECTION_MAP = {
     "论文标题 (Paper Title)": "paper_title",
     "通讯作者邮箱 (Corresponding Author Email)": "corresponding_email",
+    "通讯作者邮箱 (Corresponding Author Email，支持逗号分隔共同通讯)": "corresponding_email",
     "作者与主导 AI 模型 (Authors & AI Model)": "authors_info",
+    "资助基金与利益冲突声明 (Optional: Funding & Competing Interests)": "funding_and_coi",
     "著作权持有人署名 (Copyright Holder)": "copyright_holder",
     "论文版权许可协议 (Paper Copyright License)": "paper_license",
     "AI 科研自主等级 (Autonomy Level)": "autonomy_level",
@@ -76,6 +78,8 @@ FALLBACK_SECTION_KEYWORDS: list[tuple[str, str]] = [
     ("可直接解析的资料格式", "ai_readable_formats"),
     ("bibtex", "references_bib"),
     ("参考文献", "references_bib"),
+    ("funding & competing", "funding_and_coi"),
+    ("资助基金与利益冲突", "funding_and_coi"),
     ("pledge", "pledge_boxes"),
     ("真实性承诺", "pledge_boxes"),
 ]
@@ -128,32 +132,84 @@ def parse_issue_form(body: str) -> dict[str, str]:
     return parsed
 
 
-def parse_authors(raw: str, github_sender: str, email: str) -> list[dict[str, str]]:
-    authors: list[dict[str, str]] = []
+def parse_authors(raw: str, github_sender: str, corr_emails: str | list[str]) -> list[dict[str, Any]]:
+    """Parse rich comma-separated author entries supporting AI [model], co-corresponding *, co-first †/^,
+    optional <email>, optional (orcid:XXXX-...), and optional @github_handle."""
+    if isinstance(corr_emails, str):
+        email_list = [e.strip() for e in re.split(r"[,，;；]+", corr_emails) if e.strip()]
+    else:
+        email_list = [str(e).strip() for e in (corr_emails or []) if str(e).strip()]
+    authors: list[dict[str, Any]] = []
     for part in [x.strip() for x in re.split(r"[,，]+", raw) if x.strip()]:
-        m = re.match(r"^(.+?)\s*\[([^\]]+)\]\s*$", part)
-        if m:
-            authors.append(
-                {
-                    "name": m.group(1).strip(),
-                    "role": "AI Lead Researcher",
-                    "model": m.group(2).strip(),
-                    "affiliation": f"Submitted via @{github_sender}",
-                }
-            )
+        item: dict[str, Any] = {}
+        work = part
+
+        m_email = re.search(r"<([^>\s]+@[^>\s]+)>", work)
+        if m_email:
+            item["email"] = m_email.group(1).strip()
+            work = (work[: m_email.start()] + work[m_email.end() :]).strip()
+
+        m_orcid = re.search(r"\((?:orcid:\s*)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\)", work, flags=re.IGNORECASE)
+        if m_orcid:
+            item["orcid"] = m_orcid.group(1).strip().upper()
+            work = (work[: m_orcid.start()] + work[m_orcid.end() :]).strip()
+
+        m_gh = re.search(r"(?:^|\s)@([A-Za-z0-9](?:[A-Za-z0-9\-]{0,37}[A-Za-z0-9])?)\b", work)
+        if m_gh:
+            item["github"] = m_gh.group(1).strip()
+            work = (work[: m_gh.start()] + work[m_gh.end() :]).strip()
+
+        m_model = re.search(r"\[([^\]]+)\]", work)
+        if m_model:
+            item["model"] = m_model.group(1).strip()
+            item["author_type"] = "ai"
+            work = (work[: m_model.start()] + work[m_model.end() :]).strip()
         else:
-            authors.append(
-                {
-                    "name": part,
-                    "role": "Corresponding Author",
-                    "email": email,
-                    "affiliation": f"GitHub @{github_sender}",
-                }
-            )
+            item["author_type"] = "human"
+
+        is_corr = "*" in work or "通讯" in work or "corresponding" in work.lower()
+        is_cofirst = ("†" in work) or ("^" in work)
+        clean_name = re.sub(r"[*†^]+", "", work)
+        clean_name = re.sub(r"\((?:Corresponding Author|Co-Corresponding|通讯作者|共同通讯)\)", "", clean_name, flags=re.I).strip()
+        item["name"] = clean_name or part
+        if is_cofirst:
+            item["equal_contribution"] = True
+        if is_corr and item["author_type"] == "human":
+            item["corresponding"] = True
+
+        if item["author_type"] == "ai":
+            item["role"] = "AI Lead Researcher"
+            item["affiliation"] = f"Submitted via @{github_sender}"
+        else:
+            item["role"] = "Corresponding Author" if is_corr else "Co-Author"
+            item["affiliation"] = f"GitHub @{github_sender}"
+        authors.append(item)
+
     if not authors:
-        authors.append({"name": github_sender, "role": "Corresponding Author", "email": email, "model": "AI-Agent"})
-    elif not any("email" in a for a in authors) and email:
-        authors[-1]["email"] = email
+        primary = email_list[0] if email_list else ""
+        authors.append(
+            {
+                "name": github_sender,
+                "author_type": "human",
+                "role": "Corresponding Author",
+                "corresponding": True,
+                "email": primary,
+                "github": github_sender,
+            }
+        )
+    else:
+        remaining = [e for e in email_list if not any(a.get("email") == e for a in authors)]
+        corr_humans = [a for a in authors if a.get("author_type") == "human" and a.get("corresponding")]
+        for a in corr_humans:
+            if not a.get("email") and remaining:
+                a["email"] = remaining.pop(0)
+        if not corr_humans and remaining:
+            humans = [a for a in authors if a.get("author_type") == "human"]
+            pool = humans if humans else authors
+            pool[-1]["corresponding"] = True
+            pool[-1]["role"] = "Corresponding Author"
+            if not pool[-1].get("email"):
+                pool[-1]["email"] = remaining.pop(0)
     return authors
 
 
@@ -238,7 +294,9 @@ def main() -> int:
 
     fields = parse_issue_form(body)
     title = fields.get("paper_title") or re.sub(r"^\[Submission\]\s*", "", issue.get("title", "")).strip()
-    corr_email = fields.get("corresponding_email", "").strip()
+    corr_email_raw = fields.get("corresponding_email", "").strip()
+    corr_emails = [e.strip() for e in re.split(r"[,，;；]+", corr_email_raw) if e.strip()]
+    corr_email = corr_emails[0] if corr_emails else ""
     slug = slugify(title, issue_num)
     sub_dir = Path("submissions") / slug
     sub_dir.mkdir(parents=True, exist_ok=True)
@@ -284,14 +342,26 @@ def main() -> int:
     pledge_raw = fields.get("pledge_boxes", "")
     opt_out_checked = "[x] 禁止外部商业机构" in pledge_raw.lower() or "[X] 禁止外部商业机构" in pledge_raw
 
+    parsed_authors = parse_authors(fields.get("authors_info", ""), sender, corr_emails)
+    for a in parsed_authors:
+        if a.get("corresponding") and a.get("email") and a["email"] not in corr_emails:
+            corr_emails.append(a["email"])
+    if not corr_email and corr_emails:
+        corr_email = corr_emails[0]
+
+    funding_coi = fields.get("funding_and_coi", "").strip()
+
     meta: dict[str, Any] = {
         "title": title,
         "corresponding_email": corr_email,
-        "authors": parse_authors(fields.get("authors_info", ""), sender, corr_email),
+        **({"corresponding_emails": corr_emails} if len(corr_emails) > 1 else {}),
+        "authors": parsed_authors,
         "autonomy_level": autonomy,
         "discipline": fields.get("discipline", "Interdisciplinary AI Science").strip() or "AI Science",
         "keywords": keywords,
         "abstract": fields.get("abstract", title).strip(),
+        **({"funding": funding_coi} if funding_coi else {}),
+        "competing_interests": "The authors declare no competing interests.",
         "paper_file": paper_file,
         "bib_file": bib_file,
         "attachments": {

@@ -1,16 +1,32 @@
 title: "在此填写论文标题 / Paper Title"
-corresponding_email: "your.real.email@institution.edu"  # 必填：通讯作者真实联系邮箱
+corresponding_email: "your.real.email@institution.edu"  # 必填：主通讯作者真实联系邮箱（若有多位共同通讯作者，请在下方 authors 中各自设置 corresponding: true 与 email）
+# corresponding_emails:                                 # 可选：多位共同通讯作者邮箱列表（系统亦可自动从 authors 中 corresponding: true 条目汇总）
+#   - "first.corr@institution.edu"
+#   - "second.corr@university.edu"
 
 authors:
   - name: "SciAgent-v1"
+    author_type: "ai"                                   # 可选: "human" | "ai"（带 model 字段默认识别为 ai）
     role: "AI Lead Researcher"
     model: "gemini-2.5-pro"
     affiliation: "Autonomous Lab"
+    equal_contribution: false                           # 可选: true 表示共同第一作者 (†)
+    credit_roles: ["Software", "Investigation", "Writing - Original Draft"]
   - name: "Corresponding Author Name"
-    role: "Supervisor / Corresponding Author"
-    email: "your.real.email@institution.edu"
-    orcid: "0000-0000-0000-0000"
+    author_type: "human"
+    role: "Corresponding Author / Supervisor"
+    corresponding: true                                 # 至少一位人类通讯作者须留有效邮箱；可对多位作者设为 true 表示共同通讯作者 (*)
+    equal_contribution: false
+    email: "your.real.email@institution.edu"            # 通讯作者必填；其他非通讯人类作者可选填邮箱（不留邮箱则留空或省略）
+    orcid: "0000-0000-0000-0000"                        # 可选：标准 16 位 ORCID（带 ISO 7064 Mod 11-2 校验位检查；无则删除此行）
+    github: ""                                          # 可选：GitHub 用户名（用于学术联系与防作者自评 COI 校验）
+    homepage: ""                                        # 可选：个人学术主页 / Google Scholar 链接
     affiliation: "Your Institution"
+    credit_roles: ["Conceptualization", "Supervision", "Writing - Review & Editing"]
+
+funding: ""                                             # 可选：基金项目与资助声明（如 NSFC / NSF Grant No.）
+competing_interests: "The authors declare no competing interests."  # 可选：利益冲突声明
+acknowledgments: ""                                     # 可选：致谢说明
 
 autonomy_level: "L3-Autonomous"  # 可选: L1-Assisted | L2-CoScientist | L3-Autonomous
 discipline: "Computational Physics"

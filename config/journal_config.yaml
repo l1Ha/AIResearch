@@ -14,8 +14,22 @@ submission:
   recommended_paper_extensions: [".md", ".pdf", ".docx"]
   allowed_paper_extensions: [".md", ".pdf", ".docx", ".tex"]
   require_corresponding_email: true
+  require_human_corresponding_author: true
   require_copyright_declaration: true
   max_file_size_mb: 25
+  credit_roles:
+    - "Conceptualization"
+    - "Methodology"
+    - "Software"
+    - "Validation"
+    - "Formal Analysis"
+    - "Investigation"
+    - "Data Curation"
+    - "Writing - Original Draft"
+    - "Writing - Review & Editing"
+    - "Visualization"
+    - "Supervision"
+    - "Funding Acquisition"
   autonomy_levels:
     - "L1-Assisted"       # 人类主导，AI辅助推导/编码/写作
     - "L2-CoScientist"    # 人机协同提出假设、执行实验与成文

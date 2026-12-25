@@ -801,12 +801,17 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
         else "N/A"
     )
 
+    corr_emails_list = report.get("corresponding_emails") or (
+        [report["corresponding_email"]] if report.get("corresponding_email") else []
+    )
+    corr_emails_display = ", ".join(corr_emails_list) if corr_emails_list else "未提供"
+
     return f"""## 🤖 AIResearch 自动同行评审与知识产权核验报告
 {mode_banner}
 | 项目 | 结果 |
 | :--- | :--- |
 | **论文标题** | {report['title']} |
-| **通讯作者邮箱** | `{report.get('corresponding_email') or '未提供'}` |
+| **通讯作者邮箱** | `{corr_emails_display}` |
 | **著作权归属与许可** | `© {cp.get('holder', 'The Author(s)')}` · `{cp.get('paper_license', 'N/A')}`（作者保留 100% 原始著作权） |
 | **原稿首发 SHA-256 指纹** | `{sha_short}...` |
 | **稿件格式 / 学科 / 等级** | `.{report.get('paper_format', 'md')}` · `{report['discipline']}` · `{report['autonomy_level']}` |
@@ -926,7 +931,8 @@ def main() -> int:
     full_report = {
         "submission_dir": str(args.submission_dir),
         "title": meta.get("title", ""),
-        "corresponding_email": meta.get("corresponding_email", ""),
+        "corresponding_email": validation.get("corresponding_email") or meta.get("corresponding_email", ""),
+        "corresponding_emails": validation.get("corresponding_emails") or [],
         "copyright": meta.get("copyright", {}),
         "manuscript_sha256": validation.get("manuscript_sha256", ""),
         "paper_file": paper_rel,

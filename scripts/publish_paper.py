@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from validate_submission import normalize_authors_and_contacts
 from yaml_util import load_yaml_file as load_yaml
 
 
@@ -119,6 +120,7 @@ def publish_submission(
 
     att = meta.get("attachments") or {}
     cp = meta.get("copyright") or {}
+    auth_info = normalize_authors_and_contacts(meta)
     publication_record = {
         "article_id": article_id,
         "status": "published",
@@ -128,7 +130,8 @@ def publish_submission(
         "updated_at": now_iso,
         "source_submission": sub_dir.name,
         "pr_number": pr_number if pr_number is not None else (existing_record.get("pr_number") if existing_record else None),
-        "corresponding_email": meta.get("corresponding_email", ""),
+        "corresponding_email": auth_info["corresponding_email"],
+        "corresponding_emails": auth_info["corresponding_emails"],
         "manuscript_sha256": sha_hex,
         "copyright": {
             "holder": cp.get("holder", f"{now.year} The Author(s)"),

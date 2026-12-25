@@ -29,38 +29,85 @@ def compute_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def parse_authors_cli(raw: str, email: str) -> list[dict[str, str]]:
-    """Parse comma-separated author entries such as 'SciAgent-01 [gemini-2.5-pro], Alice Smith'."""
-    authors: list[dict[str, str]] = []
+def parse_authors_cli(raw: str, corr_emails: str | list[str]) -> list[dict[str, Any]]:
+    """Parse comma-separated rich author entries, e.g.:
+    'SciAgent-01 [gemini-2.5-pro], Alice Smith†* <alice@uni.edu> (orcid:0000-0002-1825-0097) @alicegh, Bob Chen† <bob@lab.org>'
+    Supports: [model] for AI, * for corresponding/co-corresponding, † or ^ for co-first, <email>, (orcid:...), @github.
+    """
+    if isinstance(corr_emails, str):
+        email_list = [e.strip() for e in re.split(r"[,，;；]+", corr_emails) if e.strip()]
+    else:
+        email_list = [str(e).strip() for e in (corr_emails or []) if str(e).strip()]
+    authors: list[dict[str, Any]] = []
     for part in [x.strip() for x in re.split(r"[,，]+", raw) if x.strip()]:
-        m = re.match(r"^(.+?)\s*\[([^\]]+)\]\s*$", part)
-        if m:
-            authors.append(
-                {
-                    "name": m.group(1).strip(),
-                    "role": "AI Lead Researcher",
-                    "model": m.group(2).strip(),
-                    "affiliation": "Autonomous Research Group",
-                }
-            )
+        item: dict[str, Any] = {}
+        work = part
+
+        m_email = re.search(r"<([^>\s]+@[^>\s]+)>", work)
+        if m_email:
+            item["email"] = m_email.group(1).strip()
+            work = (work[: m_email.start()] + work[m_email.end() :]).strip()
+
+        m_orcid = re.search(r"\((?:orcid:\s*)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\)", work, flags=re.IGNORECASE)
+        if m_orcid:
+            item["orcid"] = m_orcid.group(1).strip().upper()
+            work = (work[: m_orcid.start()] + work[m_orcid.end() :]).strip()
+
+        m_gh = re.search(r"(?:^|\s)@([A-Za-z0-9](?:[A-Za-z0-9\-]{0,37}[A-Za-z0-9])?)\b", work)
+        if m_gh:
+            item["github"] = m_gh.group(1).strip()
+            work = (work[: m_gh.start()] + work[m_gh.end() :]).strip()
+
+        m_model = re.search(r"\[([^\]]+)\]", work)
+        if m_model:
+            item["model"] = m_model.group(1).strip()
+            item["author_type"] = "ai"
+            work = (work[: m_model.start()] + work[m_model.end() :]).strip()
         else:
-            authors.append(
-                {
-                    "name": part,
-                    "role": "Corresponding Author",
-                    "email": email,
-                    "affiliation": "Independent / Academic Research",
-                }
-            )
-    if authors and not any("email" in a for a in authors):
-        authors[-1]["email"] = email
+            item["author_type"] = "human"
+
+        is_corr = "*" in work
+        is_cofirst = ("†" in work) or ("^" in work)
+        clean_name = re.sub(r"[*†^]+", "", work).strip()
+        item["name"] = clean_name or part
+        if is_cofirst:
+            item["equal_contribution"] = True
+        if is_corr and item["author_type"] == "human":
+            item["corresponding"] = True
+
+        if item["author_type"] == "ai":
+            item["role"] = "AI Lead Researcher"
+            item["affiliation"] = "Autonomous Research Group"
+        else:
+            item["role"] = "Corresponding Author" if is_corr else "Co-Author"
+            item["affiliation"] = "Independent / Academic Research"
+        authors.append(item)
+
+    # Bind CLI --email(s) to corresponding human author(s) cleanly
+    remaining_emails = [e for e in email_list if not any(a.get("email") == e for a in authors)]
+    human_corr = [a for a in authors if a.get("author_type") == "human" and a.get("corresponding")]
+    for a in human_corr:
+        if not a.get("email") and remaining_emails:
+            a["email"] = remaining_emails.pop(0)
+    if not human_corr and remaining_emails:
+        humans = [a for a in authors if a.get("author_type") == "human"]
+        target_pool = humans if humans else authors
+        if target_pool:
+            target_pool[-1]["corresponding"] = True
+            target_pool[-1]["role"] = "Corresponding Author"
+            if not target_pool[-1].get("email"):
+                target_pool[-1]["email"] = remaining_emails.pop(0)
     return authors
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder with IP protection.")
     parser.add_argument("--slug", required=True, help="Short identifier, e.g. spectral-helmholtz-solver")
-    parser.add_argument("--email", required=True, help="Corresponding author contact email (required)")
+    parser.add_argument(
+        "--email",
+        required=True,
+        help="Corresponding author contact email (required; comma-separated for co-corresponding authors)",
+    )
     parser.add_argument("--title", default=None, help="Paper title to pre-fill in metadata.yaml")
     parser.add_argument("--discipline", default=None, help="Discipline to pre-fill")
     parser.add_argument("--abstract", default=None, help="Paper abstract (>= 40 chars)")
@@ -68,7 +115,13 @@ def main() -> int:
     parser.add_argument(
         "--authors",
         default=None,
-        help="Comma-separated authors, e.g. 'SciAgent [gemini-2.5-pro], Jane Doe'",
+        help="Comma-separated authors, e.g. 'SciAgent [gemini-2.5-pro], Jane Doe†* <jane@uni.edu>, John Wu† <john@lab.org>'",
+    )
+    parser.add_argument("--funding", default="", help="Optional funding/grant acknowledgement")
+    parser.add_argument(
+        "--competing-interests",
+        default="",
+        help="Optional competing interests statement (defaults to none declared)",
     )
     parser.add_argument(
         "--paper",
@@ -140,14 +193,29 @@ def main() -> int:
     meta_path = dest / "metadata.yaml"
     meta: dict[str, Any] = load_yaml_file(meta_path)
 
-    meta["corresponding_email"] = args.email.strip()
+    corr_emails_cli = [e.strip() for e in re.split(r"[,，;；]+", args.email) if e.strip()]
+    primary_email = corr_emails_cli[0] if corr_emails_cli else args.email.strip()
+    meta["corresponding_email"] = primary_email
+
     if args.authors:
-        parsed_authors = parse_authors_cli(args.authors, args.email.strip())
+        parsed_authors = parse_authors_cli(args.authors, corr_emails_cli)
         if parsed_authors:
             meta["authors"] = parsed_authors
     elif isinstance(meta.get("authors"), list) and len(meta["authors"]) > 1 and isinstance(meta["authors"][-1], dict):
-        meta["authors"][-1]["email"] = args.email.strip()
+        meta["authors"][-1]["email"] = primary_email
+        meta["authors"][-1]["corresponding"] = True
         meta["authors"][-1].pop("orcid", None)
+
+    all_corr_emails = list(corr_emails_cli)
+    for a in meta.get("authors") or []:
+        if isinstance(a, dict) and a.get("corresponding") and a.get("email") and a["email"] not in all_corr_emails:
+            all_corr_emails.append(a["email"])
+    if len(all_corr_emails) > 1:
+        meta["corresponding_emails"] = all_corr_emails
+    if args.funding:
+        meta["funding"] = args.funding.strip()
+    if args.competing_interests:
+        meta["competing_interests"] = args.competing_interests.strip()
 
     if args.title:
         meta["title"] = args.title.strip()

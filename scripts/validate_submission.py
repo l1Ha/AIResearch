@@ -20,7 +20,6 @@ from yaml_util import load_yaml_file as load_yaml
 
 REQUIRED_TOP_FIELDS = [
     "title",
-    "corresponding_email",
     "authors",
     "autonomy_level",
     "discipline",
@@ -33,6 +32,7 @@ REQUIRED_TOP_FIELDS = [
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 ORCID_RE = re.compile(r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
+GITHUB_HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9\-]{0,37}[A-Za-z0-9])?$")
 
 PLACEHOLDER_EMAILS = {
     "your.real.email@institution.edu",
@@ -59,6 +59,129 @@ def is_valid_http_url(url_str: str) -> bool:
         return parsed.scheme in {"http", "https"} and bool(parsed.netloc) and "." in parsed.netloc
     except Exception:
         return False
+
+
+def is_placeholder_email(email: str) -> bool:
+    low = str(email or "").strip().lower()
+    if not low:
+        return False
+    return low in PLACEHOLDER_EMAILS or low.endswith(("@example.com", "@example.org"))
+
+
+def is_valid_orcid(orcid: str) -> tuple[bool, str]:
+    """Validate 16-char ORCID format AND ISO 7064 Mod 11-2 check digit."""
+    clean = str(orcid or "").strip().removeprefix("https://orcid.org/").removeprefix("http://orcid.org/").upper()
+    if not ORCID_RE.match(clean):
+        return False, "invalid format (expected XXXX-XXXX-XXXX-XXX[0-9X])"
+    if clean == "0000-0000-0000-0000":
+        return False, "placeholder ORCID '0000-0000-0000-0000'"
+    digits = clean.replace("-", "")
+    total = 0
+    for ch in digits[:-1]:
+        total = (total + int(ch)) * 2
+    rem = total % 11
+    result = (12 - rem) % 11
+    expected = "X" if result == 10 else str(result)
+    if digits[-1] != expected:
+        return False, f"invalid ISO 7064 Mod 11-2 checksum (expected trailing '{expected}', got '{digits[-1]}')"
+    return True, ""
+
+
+def is_ai_author(author: dict[str, Any]) -> bool:
+    atype = str(author.get("author_type") or "").strip().lower()
+    if atype in {"ai", "agent", "llm", "bot"}:
+        return True
+    if atype == "human":
+        return False
+    if str(author.get("model") or "").strip():
+        return True
+    role_low = str(author.get("role") or "").lower()
+    return "ai agent" in role_low or "ai lead" in role_low or "ai researcher" in role_low
+
+
+def is_corresponding_author(author: dict[str, Any]) -> bool:
+    if author.get("corresponding") is True:
+        return True
+    if author.get("corresponding") is False:
+        return False
+    role_low = str(author.get("role") or "").lower()
+    return "corresponding" in role_low or "通讯" in role_low
+
+
+def normalize_authors_and_contacts(meta: dict[str, Any]) -> dict[str, Any]:
+    """Normalize structured author list, co-corresponding emails, co-first flags, and primary contact email."""
+    raw_authors = meta.get("authors") if isinstance(meta.get("authors"), list) else []
+    top_email = str(meta.get("corresponding_email") or "").strip()
+    top_emails_raw = meta.get("corresponding_emails")
+    top_emails: list[str] = []
+    if isinstance(top_emails_raw, list):
+        top_emails = [str(e).strip() for e in top_emails_raw if str(e).strip()]
+    elif isinstance(top_emails_raw, str):
+        top_emails = [e.strip() for e in re.split(r"[,，;；\s]+", top_emails_raw) if e.strip()]
+
+    # Support comma-separated co-corresponding emails even in legacy `corresponding_email` string
+    parsed_top_list = [e.strip() for e in re.split(r"[,，;；]+", top_email) if e.strip()] if top_email else []
+    for e in parsed_top_list:
+        if e not in top_emails:
+            top_emails.append(e)
+
+    normalized: list[dict[str, Any]] = []
+    corresponding_authors: list[dict[str, Any]] = []
+    co_first_authors: list[str] = []
+    collected_corr_emails: list[str] = []
+
+    for entry in raw_authors:
+        if not isinstance(entry, dict):
+            continue
+        item = dict(entry)
+        ai_flag = is_ai_author(item)
+        item["author_type"] = "ai" if ai_flag else "human"
+        corr_flag = is_corresponding_author(item)
+        item["corresponding"] = bool(corr_flag)
+        eq_flag = bool(item.get("equal_contribution") or item.get("co_first"))
+        item["equal_contribution"] = eq_flag
+        if item.get("email"):
+            item["email"] = str(item["email"]).strip()
+        if item.get("orcid"):
+            item["orcid"] = (
+                str(item["orcid"])
+                .strip()
+                .removeprefix("https://orcid.org/")
+                .removeprefix("http://orcid.org/")
+                .upper()
+            )
+        if item.get("github"):
+            item["github"] = str(item["github"]).strip().removeprefix("https://github.com/").strip("/").lstrip("@")
+        if item.get("homepage"):
+            item["homepage"] = str(item["homepage"]).strip()
+        raw_roles = item.get("credit_roles")
+        if isinstance(raw_roles, str):
+            item["credit_roles"] = [r.strip() for r in re.split(r"[,，;；]+", raw_roles) if r.strip()]
+        elif isinstance(raw_roles, list):
+            item["credit_roles"] = [str(r).strip() for r in raw_roles if str(r).strip()]
+
+        if corr_flag:
+            corresponding_authors.append(item)
+            if item.get("email") and item["email"] not in collected_corr_emails:
+                collected_corr_emails.append(item["email"])
+        if eq_flag and item.get("name"):
+            co_first_authors.append(str(item["name"]).strip())
+        normalized.append(item)
+
+    for e in top_emails:
+        if e not in collected_corr_emails:
+            collected_corr_emails.append(e)
+
+    primary_email = collected_corr_emails[0] if collected_corr_emails else ""
+    return {
+        "authors": normalized,
+        "corresponding_authors": corresponding_authors,
+        "corresponding_email": primary_email,
+        "corresponding_emails": collected_corr_emails,
+        "co_first_authors": co_first_authors,
+        "human_author_count": sum(1 for a in normalized if a["author_type"] == "human"),
+        "ai_author_count": sum(1 for a in normalized if a["author_type"] == "ai"),
+    }
 
 
 def resolve_within_dir(base_dir: Path, rel_path: str) -> Path | None:
@@ -427,44 +550,105 @@ def validate_submission(
         if field not in meta or meta[field] in (None, "", []):
             errors.append(f"Missing or empty required field in metadata.yaml: '{field}'")
 
-    # 1. Validate corresponding author email
-    corr_email = str(meta.get("corresponding_email", "")).strip()
-    if corr_email:
-        if not EMAIL_RE.match(corr_email):
-            errors.append(f"Invalid corresponding_email format: '{corr_email}'. Must be a valid email address.")
-        elif not allow_placeholder_email and (
-            corr_email.lower() in PLACEHOLDER_EMAILS or corr_email.lower().endswith(("@example.com", "@example.org"))
-        ):
-            errors.append(
-                f"Please replace template placeholder email '{corr_email}' with the author's real contact email."
-            )
-
-    if meta.get("autonomy_level") and allowed_levels and meta["autonomy_level"] not in allowed_levels:
-        errors.append(f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}")
+    # 1. Validate authors, co-corresponding contacts (at least one real corresponding email), optional emails, ORCID & handles
+    auth_info = normalize_authors_and_contacts(meta)
+    corr_email = auth_info["corresponding_email"]
+    corr_emails = auth_info["corresponding_emails"]
 
     authors = meta.get("authors", [])
     if not isinstance(authors, list) or len(authors) == 0:
         errors.append("'authors' must be a non-empty list.")
     else:
-        has_ai_info = any(isinstance(a, dict) and (a.get("model") or "AI" in str(a.get("role", ""))) for a in authors)
+        has_ai_info = any(isinstance(a, dict) and is_ai_author(a) for a in authors)
         if not has_ai_info:
             warnings.append("No author entry specifies an AI 'model' or AI role; recommend recording exact model version.")
+
+        seen_emails: set[str] = set()
+        seen_names: set[str] = set()
+        explicit_corr_entries: list[tuple[int, dict[str, Any]]] = []
+
         for idx, author in enumerate(authors, start=1):
             if not isinstance(author, dict):
                 errors.append(f"Author #{idx} must be a YAML mapping with at least 'name'.")
                 continue
-            if not str(author.get("name", "")).strip():
+            a_name = str(author.get("name", "")).strip()
+            if not a_name:
                 errors.append(f"Author #{idx} is missing a non-empty 'name'.")
+            else:
+                if a_name.lower() in seen_names:
+                    warnings.append(f"Duplicate author name detected: '{a_name}'.")
+                seen_names.add(a_name.lower())
+
+            ai_flag = is_ai_author(author)
+            corr_flag = is_corresponding_author(author)
+            if corr_flag:
+                explicit_corr_entries.append((idx, author))
+                if ai_flag and author.get("corresponding") is True:
+                    errors.append(
+                        f"Author #{idx} ('{a_name}') is an AI model and cannot serve as a corresponding author; "
+                        "please designate at least one human corresponding author with a real email."
+                    )
+
+            # Email is optional for non-corresponding authors; if supplied, must be valid and non-placeholder
             if author.get("email"):
                 a_email = str(author["email"]).strip()
                 if not EMAIL_RE.match(a_email):
-                    errors.append(f"Author #{idx} has invalid email format: '{a_email}'.")
+                    errors.append(f"Author #{idx} ('{a_name}') has invalid email format: '{a_email}'.")
+                elif not allow_placeholder_email and is_placeholder_email(a_email):
+                    errors.append(
+                        f"Author #{idx} ('{a_name}') uses placeholder email '{a_email}'; remove or replace with a real email."
+                    )
+                else:
+                    if a_email.lower() in seen_emails:
+                        warnings.append(f"Duplicate author email '{a_email}' appears on multiple authors.")
+                    seen_emails.add(a_email.lower())
+            elif author.get("corresponding") is True:
+                # Explicitly flagged corresponding author MUST have an email (unless single corresponding using top-level corresponding_email)
+                if len(auth_info["corresponding_authors"]) > 1 or not str(meta.get("corresponding_email") or "").strip():
+                    errors.append(
+                        f"Corresponding author #{idx} ('{a_name}') is missing a contact email "
+                        "(every co-corresponding author must provide a valid email)."
+                    )
+
             if author.get("orcid"):
                 a_orcid = str(author["orcid"]).strip()
-                if not ORCID_RE.match(a_orcid):
-                    errors.append(
-                        f"Author #{idx} has invalid ORCID format '{a_orcid}' (expected XXXX-XXXX-XXXX-XXX[0-9X])."
-                    )
+                ok_orcid, orcid_reason = is_valid_orcid(a_orcid)
+                if not ok_orcid and not (allow_placeholders and a_orcid == "0000-0000-0000-0000"):
+                    errors.append(f"Author #{idx} ('{a_name}') has invalid ORCID '{a_orcid}': {orcid_reason}.")
+
+            if author.get("github"):
+                gh = str(author["github"]).strip().removeprefix("https://github.com/").strip("/").lstrip("@")
+                if gh and not GITHUB_HANDLE_RE.match(gh):
+                    errors.append(f"Author #{idx} ('{a_name}') has invalid GitHub handle '{author['github']}'.")
+
+            if author.get("homepage"):
+                hp = str(author["homepage"]).strip()
+                if hp and not is_valid_http_url(hp):
+                    errors.append(f"Author #{idx} ('{a_name}') has invalid homepage URL '{hp}'. Must be http(s).")
+
+        if len(auth_info["co_first_authors"]) == 1:
+            warnings.append(
+                f"Only 1 author ('{auth_info['co_first_authors'][0]}') is marked equal_contribution (co-first); "
+                "usually co-first applies to 2 or more authors."
+            )
+
+    # Validate all aggregated corresponding emails (require >= 1 real contact email!)
+    if not corr_emails:
+        errors.append(
+            "At least one corresponding author must provide a real contact email "
+            "(via `corresponding_email` or an author entry with `corresponding: true` and `email`)."
+        )
+    else:
+        for ce in corr_emails:
+            if not EMAIL_RE.match(ce):
+                errors.append(f"Invalid corresponding email format: '{ce}'. Must be a valid email address.")
+            elif not allow_placeholder_email and is_placeholder_email(ce):
+                errors.append(
+                    f"Please replace template placeholder email '{ce}' with a real corresponding author contact email."
+                )
+
+    if meta.get("autonomy_level") and allowed_levels and meta["autonomy_level"] not in allowed_levels:
+        errors.append(f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}")
 
     abstract = str(meta.get("abstract", "")).strip()
     if len(abstract) < 40:
@@ -669,6 +853,11 @@ def validate_submission(
         "submission_dir": str(sub_dir),
         "title": meta.get("title", ""),
         "corresponding_email": corr_email,
+        "corresponding_emails": corr_emails,
+        "corresponding_author_count": len(auth_info["corresponding_authors"]) or (1 if corr_emails else 0),
+        "co_first_authors": auth_info["co_first_authors"],
+        "human_author_count": auth_info["human_author_count"],
+        "ai_author_count": auth_info["ai_author_count"],
         "copyright_holder": cp_holder,
         "paper_license": paper_license,
         "manuscript_sha256": manuscript_sha256,

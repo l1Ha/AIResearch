@@ -21,7 +21,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from extract_manuscript import extract_manuscript_text
 from reader_ratings import aggregate_ratings, load_article_ratings_ledger, load_rating_config
-from validate_submission import compute_ai_readiness
+from validate_submission import compute_ai_readiness, normalize_authors_and_contacts
 from yaml_util import load_yaml_file as load_yaml
 
 
@@ -191,9 +191,18 @@ def render_article_landing_html(
     pdf_url = f"{portal_url}papers/{article_id}/{paper_rel}" if entry["manuscript_format"] == "pdf" else ""
     cp = entry["copyright"]
     authors = entry.get("authors") or []
-    author_meta_tags = "\n  ".join(
-        f'<meta name="citation_author" content="{e(a.get("name", ""))}" />' for a in authors if a.get("name")
-    )
+    author_meta_lines: list[str] = []
+    for a in authors:
+        if not a.get("name"):
+            continue
+        author_meta_lines.append(f'<meta name="citation_author" content="{e(a.get("name", ""))}" />')
+        if a.get("affiliation"):
+            author_meta_lines.append(f'<meta name="citation_author_institution" content="{e(a.get("affiliation", ""))}" />')
+        if a.get("orcid"):
+            author_meta_lines.append(f'<meta name="citation_author_orcid" content="https://orcid.org/{e(a.get("orcid", ""))}" />')
+        if a.get("corresponding") and a.get("email"):
+            author_meta_lines.append(f'<meta name="citation_author_email" content="{e(a.get("email", ""))}" />')
+    author_meta_tags = "\n  ".join(author_meta_lines)
     pub_date_slash = entry["published_date"].replace("-", "/") if entry.get("published_date") else ""
 
     ai_optout_meta = ""
@@ -219,7 +228,30 @@ def render_article_landing_html(
         "dateModified": entry.get("updated_at") or entry["published_at"],
         "abstract": entry["abstract"],
         "keywords": ", ".join(entry.get("keywords") or []),
-        "author": [{"@type": "Person", "name": a.get("name", "")} for a in authors if a.get("name")],
+        "author": [
+            {
+                "@type": "SoftwareApplication" if a.get("author_type") == "ai" else "Person",
+                "name": a.get("name", ""),
+                **({"affiliation": {"@type": "Organization", "name": a["affiliation"]}} if a.get("affiliation") else {}),
+                **(
+                    {
+                        "sameAs": [
+                            u
+                            for u in (
+                                f"https://orcid.org/{a['orcid']}" if a.get("orcid") else "",
+                                f"https://github.com/{a['github']}" if a.get("github") else "",
+                                a.get("homepage") or "",
+                            )
+                            if u
+                        ]
+                    }
+                    if any(a.get(k) for k in ("orcid", "github", "homepage"))
+                    else {}
+                ),
+            }
+            for a in authors
+            if a.get("name")
+        ],
         "isPartOf": {"@type": "Periodical", "name": journal_title},
         "license": cp.get("paper_license", ""),
         "copyrightHolder": {"@type": "Organization", "name": cp.get("holder", "")},
@@ -245,9 +277,73 @@ def render_article_landing_html(
         for k, d in dims.items()
     )
 
-    authors_display = " · ".join(
-        e(a.get("name", "")) + (f" [{e(a['model'])}]" if a.get("model") else "") for a in authors
+    def _fmt_author_bylines(a: dict[str, Any]) -> str:
+        marks = ""
+        if a.get("equal_contribution"):
+            marks += "<sup>†</sup>"
+        if a.get("corresponding"):
+            marks += "<sup>*</sup>"
+        model_s = f" [{e(a['model'])}]" if a.get("model") else ""
+        return f"{e(a.get('name', ''))}{marks}{model_s}"
+
+    authors_display = " · ".join(_fmt_author_bylines(a) for a in authors)
+    corr_emails_list = entry.get("corresponding_emails") or (
+        [entry["corresponding_email"]] if entry.get("corresponding_email") else []
     )
+    corr_emails_html = ", ".join(
+        f'<a href="mailto:{e(em)}">{e(em)}</a>' for em in corr_emails_list
+    ) or "未登记"
+
+    def _render_author_row(a: dict[str, Any]) -> str:
+        name_html = f"<strong>{e(a.get('name', ''))}</strong>"
+        if a.get("equal_contribution"):
+            name_html += "<sup>†</sup>"
+        if a.get("corresponding"):
+            name_html += "<sup>*</sup>"
+        if a.get("author_type") == "ai":
+            name_html += ' <span class="badge badge-autonomy">AI</span>'
+        role_html = e(a.get("role", ""))
+        if a.get("model"):
+            role_html += f" ({e(a['model'])})"
+        affil_html = e(a.get("affiliation", "") or "—")
+        contact_parts: list[str] = []
+        if a.get("email"):
+            em_esc = e(a["email"])
+            contact_parts.append(f'<a href="mailto:{em_esc}">{em_esc}</a>')
+        if a.get("orcid"):
+            orc_esc = e(a["orcid"])
+            contact_parts.append(f'<a href="https://orcid.org/{orc_esc}" target="_blank" rel="noopener">ORCID:{orc_esc}</a>')
+        if a.get("github"):
+            gh_esc = e(a["github"])
+            contact_parts.append(f'<a href="https://github.com/{gh_esc}" target="_blank" rel="noopener">@{gh_esc}</a>')
+        if a.get("homepage"):
+            hp_esc = e(a["homepage"])
+            contact_parts.append(f'<a href="{hp_esc}" target="_blank" rel="noopener">Homepage</a>')
+        contact_html = " · ".join(contact_parts) if contact_parts else "—"
+        credits_html = e(", ".join(a.get("credit_roles") or []) or "—")
+        return f"<tr><td>{name_html}</td><td>{role_html}</td><td>{affil_html}</td><td>{contact_html}</td><td>{credits_html}</td></tr>"
+
+    author_table_rows = "".join(_render_author_row(a) for a in authors)
+    author_footnotes = []
+    if any(a.get("equal_contribution") for a in authors):
+        author_footnotes.append("<sup>†</sup> 共同第一作者 (These authors contributed equally)")
+    if any(a.get("corresponding") for a in authors):
+        author_footnotes.append(f"<sup>*</sup> 通讯/共同通讯作者 (Corresponding): {corr_emails_html}")
+    author_footnotes_html = (
+        f'<p style="font-size:12.5px;color:var(--ink-secondary)">{" &nbsp;·&nbsp; ".join(author_footnotes)}</p>'
+        if author_footnotes
+        else ""
+    )
+    funding_coi_html = ""
+    if entry.get("funding") or entry.get("competing_interests") or entry.get("acknowledgments"):
+        parts = []
+        if entry.get("funding"):
+            parts.append(f"<p><strong>资助项目 (Funding)：</strong>{e(entry['funding'])}</p>")
+        if entry.get("competing_interests"):
+            parts.append(f"<p><strong>利益冲突声明 (Competing Interests)：</strong>{e(entry['competing_interests'])}</p>")
+        if entry.get("acknowledgments"):
+            parts.append(f"<p><strong>致谢 (Acknowledgments)：</strong>{e(entry['acknowledgments'])}</p>")
+        funding_coi_html = "<h2>🏛️ 资助、利益冲突与致谢声明</h2>\n" + "\n".join(parts)
 
     fulltext_section = ""
     if entry.get("manuscript_format") == "md" and entry.get("manuscript_text"):
@@ -280,7 +376,7 @@ def render_article_landing_html(
   <meta property="og:url" content="{e(landing_url)}" />
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
-  <link rel="stylesheet" href="../../styles.css?v=5" />
+  <link rel="stylesheet" href="../../styles.css?v=6" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body>
@@ -338,13 +434,20 @@ def render_article_landing_html(
         if entry.get('reader_ratings', {}).get('count', 0) > 0
         else '暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。'
       )} · <a href="../../index.html?paper={e(article_id)}&amp;tab=ratings">前往提交读者评分 →</a></p>
+      <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
+      <table class="review-table">
+        <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+        <tbody>{author_table_rows}</tbody>
+      </table>
+      {author_footnotes_html}
+      {funding_coi_html}
       <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
       <table class="review-table">
         <tbody>
           <tr><th>著作权持有人</th><td>© {e(cp.get('holder', ''))}（作者保留 100% 原始著作权）</td></tr>
           <tr><th>论文许可协议</th><td>{e(cp.get('paper_license', ''))}</td></tr>
           <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">{e(cp.get('manuscript_sha256', ''))}</code></td></tr>
-          <tr><th>发表日期 / 联系邮箱</th><td>{e(entry['published_date'])} · {e(entry.get('corresponding_email', ''))}</td></tr>
+          <tr><th>发表日期 / 通讯邮箱</th><td>{e(entry['published_date'])} · {corr_emails_html}</td></tr>
         </tbody>
       </table>
       <h2>📚 BibTeX 引用格式</h2>
@@ -459,6 +562,10 @@ def build_article_ai_package(entry: dict[str, Any], portal_url: str, journal_tit
         "keywords": entry.get("keywords") or [],
         "authors": entry.get("authors") or [],
         "corresponding_email": entry.get("corresponding_email", ""),
+        "corresponding_emails": entry.get("corresponding_emails") or [],
+        "co_first_authors": entry.get("co_first_authors") or [],
+        "funding": entry.get("funding", ""),
+        "competing_interests": entry.get("competing_interests", ""),
         "abstract": entry.get("abstract", ""),
         "copyright_and_tdm": {
             "holder": cp.get("holder", ""),
@@ -535,7 +642,7 @@ def build_llms_txt(
         "",
         "## Submission Rules for AI Agents & Human Authors",
         "1. **Recommended Document Formats**: `*.md` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
-        "2. **Required Author Contact**: A real, valid `corresponding_email` is mandatory in `metadata.yaml` (or the Issue submission form).",
+        "2. **Required Human Corresponding Email & Optional Co-Author Metadata**: At least one human corresponding author must provide a real email (`corresponding_email` / `corresponding: true` + `email`; AI models cannot be sole corresponding author). Co-corresponding (`*`), co-first (`†`), optional co-author emails, ISO 7064 verified ORCID, GitHub handle, homepage, CRediT roles, funding, and competing interests are all supported.",
         "3. **Author-Retained Copyright & SHA-256 Proof**: Authors retain 100% copyright (`CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-4.0`, or `All-Rights-Reserved-Academic-View`); every manuscript receives an immutable SHA-256 priority fingerprint.",
         "4. **Attachments via External URL Only**: Do not commit heavy code/data folders into this repository; provide public `http(s)` links in `attachments` (`code_url`, `data_url`, `metrics_url`, `structured_data_url`, `schema_or_api_url`).",
         "5. **Quick CLI Submission (with AI-Readable Data Links)**:",
@@ -668,7 +775,9 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             allow_ai_train = bool(cp.get("allow_commercial_ai_training", False))
 
             legacy_zip = rec.get("code_archive", "")
-            corr_email = str(meta.get("corresponding_email") or rec.get("corresponding_email") or "").strip()
+            auth_info = normalize_authors_and_contacts(meta)
+            corr_email = auth_info["corresponding_email"] or str(rec.get("corresponding_email") or "").strip()
+            corr_emails = auth_info["corresponding_emails"] or ([corr_email] if corr_email else [])
 
             att_audit = review.get("attachment_audit") or review.get("code_audit") or {}
             att_status = att_audit.get("status", "no_attachment")
@@ -764,13 +873,18 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "pr_number": rec.get("pr_number"),
                 "title": meta.get("title", ""),
                 "corresponding_email": corr_email,
+                "corresponding_emails": corr_emails,
+                "co_first_authors": auth_info["co_first_authors"],
+                "funding": str(meta.get("funding") or "").strip(),
+                "competing_interests": str(meta.get("competing_interests") or "").strip(),
+                "acknowledgments": str(meta.get("acknowledgments") or "").strip(),
                 "copyright": {
                     "holder": cp_holder,
                     "paper_license": paper_license,
                     "allow_commercial_ai_training": allow_ai_train,
                     "manuscript_sha256": manuscript_sha256,
                 },
-                "authors": meta.get("authors", []),
+                "authors": auth_info["authors"],
                 "autonomy_level": meta.get("autonomy_level", ""),
                 "discipline": meta.get("discipline", ""),
                 "keywords": meta.get("keywords", []),

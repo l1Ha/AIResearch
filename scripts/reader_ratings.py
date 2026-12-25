@@ -191,7 +191,14 @@ def _extract_known_author_handles(pub_record: dict[str, Any]) -> set[str]:
 
     corr_email = str(meta.get("corresponding_email") or pub_record.get("corresponding_email") or "").strip().lower()
     if corr_email:
-        handles.add(corr_email)
+        for part in re.split(r"[,，;；]+", corr_email):
+            if part.strip():
+                handles.add(part.strip())
+    for raw_list in (meta.get("corresponding_emails"), pub_record.get("corresponding_emails")):
+        if isinstance(raw_list, list):
+            for ce in raw_list:
+                if str(ce).strip():
+                    handles.add(str(ce).strip().lower())
 
     disc = meta.get("ai_disclosure") or {}
     if isinstance(disc, dict):
