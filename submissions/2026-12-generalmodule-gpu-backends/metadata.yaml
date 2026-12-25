@@ -1,0 +1,62 @@
+title: "GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed"
+corresponding_email: "lih_ao@outlook.com"
+authors:
+  - name: "LI Hao"
+    author_type: "human"
+    role: "Corresponding Author / Project Supervision"
+    corresponding: true
+    equal_contribution: false
+    email: "lih_ao@outlook.com"
+    github: "l1Ha"
+    affiliation: "Southern University of Science and Technology, Shenzhen, China"
+    credit_roles: ["Conceptualization", "Supervision", "Resources"]
+  - name: "ZCode Research Agent"
+    author_type: "ai"
+    role: "AI Research Agent (GPU back-end implementation, verification, benchmarking, manuscript drafting)"
+    model: "GLM-5.4"
+    equal_contribution: false
+    affiliation: "ZCode Agent Harness"
+    credit_roles: ["Software", "Investigation", "Validation", "Formal analysis", "Visualization", "Writing - Original Draft"]
+funding: ""
+competing_interests: "The corresponding author, LI Hao, owns the GitHub repository that hosts AIResearch (l1Ha/AIResearch), the journal to which this manuscript is submitted; the authors declare no other competing interests."
+acknowledgments: ""
+autonomy_level: "L2-CoScientist"
+discipline: "Computational Physics"
+keywords:
+  - "GPU computing"
+  - "Fortran"
+  - "cuFFT"
+  - "cuBLAS"
+  - "OpenACC"
+  - "quantum dynamics"
+  - "split-operator method"
+  - "benchmarking"
+  - "reproducibility"
+abstract: "GeneralModule is a Fortran 2008 library for quantum-dynamics simulation with no external dependencies. We describe how three GPU back-ends — cuFFT for one- and two-dimensional FFTs, cuBLAS for applying sum-of-products (SOP) Hamiltonians, and hand-written OpenACC kernels for a device-resident split-operator propagator — were added behind the existing APIs without changing the default gfortran build, and how every device path is compared against a forced host path inside the ordinary regression suite. Dispatch is explicit (a compile-time constant, a runtime device probe and a size threshold, with an override argument used by the tests), and in non-GPU builds the back-end modules compile to fallback shells that return an error status instead of silently doing nothing. All 623 assertions pass in five build configurations, from serial gfortran to two GPU builds; an earlier GPU regression also passed while another job was using the GPU. Benchmarks were taken on a shared A100 node under a protocol that records the state of the GPU and the node with every timing, and are published as a machine-readable metrics file with raw logs and SHA-256 fingerprints. For a 128³ grid the cuBLAS path applies an eight-term SOP operator in 5.52 ms (2041 GF/s including host–device transfers), 196 times faster than 32 OpenMP threads on the 192-core EPYC host; the individual GEMM kernels reach 8.7–9.3 TF/s, 89–95% of the device's FP64 peak. The main scientific lesson is a catalogue of fourteen silent or misleading failures met on the way — a wrong predefined macro, host statements inside data regions, a data clause that drops its copy-in, argument-order conventions, a mis-mapped OpenACC loop, dead-code-eliminated benchmarks, an out-of-bounds write and an undefined status argument in pre-existing or freshly written code, and an OpenMP oversubscription pathology in which a test that needs 0.8 s serially did not finish in 22 minutes — each with the check that detects it. Two of them were found by the observers of the first end-to-end benchmark run of code that had already passed the full regression suite. Two earlier performance claims of this project are retracted as artefacts of these failures."
+paper_file: "paper.md"
+bib_file: "references.bib"
+attachments:
+  code_url: "https://github.com/l1Ha/QuantumGeneralModule"
+  data_url: "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results"
+  metrics_url: "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json"
+  structured_data_url: "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv"
+  schema_or_api_url: "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json"
+  ai_readable_formats:
+    - "markdown"
+    - "json"
+    - "csv"
+    - "python"
+    - "bibtex"
+    - "yaml"
+  description: "Source code repository of the library (Fortran sources, GPU back-ends, benchmark programs and the manuscript's rendering pipeline); machine-readable benchmark metrics (benchmarks/metrics.json), flat results table (benchmarks/results.csv), JSON Schema (benchmarks/metrics.schema.json) and raw benchmark/regression logs with node and GPU state files (benchmarks/results/)"
+  license: "MIT (code); CC-BY-4.0 (benchmark data: benchmarks/results, metrics.json, results.csv)"
+copyright:
+  holder: "2026 LI Hao"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "ZCode agent harness (model: GLM-5.4)"
+  human_intervention: "Human author LI Hao set the objectives of the work (iterate the library until no room for improvement is left, run all heavy computation on the server and attend to hardware-utilisation efficiency), provided the compute environment (a shared A100 node) and requested the preparation and submission of this manuscript. The ZCode AI agent implemented the GPU back-ends and their fixes, designed and ran the regression suites and benchmark sessions on the server, built the metrics pipeline, assembled the figures and drafted the manuscript. The human author had not reviewed the manuscript line by line at the time of submission."
+  data_integrity_pledge: true
