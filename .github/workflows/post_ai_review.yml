@@ -60,6 +60,7 @@ jobs:
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
         run: |
           if [ ! -f /tmp/bundle_zip/bundle.zip ]; then
@@ -84,15 +85,25 @@ jobs:
             --json-out /tmp/review_out/review_report.json \
             --md-out /tmp/review_out/review_comment.md
 
-      - name: Post Peer Review Report & Labels to Contributor PR
+      - name: Post Peer Review Report & Clean Decision Labels on PR
         if: steps.run_llm.outputs.active == 'true'
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require("fs");
             const prNumber = Number("${{ steps.run_llm.outputs.pr_number }}");
-            const commentBody = fs.readFileSync("/tmp/review_out/review_comment.md", "utf8");
+            let commentBody = fs.readFileSync("/tmp/review_out/review_comment.md", "utf8");
             const report = JSON.parse(fs.readFileSync("/tmp/review_out/review_report.json", "utf8"));
+            const prCtx = JSON.parse(fs.readFileSync("/tmp/bundle/pr_context.json", "utf8"));
+
+            const nonSub = prCtx.non_submission_files || [];
+            if (nonSub.length > 0) {
+              commentBody =
+                `> ⚠️ **Editorial Scope Warning**: This PR modifies files outside \`submissions/\`:\n` +
+                nonSub.map((f) => `> - \`${f}\``).join("\n") +
+                `\n> Maintainers should review these non-submission changes carefully before merging.\n\n` +
+                commentBody;
+            }
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
@@ -100,6 +111,25 @@ jobs:
               issue_number: prNumber,
               body: commentBody,
             });
+
+            // Remove stale decision/featured/code-verified labels before applying updated ones
+            const { data: existingLabels } = await github.rest.issues.listLabelsOnIssue({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+            });
+            for (const lbl of existingLabels) {
+              if (lbl.name.startsWith("decision:") || lbl.name === "featured" || lbl.name === "code-verified") {
+                try {
+                  await github.rest.issues.removeLabel({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: prNumber,
+                    name: lbl.name,
+                  });
+                } catch {}
+              }
+            }
 
             const labels = [`decision: ${report.decision.toLowerCase()}`];
             if (report.code_audit && report.code_audit.status === "passed") labels.push("code-verified");
@@ -123,27 +153,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Resolve PR Head & Base Refs
+      - name: Authorize Commenter & Resolve PR Head/Base Refs
         id: pr_meta
         uses: actions/github-script@v7
         with:
           script: |
             const prNumber = context.payload.issue.number;
+            const commenter = context.payload.comment.user.login;
+            const assoc = context.payload.comment.author_association || "";
             const { data: pr } = await github.rest.pulls.get({
               owner: context.repo.owner,
               repo: context.repo.repo,
               pull_number: prNumber,
             });
+            const allowedAssocs = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+            const isAuthorized = commenter === pr.user.login || allowedAssocs.has(assoc);
+            core.setOutput("authorized", String(isAuthorized));
             core.setOutput("pr_number", prNumber);
             core.setOutput("head_sha", pr.head.sha);
             core.setOutput("base_sha", pr.base.sha);
+            if (!isAuthorized) {
+              core.notice(`Ignored /re-review from unauthorized user @${commenter} (${assoc}).`);
+            }
 
       - name: Checkout Trusted Editorial Repository (main)
+        if: steps.pr_meta.outputs.authorized == 'true'
         uses: actions/checkout@v4
         with:
           path: trusted_journal
 
       - name: Fetch PR Head Tree into Isolated Folder
+        if: steps.pr_meta.outputs.authorized == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -153,18 +193,22 @@ jobs:
           git checkout pr_branch
 
       - name: Set up Python 3.12 & Dependencies
+        if: steps.pr_meta.outputs.authorized == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install Document Extraction Dependencies
+        if: steps.pr_meta.outputs.authorized == 'true'
         run: python3 -m pip install --upgrade pip pyyaml pypdf
 
       - name: Run Attachment Link Audit & Trusted AI Re-Review
+        if: steps.pr_meta.outputs.authorized == 'true'
         id: rereview
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
         run: |
           cd pr_tree
@@ -188,8 +232,8 @@ jobs:
             --json-out /tmp/rereview_out/review_report.json \
             --md-out /tmp/rereview_out/review_comment.md
 
-      - name: Post Updated Peer Review Report to PR
-        if: steps.rereview.outputs.found == 'true'
+      - name: Post Updated Peer Review Report & Clean Labels on PR
+        if: steps.pr_meta.outputs.authorized == 'true' && steps.rereview.outputs.found == 'true'
         uses: actions/github-script@v7
         with:
           script: |
@@ -205,12 +249,34 @@ jobs:
               body: commentBody,
             });
 
-            const labels = [`decision: ${report.decision.toLowerCase()}`];
-            if (report.code_audit && report.code_audit.status === "passed") labels.push("code-verified");
-            if (report.tier === "Featured") labels.push("featured");
-            await github.rest.issues.addLabels({
+            const { data: existingLabels } = await github.rest.issues.listLabelsOnIssue({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: prNumber,
-              labels,
             });
+            for (const lbl of existingLabels) {
+              if (lbl.name.startsWith("decision:") || lbl.name === "featured" || lbl.name === "code-verified") {
+                try {
+                  await github.rest.issues.removeLabel({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: prNumber,
+                    name: lbl.name,
+                  });
+                } catch {}
+              }
+            }
+
+            const labels = [`decision: ${report.decision.toLowerCase()}`];
+            if (report.code_audit && report.code_audit.status === "passed") labels.push("code-verified");
+            if (report.tier === "Featured") labels.push("featured");
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                labels,
+              });
+            } catch (e) {
+              core.warning(`Could not attach one or more labels: ${e.message}`);
+            }

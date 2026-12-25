@@ -1,8 +1,8 @@
 name: AI Peer Review & Code Audit
 
 # Stage 1 (Unprivileged Sandbox): Runs safely on ANY external contributor Fork PR with zero secrets
-# and read-only permissions. Validates metadata, author email, *.md/*.pdf/*.docx manuscript,
-# and probes external attachment URLs for HTTP reachability.
+# and read-only permissions. Validates metadata, author email, SHA-256 priority proof, template hygiene,
+# *.md/*.pdf/*.docx manuscript, and probes external attachment URLs with SSRF protection.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -38,12 +38,14 @@ jobs:
       - name: Install Document Extraction Dependencies (YAML & PDF)
         run: python3 -m pip install --upgrade pip pyyaml pypdf
 
-      - name: Detect Submission Folder & Copy into Clean Workspace
+      - name: Detect Submission Folder, Scope Check & Copy into Clean Workspace
         id: detect
         run: |
           cd pr_tree
           SUB_DIR=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" -- submissions/ \
             | awk -F'/' 'NF>=2 {print $1"/"$2}' | sort -u | head -n 1)
+          NON_SUB_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" \
+            | grep -v '^submissions/' || true)
           cd ..
           mkdir -p /tmp/submission_audit_bundle
           if [ -z "$SUB_DIR" ] || [ ! -d "pr_tree/$SUB_DIR" ]; then
@@ -55,11 +57,24 @@ jobs:
             mkdir -p "trusted_journal/$SUB_DIR"
             cp -R "pr_tree/$SUB_DIR/." "trusted_journal/$SUB_DIR/"
             cp -R "pr_tree/$SUB_DIR" "/tmp/submission_audit_bundle/submission_snapshot"
-            python3 -c 'import json, sys; json.dump({"found": True, "pr_number": int(sys.argv[1]), "sub_dir": sys.argv[2], "head_sha": sys.argv[3]}, open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8"), indent=2)' \
-              "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}"
+            python3 -c '
+import json, sys
+non_sub = [x for x in sys.argv[4].splitlines() if x.strip()]
+json.dump(
+    {
+        "found": True,
+        "pr_number": int(sys.argv[1]),
+        "sub_dir": sys.argv[2],
+        "head_sha": sys.argv[3],
+        "non_submission_files": non_sub,
+    },
+    open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8"),
+    indent=2,
+)
+' "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}" "$NON_SUB_FILES"
           fi
 
-      - name: Step 1 - Validate Metadata, Author Email & Manuscript (*.md/*.pdf/*.docx)
+      - name: Step 1 - Validate Metadata, Author Email, Placeholders & Manuscript (*.md/*.pdf/*.docx)
         if: steps.detect.outputs.found == 'true'
         working-directory: trusted_journal
         continue-on-error: true
@@ -67,7 +82,7 @@ jobs:
           python3 scripts/validate_submission.py "${{ steps.detect.outputs.sub_dir }}" \
             --json-out /tmp/submission_audit_bundle/validation.json
 
-      - name: Step 2 - Probe External Code & Data Attachment Links
+      - name: Step 2 - Probe External Code & Data Attachment Links (SSRF-Safe)
         if: steps.detect.outputs.found == 'true'
         working-directory: trusted_journal
         run: |

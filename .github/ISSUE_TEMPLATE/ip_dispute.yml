@@ -1,0 +1,57 @@
+name: "⚖️ 知识产权侵权投诉 / 撤稿申诉 (IP Dispute & Takedown)"
+description: "依据 COPYRIGHT_POLICY.md 第五条，举报在审或已发表论文中的漏引署名、抄袭洗稿、未授权使用代码/数据或其他知识产权侵权行为。"
+title: "[IP-Dispute] 填写涉及的刊号或 PR 编号及简要事由"
+labels: ["ip-dispute"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        依据 [COPYRIGHT_POLICY.md](https://github.com/l1Ha/AIResearch/blob/main/COPYRIGHT_POLICY.md) 第五条，编辑部对抄袭、洗稿、漏引前人成果与未经授权使用第三方受保护材料实行零容忍核查。请提供可核验的权属证明与对比证据。
+
+  - type: input
+    id: target_article
+    attributes:
+      label: "涉及的论文刊号或投稿 PR 编号 (Target Article ID / PR #)"
+      placeholder: "例如：AIR-2026-0001 或 PR #12"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: dispute_type
+    attributes:
+      label: "侵权/争议类型 (Dispute Category)"
+      options:
+        - "漏引署名 / 未归属前人理论或开源代码 (Missing Attribution)"
+        - "文本抄袭、翻译洗稿或图表盗用 (Plagiarism / Unauthorized Copy)"
+        - "违反第三方代码/数据集许可证或保密协议 (License / Confidentiality Breach)"
+        - "虚假署名或未经授权冒用作者身份 (Authorship / Identity Dispute)"
+        - "其他知识产权或数据真实性问题 (Other IP / Integrity Issue)"
+    validations:
+      required: true
+
+  - type: input
+    id: claimant_contact
+    attributes:
+      label: "权利人或举报人联系邮箱 (Claimant Contact Email)"
+      placeholder: "name@institution.edu"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "权属证明与逐条对比证据 (Ownership Proof & Evidence)"
+      description: "请附上原文献 DOI/arXiv/GitHub 链接、原稿 SHA-256 指纹或具体重叠段落/公式/代码位置。"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: requested_action
+    attributes:
+      label: "诉求处理方式 (Requested Editorial Action)"
+      options:
+        - "要求作者限期补正引用与署名并发布勘误 (Corrigendum / Attribution Fix)"
+        - "暂停审稿或下架涉事稿件并正式撤稿 (Retraction / Takedown)"
+        - "仅请求编辑部介入核查 (Editorial Investigation)"
+    validations:
+      required: true

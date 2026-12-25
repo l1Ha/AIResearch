@@ -45,12 +45,16 @@ jobs:
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
         run: |
           CHANGED=0
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          MERGED_PR=$(python3 -c 'import re, sys; m = re.search(r"(?:Merge pull request #|\(#)(\d+)", sys.argv[1]); print(m.group(1) if m else "")' "$COMMIT_MSG")
+
           for SUB_DIR in submissions/*; do
             if [ -d "$SUB_DIR" ] && [ -f "$SUB_DIR/metadata.yaml" ]; then
-              echo "Promoting merged submission: $SUB_DIR"
+              echo "Promoting merged submission: $SUB_DIR (PR: ${MERGED_PR:-none})"
               python3 scripts/validate_submission.py "$SUB_DIR" --json-out /tmp/pub_val.json
               python3 scripts/run_code_audit.py "$SUB_DIR" --probe-network --json-out /tmp/pub_code.json
               python3 scripts/ai_reviewer.py "$SUB_DIR" \
@@ -58,8 +62,13 @@ jobs:
                 --code-audit-json /tmp/pub_code.json \
                 --json-out /tmp/pub_review.json \
                 --md-out /tmp/pub_review.md
+              PR_ARGS=""
+              if [ -n "$MERGED_PR" ]; then
+                PR_ARGS="--pr-number $MERGED_PR"
+              fi
               python3 scripts/publish_paper.py "$SUB_DIR" \
                 --review-json /tmp/pub_review.json \
+                $PR_ARGS \
                 --remove-source
               CHANGED=1
             fi
@@ -71,7 +80,7 @@ jobs:
           if [ "$CHANGED" -eq 1 ]; then
             git config user.name "AIResearch Editorial Bot"
             git config user.email "editorial-bot@users.noreply.github.com"
-            git add published/ submissions/ docs/data/ docs/papers/
+            git add published/ submissions/ docs/data/ docs/papers/ docs/feed.xml docs/sitemap.xml docs/llms.txt
             git diff --staged --quiet || git commit -m "chore(editorial): assign article ID and archive accepted paper"
             git push origin main
           fi
