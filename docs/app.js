@@ -390,21 +390,34 @@
       .join("");
   }
 
-  function formatAuthors(authors, corrEmail, cpHolder) {
+  function formatAuthors(authors, corrEmail, cpHolder, corrEmails) {
     const base =
       !Array.isArray(authors) || authors.length === 0
         ? "Unknown"
         : authors
             .map((a) => {
-              const modelTag = a.model ? ` [${a.model}]` : "";
-              return `${escapeHtml(a.name)}${escapeHtml(modelTag)}`;
+              const marks = `${a.equal_contribution ? '<sup title="共同第一作者 / Co-First">†</sup>' : ""}${
+                a.corresponding ? '<sup title="通讯/共同通讯作者 / Corresponding">*</sup>' : ""
+              }`;
+              const modelTag = a.model ? ` [${escapeHtml(a.model)}]` : "";
+              const orcidTag = a.orcid
+                ? ` <a class="orcid-pill" href="https://orcid.org/${escapeHtml(a.orcid)}" target="_blank" rel="noopener" title="ORCID: ${escapeHtml(
+                    a.orcid
+                  )}">iD</a>`
+                : "";
+              return `${escapeHtml(a.name)}${marks}${modelTag}${orcidTag}`;
             })
             .join(" · ");
     const parts = [base];
-    if (corrEmail) {
-      parts.push(
-        `✉️ <a href="mailto:${escapeHtml(corrEmail)}" style="color:var(--accent);text-decoration:none">${escapeHtml(corrEmail)}</a>`
-      );
+    const allCorr = Array.isArray(corrEmails) && corrEmails.length > 0 ? corrEmails : corrEmail ? [corrEmail] : [];
+    if (allCorr.length > 0) {
+      const links = allCorr
+        .map(
+          (em) =>
+            `<a href="mailto:${escapeHtml(em)}" style="color:var(--accent);text-decoration:none">${escapeHtml(em)}</a>`
+        )
+        .join(", ");
+      parts.push(`✉️ ${links}`);
     }
     if (cpHolder) {
       parts.push(`© ${escapeHtml(cpHolder)}`);
@@ -629,7 +642,7 @@
                 <span style="font-size:12px;color:var(--ink-muted)">${t("publishedOn")} ${escapeHtml(p.published_date)}</span>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
-              <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder)}</div>
+              <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder, p.corresponding_emails)}</div>
               <p class="paper-abstract">${escapeHtml(p.abstract)}</p>
               <div class="paper-keywords">
                 ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
@@ -719,7 +732,8 @@
     document.getElementById("modal-authors").innerHTML = `${formatAuthors(
       p.authors,
       p.corresponding_email,
-      cp.holder
+      cp.holder,
+      p.corresponding_emails
     )} · ${t("publishedOn")} ${escapeHtml(p.published_date)}`;
 
     const retractionBanner =
@@ -875,9 +889,59 @@
     const aiR = p.ai_readiness || {};
     const portalBase = (catalog?.journal?.portal_url || "https://l1ha.github.io/AIResearch/").replace(/\/$/, "") + "/";
     const aiPkgAbsUrl = p.links?.ai_package ? `${portalBase}${p.links.ai_package}` : "";
-    const emailHtml = p.corresponding_email
-      ? `<a href="mailto:${escapeHtml(p.corresponding_email)}">${escapeHtml(p.corresponding_email)}</a>`
-      : "未登记";
+    const allCorrList =
+      Array.isArray(p.corresponding_emails) && p.corresponding_emails.length > 0
+        ? p.corresponding_emails
+        : p.corresponding_email
+        ? [p.corresponding_email]
+        : [];
+    const emailHtml =
+      allCorrList.length > 0
+        ? allCorrList.map((em) => `<a href="mailto:${escapeHtml(em)}">${escapeHtml(em)}</a>`).join(" · ")
+        : "未登记";
+
+    const authorDirectoryRows = (p.authors || [])
+      .map((a) => {
+        const isAi = a.author_type === "ai" || Boolean(a.model);
+        const marks = `${a.equal_contribution ? "<sup>†</sup>" : ""}${a.corresponding ? "<sup>*</sup>" : ""}`;
+        const contactParts = [];
+        if (a.email) contactParts.push(`<a href="mailto:${escapeHtml(a.email)}">${escapeHtml(a.email)}</a>`);
+        if (a.orcid) {
+          contactParts.push(
+            `<a href="https://orcid.org/${escapeHtml(a.orcid)}" target="_blank" rel="noopener">ORCID:${escapeHtml(a.orcid)}</a>`
+          );
+        }
+        if (a.github) {
+          contactParts.push(
+            `<a href="https://github.com/${escapeHtml(a.github)}" target="_blank" rel="noopener">@${escapeHtml(a.github)}</a>`
+          );
+        }
+        if (a.homepage && isSafeHref(a.homepage)) {
+          contactParts.push(`<a href="${escapeHtml(a.homepage)}" target="_blank" rel="noopener">主页</a>`);
+        }
+        const creditStr = Array.isArray(a.credit_roles) && a.credit_roles.length ? a.credit_roles.join(", ") : "—";
+        return `<tr>
+          <td><strong>${escapeHtml(a.name)}</strong>${marks}${
+          isAi ? ' <span class="badge badge-autonomy" style="font-size:10.5px;padding:1px 6px">AI</span>' : ""
+        }</td>
+          <td>${escapeHtml(a.role || "")}${a.model ? ` (<code>${escapeHtml(a.model)}</code>)` : ""}</td>
+          <td>${escapeHtml(a.affiliation || "—")}</td>
+          <td>${contactParts.length ? contactParts.join(" · ") : "—"}</td>
+          <td style="font-size:12px">${escapeHtml(creditStr)}</td>
+        </tr>`;
+      })
+      .join("");
+    const authorLegendParts = [];
+    if ((p.authors || []).some((a) => a.equal_contribution)) authorLegendParts.push("<sup>†</sup> 共同第一作者 (Equal contribution)");
+    if ((p.authors || []).some((a) => a.corresponding)) authorLegendParts.push("<sup>*</sup> 通讯 / 共同通讯作者 (Corresponding)");
+    const fundingSectionHtml =
+      p.funding || p.competing_interests || p.acknowledgments
+        ? `<div class="review-callout" style="margin-top:12px;font-size:13px">
+             ${p.funding ? `<div><strong>资助基金 (Funding)：</strong>${escapeHtml(p.funding)}</div>` : ""}
+             ${p.competing_interests ? `<div><strong>利益冲突声明 (Competing Interests)：</strong>${escapeHtml(p.competing_interests)}</div>` : ""}
+             ${p.acknowledgments ? `<div><strong>致谢 (Acknowledgments)：</strong>${escapeHtml(p.acknowledgments)}</div>` : ""}
+           </div>`
+        : "";
 
     const citations = p.citations || {
       bibtex: p.citation_bibtex || "",
@@ -914,7 +978,7 @@
                 ? "作者允许遵循协议的训练使用"
                 : "🚫 <strong>禁止任何未经版权持有人书面许可的商业大模型训练抓取 (Commercial AI Training Opt-Out)</strong>"
             }</td></tr>
-            <tr><th>通讯作者联系邮箱</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
+            <tr><th>通讯作者联系邮箱${allCorrList.length > 1 ? `（共同通讯 ${allCorrList.length} 位）` : ""}</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
             <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}（代码独立许可证：<code>${escapeHtml(p.code_license || "N/A")}</code>）</td></tr>
             <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}（链接核验状态：<code>${escapeHtml(att.status || "N/A")}</code>）</td></tr>
             <tr><th>AI 可直读数值指标直链</th><td>📈 ${metricsLinkHtml}</td></tr>
@@ -959,6 +1023,18 @@
             <span id="paper-inline-verify-out" style="font-size:13px;font-weight:600"></span>
           </div>
         </div>
+
+        <h3>👥 作者署名、共同通讯与 CRediT 贡献明细</h3>
+        <table class="review-table">
+          <thead><tr><th>作者</th><th>角色 / AI 模型</th><th>所属机构</th><th>邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+          <tbody>${authorDirectoryRows}</tbody>
+        </table>
+        ${
+          authorLegendParts.length
+            ? `<p style="font-size:12px;color:var(--ink-secondary);margin-top:-6px">${authorLegendParts.join(" &nbsp;·&nbsp; ")}</p>`
+            : ""
+        }
+        ${fundingSectionHtml}
 
         ${versionHistoryHtml}
 

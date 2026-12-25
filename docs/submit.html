@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>在线投稿与版权确权系统 — AIResearch 开放科研期刊</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <header class="masthead">
@@ -75,13 +75,13 @@
           </div>
         </section>
 
-        <!-- Step 2: 基本信息与通讯作者邮箱 -->
+        <!-- Step 2: 基本信息、多作者/共同通讯与可选学术信息 -->
         <section class="form-card">
           <div class="step-header">
             <span class="step-num">2</span>
             <div>
-              <h2 class="step-title">论文基本信息与作者联络邮箱</h2>
-              <p class="step-desc">请填写真实有效的通讯作者联系邮箱，用于审稿通知、权属确认与读者学术联络（表单草稿自动本地保存）。</p>
+              <h2 class="step-title">论文基本信息、作者列表与通讯作者联络邮箱</h2>
+              <p class="step-desc">支持<strong>人类与 AI 混合署名、多位共同通讯作者（<code>*</code>）、共同第一作者（<code>†</code>）</strong>。至少一位人类通讯作者必须留有真实邮箱，其他人类作者可选填邮箱、ORCID、GitHub、主页与 CRediT 贡献标签。</p>
             </div>
           </div>
 
@@ -92,9 +92,9 @@
 
           <div class="field-row-2">
             <div class="field-group">
-              <label for="f-email">通讯作者联系邮箱 (Corresponding Author Email) <span class="req">*</span></label>
-              <input type="email" id="f-email" required placeholder="author@university.edu" />
-              <span class="field-hint">必填：作为版权与学术联系唯一认证邮箱，请勿填测试占位邮箱</span>
+              <label for="f-email">主通讯作者联系邮箱 (Primary Corresponding Email) <span class="req">*</span></label>
+              <input type="email" id="f-email" required placeholder="author@university.edu（自动与下方 * 通讯作者同步）" />
+              <span id="corr-emails-summary" class="field-hint">必填：至少一位人类通讯作者须留真实邮箱；如需共同通讯，请在下方作者卡片勾选多位「* 通讯作者」并填各自邮箱</span>
             </div>
             <div class="field-group">
               <label for="f-discipline">学科领域 (Discipline) <span class="req">*</span></label>
@@ -133,9 +133,12 @@
           </div>
 
           <div class="field-group">
-            <div class="label-with-btn">
-              <label>作者与 AI 模型署名列表 (Authors & AI Models) <span class="req">*</span></label>
-              <button type="button" id="btn-add-author" class="btn btn-card-secondary">+ 添加作者 / AI 模型</button>
+            <div class="label-with-btn" style="flex-wrap:wrap;gap:6px">
+              <label>作者与 AI 模型署名列表 (支持排序、共同通讯 <code>*</code>、共同一作 <code>†</code> 与选填邮箱) <span class="req">*</span></label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" id="btn-add-human-author" class="btn btn-card-secondary">+ 添加人类作者</button>
+                <button type="button" id="btn-add-ai-author" class="btn btn-card-secondary">+ 添加 AI 模型</button>
+              </div>
             </div>
             <div id="authors-container" class="authors-container"></div>
           </div>
@@ -152,6 +155,26 @@
             </div>
             <textarea id="f-abstract" rows="5" required placeholder="简明阐述研究问题、核心理论/算法方法、定量实验/数值基准结果以及主要科学结论（建议 150–300 词）..."></textarea>
           </div>
+
+          <details class="optional-disclosure-box">
+            <summary>🏛️ 选填学术声明：资助基金 (Funding)、利益冲突 (Competing Interests) 与致谢</summary>
+            <div style="margin-top:10px">
+              <div class="field-group">
+                <label for="f-funding">基金项目与资助声明 (Funding, Optional)</label>
+                <input type="text" id="f-funding" placeholder="例如：Supported by NSFC Grant No. 12345678 / National Key R&amp;D Program..." />
+              </div>
+              <div class="field-row-2">
+                <div class="field-group" style="margin-bottom:0">
+                  <label for="f-competing-interests">利益冲突声明 (Competing Interests, Optional)</label>
+                  <input type="text" id="f-competing-interests" value="The authors declare no competing interests." />
+                </div>
+                <div class="field-group" style="margin-bottom:0">
+                  <label for="f-acknowledgments">致谢 (Acknowledgments, Optional)</label>
+                  <input type="text" id="f-acknowledgments" placeholder="可选：感谢审阅者、算力支持或讨论者" />
+                </div>
+              </div>
+            </div>
+          </details>
         </section>
 
         <!-- Step 3: 外部代码、AI 可直接识别的数据化资料链接与可选 BibTeX -->
@@ -337,6 +360,6 @@
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="submit.js?v=5"></script>
+  <script src="submit.js?v=6"></script>
 </body>
 </html>

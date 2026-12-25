@@ -1386,6 +1386,162 @@ body {
   border: 1px solid #99e2d8;
 }
 
+/* Rich Multi-Author / Co-Corresponding / ORCID / CRediT Editor & Portal Display */
+.author-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fafbfd;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.author-card-row1 {
+  display: grid;
+  grid-template-columns: 120px 1.1fr 1.1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.author-card-row2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.author-card-row2 input[type="email"],
+.author-card-row2 input[type="text"] {
+  flex: 1 1 220px;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.author-card-row1 input,
+.author-card-row1 select {
+  padding: 7px 8px;
+  font-size: 12.5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.author-card-controls {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.author-card-controls button {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  cursor: pointer;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.author-card-controls button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.author-flag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.author-flag-pill:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.author-extra-details {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.author-extra-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.author-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.author-extra-grid input {
+  padding: 6px 8px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.credit-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.optional-disclosure-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: #fafbfd;
+  font-size: 13px;
+}
+
+.optional-disclosure-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.orcid-pill {
+  display: inline-block;
+  padding: 0 4px;
+  margin-left: 2px;
+  border-radius: 999px;
+  background: #a6ce39;
+  color: #ffffff !important;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+@media (max-width: 900px) {
+  .author-card-row1,
+  .author-extra-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 760px) {
   .review-hero-grid,
   .rating-summary-grid,

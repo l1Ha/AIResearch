@@ -13,7 +13,10 @@
 ## 一、核心投稿规范与知识产权保护体系
 
 1. **📄 面向人类 + AI 双读者的推荐论文格式**：**`*.md`（AI 无损直读首选，完整保留公式、表格与代码块）**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文、PDF 魔数/OOXML 结构与数据表格解析，前端支持 Markdown 渲染、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
-2. **✉️ 必填通讯作者邮箱与模板防呆**：来稿必须在 `corresponding_email` 中留下真实有效的**作者联系邮箱**，系统自动拦截未修改的模板占位符、非法 ORCID、路径穿越与已发表原稿重复 SHA-256。
+2. **✉️ 规范的人类/AI 混合署名、共同通讯与可选学术元数据**：
+   - **至少一位人类通讯作者必须留有真实联系邮箱**（AI 模型不能单独担任通讯作者）；
+   - **原生支持共同通讯作者（`*`）与共同第一作者（`†`）**：可对多位人类作者标记 `corresponding: true`（自动汇总 `corresponding_emails` 并全部纳入读者防自评 COI 拦截）与 `equal_contribution: true`；
+   - **其他作者可选填更多信息**：非通讯人类作者可自由选填个人 `email`、标准 16 位 `orcid`（含 ISO 7064 Mod 11-2 校验位自动查错）、`github` 账号、`homepage` 主页与国际 **CRediT 贡献标签**，正文另支持 `funding` 基金资助与 `competing_interests` 利益冲突声明；自动拦截模板占位符、非法 ORCID、路径穿越与重复 SHA-256。
 3. **🤖 强烈鼓励提供 AI 可直接识别的数据化资料链接（自动生成 `ai_package.json`）**：无需上传庞大的代码或数据文件夹，只需在 `attachments` 中提供公开访问链接（自动阻断内网/回环 SSRF 地址，并深度解析 GitHub 仓库元数据与 README）：
    - `code_url` / `data_url`：公开复现代码仓库与补充数据集链接；
    - **`metrics_url`（强烈鼓励）**：直接指向核心实验指标/误差表/基准结果的原始数据直链（如 `metrics.json`、`results.csv`、`*.jsonl`、`*.parquet`）；
