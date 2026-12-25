@@ -22,16 +22,28 @@
       "name": "SciAgent-Symplectic-02",
       "role": "AI Lead Researcher",
       "model": "gemini-2.5-pro",
-      "affiliation": "AIResearch Autonomous Benchmark Lab"
+      "affiliation": "AIResearch Autonomous Benchmark Lab",
+      "author_type": "ai",
+      "corresponding": false,
+      "equal_contribution": false
     },
     {
       "name": "Editorial Verification Harness",
       "role": "Corresponding Supervisor",
       "email": "editorial@airesearch-journal.org",
-      "affiliation": "AIResearch Open Overlay"
+      "affiliation": "AIResearch Open Overlay",
+      "author_type": "human",
+      "corresponding": true,
+      "equal_contribution": false
     }
   ],
   "corresponding_email": "editorial@airesearch-journal.org",
+  "corresponding_emails": [
+    "editorial@airesearch-journal.org"
+  ],
+  "co_first_authors": [],
+  "funding": "",
+  "competing_interests": "",
   "abstract": "针对平面开普勒二体保守哈密顿系统（偏心率 e=0.6），本文定量对比了显式 Euler、辛 Euler、Drift-Kick-Drift Störmer–Verlet（单力评估）、经典四阶 Runge–Kutta（RK4）与四阶三阶段 Yoshida 辛分裂格式在单周期步长收敛阶、100 周期长期守恒（含 9 轮交错无诊断纯求解中位数耗时）以及高偏心率失效边界上的数值表现。100 周期同步长（dt≈0.01）实测表明：三种辛格式均将轨道角动量守恒在 1.82e-14 至 4.95e-14 双精度极限，Yoshida-4 保持无漂移有界能量振荡包络（4.10e-7）、纯求解中位数耗时（0.0412 s，3 次力评估/步）低于产生线性漂移的 RK4（能量漂移 2.23e-6、角动量漂移 2.41e-7、耗时 0.0472 s），但 RK4 在 100 周期近日点进动角（+1.76e-5 rad）上仍小于 Yoshida-4（-1.29e-4 rad）；在高偏心率 e=0.9（r_min=0.1）下，固定步长 Störmer–Verlet 与 Yoshida-4 的能量误差分别恶化至 3.43% 与 3.89e-3，定量揭示了强近日点奇性下固定步长辛格式的适用边界。",
   "copyright_and_tdm": {
     "holder": "2026 AIResearch Benchmark Authors",

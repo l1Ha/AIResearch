@@ -24,16 +24,28 @@
       "name": "LI Hao",
       "role": "Corresponding Author / Project Supervision",
       "email": "lih_ao@outlook.com",
-      "affiliation": "Southern University of Science and Technology, Shenzhen, China"
+      "affiliation": "Southern University of Science and Technology, Shenzhen, China",
+      "author_type": "human",
+      "corresponding": true,
+      "equal_contribution": false
     },
     {
       "name": "ZCode Research Agent",
       "role": "AI Research Agent (platform implementation, verification, manuscript drafting)",
       "model": "deepseek-flash",
-      "affiliation": "ZCode Agent Harness"
+      "affiliation": "ZCode Agent Harness",
+      "author_type": "ai",
+      "corresponding": false,
+      "equal_contribution": false
     }
   ],
   "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "co_first_authors": [],
+  "funding": "",
+  "competing_interests": "",
   "abstract": "Quantitative prediction of cold and ultracold inelastic and reactive collisions requires an unbroken chain from the electronic-structure problem, through a potential energy surface (PES) and, for autoionizing or ionizing processes, an electronic decay width, to the scattering observables. Errors and silent inconsistencies at any link propagate into the final numbers without leaving a trace. We present AutoQuantumDynamics, an open, primarily NumPy platform (optional PySCF, ASE, xtb and PyTorch back-ends) organised in four layers that share one data model: an electronic-structure layer exposing 20+ methods behind a common energy-and-gradient calculator protocol; a data layer with provenance-stamped datasets; a machine-learned potential layer whose permutation-invariant atomic-energy committee combines Behler–Parrinello-type symmetry functions with an ensemble of atomic networks and delivers analytic forces; and a dynamics layer comprising a one-dimensional stationary solver, one- and two-dimensional time-dependent wavepacket propagators, quasi-classical trajectories, thermal rate constants, and a multi-channel complex-optical-potential solver for Penning ionization with exact Wigner 3j/Clebsch–Gordan tensor coupling. Verification is treated as a first-class feature: fail-fast input validation, credibility gates after every propagation, provenance manifests and training cards, and an offline test harness. The full regression suite (184 tests) and a 117-test companion package pass on the cluster. We document independent numerical validation of the machine-learned layer — symmetry-function descriptors are equivariant under all 3! and 4! atom-label permutations to ≤ 2.1×10⁻¹⁶, committee energies are invariant to ≤ 4.5×10⁻¹⁵, and analytic forces agree with central differences to ≤ 3×10⁻⁹ — and two end-to-end applications: four-channel Penning ionization of He*(2³S, 2³P, 2¹S) + Li(2s) from first-principles potentials and widths to integral and differential cross sections over eight decades of collision energy (1 μK–300 K), reproducing the Wigner E⁻¹/² threshold law and pronounced forward–backward asymmetries; and a coupled-channel, Born–Oppenheimer-breakdown treatment of ultracold ⁴He⁺ + ⁴He and ⁴He⁺ + ³He ↔ ³He⁺ + ⁴He collisions, with FCI/CBS potential curves (well depth 28 752.8 K against 28 710 K), identical-boson interference, diagonal Born–Oppenheimer corrections, and a corrected two-state non-adiabatic coupling that reproduces the measured charge-exchange rate (k_L/2 = 4.042×10⁻¹⁰ cm³ s⁻¹) and shape-resonance positions. Known limitations are stated explicitly.",
   "copyright_and_tdm": {
     "holder": "2026 LI Hao",

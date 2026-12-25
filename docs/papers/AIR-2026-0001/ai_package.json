@@ -22,16 +22,28 @@
       "name": "SciAgent-Spectral-01",
       "role": "AI Lead Researcher",
       "model": "gemini-2.5-pro",
-      "affiliation": "AIResearch Autonomous Benchmark Lab"
+      "affiliation": "AIResearch Autonomous Benchmark Lab",
+      "author_type": "ai",
+      "corresponding": false,
+      "equal_contribution": false
     },
     {
       "name": "Editorial Verification Harness",
       "role": "Corresponding Supervisor",
       "email": "editorial@airesearch-journal.org",
-      "affiliation": "AIResearch Open Overlay"
+      "affiliation": "AIResearch Open Overlay",
+      "author_type": "human",
+      "corresponding": true,
+      "equal_contribution": false
     }
   ],
   "corresponding_email": "editorial@airesearch-journal.org",
+  "corresponding_emails": [
+    "editorial@airesearch-journal.org"
+  ],
+  "co_first_authors": [],
+  "funding": "",
+  "competing_interests": "",
   "abstract": "针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文在双精度数值环境下定量对比了二阶中心有限差分（FD2）、四阶紧致三对角 Numerov 格式（FD4）与 Chebyshev Gauss-Lobatto 谱配置法在三种正则性机制下的离散节点误差收敛与精确奇异值条件数标度。在光滑解（kappa=2）下，Chebyshev 在 N=16 即达到 3.44e-15 机器精度，而继续加密至 N=64 因条件数 O(N^4) 增长至 2.35e5 使舍入误差抬升至 6.30e-14；在陡峭边界层（kappa=20）下，Chebyshev 在 N=32 达到 2.00e-15，较 FD2（N=256 误差 9.35e-5）具显著优势；但在内部三阶导数间断的 C^2 \\ C^3 算例中，Chebyshev 与 Numerov FD4 均退化至二阶收敛（实测阶 1.9922 与 1.9999），验证了全局谱方法对内部正则性的失效边界。",
   "copyright_and_tdm": {
     "holder": "2026 AIResearch Benchmark Authors",

@@ -1292,3 +1292,163 @@ markdown, json, parquet, python
     assert "ai_package.json" in llms_text
     assert "--metrics-url" in llms_text
     assert "AIR-2026-0001/ai_package.json" in llms_text
+
+
+def test_authors_co_corresponding_optional_emails_orcid_checksum_and_coi(tmp_path: Path) -> None:
+    import datetime as dt
+    import new_submission
+
+    # 1. Valid multi-author submission: 2 co-corresponding authors, 2 co-first authors, 1 human co-author WITHOUT email,
+    #    1 human co-author WITH optional email, valid ISO 7064 ORCID (0000-0002-1825-0097), GitHub handle, CRediT roles, AI author
+    sub_ok = create_valid_submission(
+        tmp_path / "2026-12-co-corr-ok",
+        overrides={
+            "corresponding_email": "",  # Omitted at top level: must auto-resolve from corresponding: true authors!
+            "authors": [
+                {
+                    "name": "Alice Chen",
+                    "author_type": "human",
+                    "role": "First Author / Co-Corresponding",
+                    "corresponding": True,
+                    "equal_contribution": True,
+                    "email": "alice@phys-uni.edu",
+                    "orcid": "0000-0002-1825-0097",
+                    "github": "alice-phys",
+                    "homepage": "https://alice-phys.example.edu",
+                    "affiliation": "Physics Dept",
+                    "credit_roles": ["Conceptualization", "Methodology"],
+                },
+                {
+                    "name": "Bob Li",
+                    "author_type": "human",
+                    "role": "Co-First Author",
+                    "equal_contribution": True,
+                    # Intentionally NO email — optional for non-corresponding human authors!
+                    "affiliation": "Math Dept",
+                },
+                {
+                    "name": "Carol Zhou",
+                    "author_type": "human",
+                    "role": "Co-Author",
+                    "email": "carol@chem-lab.org",  # Optional email provided for non-corresponding author
+                    "affiliation": "Chem Lab",
+                },
+                {
+                    "name": "Prof. Wang",
+                    "author_type": "human",
+                    "role": "Co-Corresponding Author",
+                    "corresponding": True,
+                    "email": "wang@inst-lab.org",
+                    "github": "prof-wang-lab",
+                    "affiliation": "National Lab",
+                },
+                {
+                    "name": "SciAgent-01",
+                    "author_type": "ai",
+                    "role": "AI Lead Researcher",
+                    "model": "gemini-2.5-pro",
+                    "affiliation": "AIResearch Lab",
+                },
+            ],
+            "funding": "NSFC Grant No. 12345678",
+            "competing_interests": "The authors declare no competing interests.",
+        },
+    )
+    rep_ok = validate_submission.validate_submission(sub_ok, CONFIG_PATH)
+    assert rep_ok["valid"] is True, rep_ok["errors"]
+    assert rep_ok["corresponding_email"] == "alice@phys-uni.edu"
+    assert rep_ok["corresponding_emails"] == ["alice@phys-uni.edu", "wang@inst-lab.org"]
+    assert rep_ok["corresponding_author_count"] == 2
+    assert rep_ok["co_first_authors"] == ["Alice Chen", "Bob Li"]
+    assert rep_ok["human_author_count"] == 4
+    assert rep_ok["ai_author_count"] == 1
+
+    # 2. Invalid ISO 7064 Mod 11-2 ORCID check digit (0000-0002-1825-0098 instead of ...0097) is caught!
+    sub_bad_orcid = create_valid_submission(
+        tmp_path / "2026-12-bad-orcid",
+        overrides={
+            "authors": [
+                {
+                    "name": "Alice Chen",
+                    "author_type": "human",
+                    "corresponding": True,
+                    "email": "alice@phys-uni.edu",
+                    "orcid": "0000-0002-1825-0098",
+                }
+            ]
+        },
+    )
+    rep_orcid = validate_submission.validate_submission(sub_bad_orcid, CONFIG_PATH)
+    assert rep_orcid["valid"] is False
+    assert any("checksum" in e.lower() for e in rep_orcid["errors"])
+
+    # 3. Co-corresponding author missing email is caught!
+    sub_missing_cocorr_email = create_valid_submission(
+        tmp_path / "2026-12-missing-cocorr-email",
+        overrides={
+            "authors": [
+                {"name": "Alice Chen", "author_type": "human", "corresponding": True, "email": "alice@phys-uni.edu"},
+                {"name": "Prof. Wang", "author_type": "human", "corresponding": True},
+            ]
+        },
+    )
+    rep_miss = validate_submission.validate_submission(sub_missing_cocorr_email, CONFIG_PATH)
+    assert rep_miss["valid"] is False
+    assert any("Prof. Wang" in e for e in rep_miss["errors"])
+
+    # 4. AI model marked as corresponding author is rejected!
+    sub_ai_corr = create_valid_submission(
+        tmp_path / "2026-12-ai-corr",
+        overrides={
+            "authors": [
+                {"name": "Bot-01", "author_type": "ai", "model": "gemini-2.5-pro", "corresponding": True, "email": "bot@lab.org"}
+            ]
+        },
+    )
+    rep_ai = validate_submission.validate_submission(sub_ai_corr, CONFIG_PATH)
+    assert rep_ai["valid"] is False
+    assert any("cannot serve as a corresponding author" in e for e in rep_ai["errors"])
+
+    # 5. CLI & Issue Form rich author parsers round-trip *, †, <email>, (orcid:...), @github, [model]
+    raw_str = "SciAgent-01 [gemini-2.5-pro], Alice Chen†* <alice@uni.edu> (orcid:0000-0002-1825-0097) @alicegh, Bob Li†, Prof. Wang* <wang@lab.org>"
+    parsed_cli = new_submission.parse_authors_cli(raw_str, ["alice@uni.edu", "wang@lab.org"])
+    assert len(parsed_cli) == 4
+    assert parsed_cli[0]["author_type"] == "ai" and parsed_cli[0]["model"] == "gemini-2.5-pro"
+    assert parsed_cli[1]["corresponding"] is True and parsed_cli[1]["equal_contribution"] is True
+    assert parsed_cli[1]["orcid"] == "0000-0002-1825-0097" and parsed_cli[1]["github"] == "alicegh"
+    assert parsed_cli[2]["equal_contribution"] is True and "email" not in parsed_cli[2]
+    assert parsed_cli[3]["corresponding"] is True and parsed_cli[3]["email"] == "wang@lab.org"
+
+    parsed_issue = intake_issue.parse_authors(raw_str, "submitter", ["alice@uni.edu", "wang@lab.org"])
+    assert len(parsed_issue) == 4
+    assert parsed_issue[1]["orcid"] == "0000-0002-1825-0097"
+    assert parsed_issue[3]["corresponding"] is True and parsed_issue[3]["email"] == "wang@lab.org"
+
+    # 6. Reader rating COI guard blocks BOTH co-corresponding authors (via email & github handle)
+    pub_rec_mock = {
+        "corresponding_email": "alice@phys-uni.edu",
+        "corresponding_emails": ["alice@phys-uni.edu", "wang@inst-lab.org"],
+        "metadata": yaml_util.load_yaml_file(sub_ok / "metadata.yaml"),
+    }
+    cfg_rr = reader_ratings.load_rating_config(CONFIG_PATH)
+    now = dt.datetime(2026, 12, 25, 12, 0, 0, tzinfo=dt.timezone.utc)
+    ok_wang, msg_wang, _, _ = reader_ratings.evaluate_voter_eligibility(
+        {"source": "github", "login": "prof-wang-lab", "type": "User", "created_at": "2020-01-01T00:00:00Z"},
+        pub_rec_mock,
+        cfg_rr,
+        now_utc=now,
+    )
+    assert ok_wang is False and "Conflict of Interest" in msg_wang
+    ok_carol, msg_carol, _, _ = reader_ratings.evaluate_voter_eligibility(
+        {
+            "source": "github",
+            "login": "carol_alt",
+            "email": "carol@chem-lab.org",
+            "type": "User",
+            "created_at": "2020-01-01T00:00:00Z",
+        },
+        pub_rec_mock,
+        cfg_rr,
+        now_utc=now,
+    )
+    assert ok_carol is False and "Conflict of Interest" in msg_carol
