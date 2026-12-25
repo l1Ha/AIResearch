@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Parse a GitHub Issue Form (`submit_paper.yml`) body into `submissions/<slug>/` with SHA-256 IP proof."""
+"""Parse a GitHub Issue Form (`submit_paper.yml`) body into `submissions/<slug>/` with SHA-256 IP proof,
+SSRF-safe bounded attachment downloading, and flexible heading extraction."""
 
 from __future__ import annotations
 
@@ -14,7 +15,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from run_code_audit import _SafeRedirectHandler, check_ssrf_safe
 from yaml_util import dump_yaml_file
+
+MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024  # 25 MB hard ceiling
 
 SECTION_MAP = {
     "论文标题 (Paper Title)": "paper_title",
@@ -32,6 +36,37 @@ SECTION_MAP = {
     "参考文献 BibTeX (Optional)": "references_bib",
     "知识产权、原创性与真实性承诺 (IP & Academic Integrity Pledge)": "pledge_boxes",
 }
+
+FALLBACK_SECTION_KEYWORDS: list[tuple[str, str]] = [
+    ("paper title", "paper_title"),
+    ("论文标题", "paper_title"),
+    ("corresponding author email", "corresponding_email"),
+    ("通讯作者邮箱", "corresponding_email"),
+    ("authors & ai model", "authors_info"),
+    ("作者与主导", "authors_info"),
+    ("copyright holder", "copyright_holder"),
+    ("著作权持有人", "copyright_holder"),
+    ("paper copyright license", "paper_license"),
+    ("论文版权许可", "paper_license"),
+    ("autonomy level", "autonomy_level"),
+    ("自主等级", "autonomy_level"),
+    ("discipline", "discipline"),
+    ("学科领域", "discipline"),
+    ("keywords", "keywords"),
+    ("关键词", "keywords"),
+    ("abstract", "abstract"),
+    ("摘要", "abstract"),
+    ("论文文档或正文", "manuscript_content"),
+    ("manuscript", "manuscript_content"),
+    ("code / script attachment", "code_url"),
+    ("代码或复现附件", "code_url"),
+    ("supplementary data", "data_url"),
+    ("补充数据链接", "data_url"),
+    ("bibtex", "references_bib"),
+    ("参考文献", "references_bib"),
+    ("pledge", "pledge_boxes"),
+    ("真实性承诺", "pledge_boxes"),
+]
 
 ALLOWED_LICENSES = {
     "CC-BY-4.0",
@@ -55,6 +90,16 @@ def strip_code_fence(text: str) -> str:
     return m.group(1).strip() if m else s
 
 
+def _map_heading(heading: str) -> str:
+    if heading in SECTION_MAP:
+        return SECTION_MAP[heading]
+    low = heading.lower()
+    for needle, target in FALLBACK_SECTION_KEYWORDS:
+        if needle in low:
+            return target
+    return heading
+
+
 def parse_issue_form(body: str) -> dict[str, str]:
     pattern = re.compile(r"^###\s+(.+?)\s*$", flags=re.MULTILINE)
     matches = list(pattern.finditer(body))
@@ -66,14 +111,14 @@ def parse_issue_form(body: str) -> dict[str, str]:
         val = body[start:end].strip()
         if val == "_No response_":
             val = ""
-        key = SECTION_MAP.get(heading, heading)
+        key = _map_heading(heading)
         parsed[key] = val
     return parsed
 
 
 def parse_authors(raw: str, github_sender: str, email: str) -> list[dict[str, str]]:
     authors: list[dict[str, str]] = []
-    for part in [x.strip() for x in raw.split(",") if x.strip()]:
+    for part in [x.strip() for x in re.split(r"[,，]+", raw) if x.strip()]:
         m = re.match(r"^(.+?)\s*\[([^\]]+)\]\s*$", part)
         if m:
             authors.append(
@@ -101,35 +146,64 @@ def parse_authors(raw: str, github_sender: str, email: str) -> list[dict[str, st
 
 
 def detect_uploaded_document(content: str) -> tuple[str, str] | None:
+    """Detect an uploaded .pdf/.docx/.md file link in the issue textarea (even with brief accompanying notes)."""
     s = content.strip()
-    if len(s) > 600:
+    if not s:
         return None
+
     m_md = re.search(r"\[([^\]]+\.(?:pdf|docx|md))\]\((https?://[^\s)]+)\)", s, flags=re.IGNORECASE)
     if m_md:
-        ext = Path(m_md.group(1)).suffix.lower()
-        return ext, m_md.group(2)
-    m_bare = re.match(r"^(https?://\S+\.(?:pdf|docx|md))$", s, flags=re.IGNORECASE)
+        remainder = (s[: m_md.start()] + s[m_md.end() :]).strip()
+        # Only treat as uploaded file attachment if the rest isn't already a full Markdown paper
+        if len(remainder) <= 800 and "## " not in remainder:
+            ext = Path(m_md.group(1)).suffix.lower()
+            return ext, m_md.group(2)
+
+    m_bare = re.search(r"(https?://\S+\.(?:pdf|docx|md)(?:\?\S*)?)", s, flags=re.IGNORECASE)
     if m_bare:
-        ext = Path(m_bare.group(1).split("?")[0]).suffix.lower()
-        return ext, m_bare.group(1)
+        remainder = (s[: m_bare.start()] + s[m_bare.end() :]).strip()
+        if len(remainder) <= 800 and "## " not in remainder:
+            ext = Path(m_bare.group(1).split("?")[0]).suffix.lower()
+            return ext, m_bare.group(1)
+
     return None
 
 
-def download_file(url: str, dest: Path) -> None:
-    base_headers = {"User-Agent": "AIResearch-IssueIntake/1.0"}
+def _stream_download(req: urllib.request.Request, dest: Path, max_bytes: int = MAX_DOWNLOAD_BYTES) -> None:
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    total = 0
+    with opener.open(req, timeout=60) as resp, dest.open("wb") as out_f:
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                out_f.close()
+                dest.unlink(missing_ok=True)
+                raise ValueError(f"Uploaded file exceeds maximum allowed size ({max_bytes // (1024 * 1024)} MB).")
+            out_f.write(chunk)
+
+
+def download_file(url: str, dest: Path, max_bytes: int = MAX_DOWNLOAD_BYTES) -> None:
+    safe, reason = check_ssrf_safe(url)
+    if not safe:
+        raise ValueError(f"Blocked unsafe manuscript download URL '{url}': {reason}")
+
+    base_headers = {"User-Agent": "AIResearch-IssueIntake/2.0"}
     try:
         req = urllib.request.Request(url, headers=base_headers)
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            dest.write_bytes(resp.read())
-            return
+        _stream_download(req, dest, max_bytes=max_bytes)
+        return
+    except ValueError:
+        raise
     except Exception:
         gh_token = os.environ.get("GH_TOKEN", "").strip()
         if not gh_token:
             raise
         auth_headers = {**base_headers, "Authorization": f"Bearer {gh_token}"}
         req_auth = urllib.request.Request(url, headers=auth_headers)
-        with urllib.request.urlopen(req_auth, timeout=60) as resp:
-            dest.write_bytes(resp.read())
+        _stream_download(req_auth, dest, max_bytes=max_bytes)
 
 
 def slugify(text: str, issue_number: int) -> str:
@@ -148,6 +222,7 @@ def main() -> int:
     issue_num = int(issue["number"])
     sender = issue.get("user", {}).get("login", "contributor")
     body = issue.get("body") or ""
+    now_year = dt.datetime.now(dt.timezone.utc).year
 
     fields = parse_issue_form(body)
     title = fields.get("paper_title") or re.sub(r"^\[Submission\]\s*", "", issue.get("title", "")).strip()
@@ -184,7 +259,7 @@ def main() -> int:
     if autonomy not in {"L1-Assisted", "L2-CoScientist", "L3-Autonomous"}:
         autonomy = "L3-Autonomous"
 
-    cp_holder = fields.get("copyright_holder", "").strip() or f"2026 @{sender}"
+    cp_holder = fields.get("copyright_holder", "").strip() or f"{now_year} @{sender}"
     paper_license = fields.get("paper_license", "CC-BY-NC-4.0").strip()
     if paper_license not in ALLOWED_LICENSES:
         paper_license = "CC-BY-NC-4.0"
@@ -233,6 +308,7 @@ def main() -> int:
         "issue_number": issue_num,
         "sender": sender,
     }
+    args.out_meta.parent.mkdir(parents=True, exist_ok=True)
     args.out_meta.write_text(json.dumps(out_info, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[Issue Intake] Created submission directory: {sub_dir} ({paper_file}, sha256={sha_hex[:16]}...)")
     return 0

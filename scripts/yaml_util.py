@@ -53,7 +53,40 @@ def _parse_scalar(token: str) -> Any:
         inner = s[1:-1].strip()
         if not inner:
             return []
-        return [_parse_scalar(part) for part in inner.split(",")]
+        try:
+            parsed_json = json.loads(s)
+            if isinstance(parsed_json, list):
+                return parsed_json
+        except Exception:
+            pass
+        parts: list[str] = []
+        buf: list[str] = []
+        in_sq = False
+        in_dq = False
+        esc = False
+        for ch in inner:
+            if esc:
+                buf.append(ch)
+                esc = False
+                continue
+            if ch == "\\" and in_dq:
+                buf.append(ch)
+                esc = True
+                continue
+            if ch == "'" and not in_dq:
+                in_sq = not in_sq
+                buf.append(ch)
+            elif ch == '"' and not in_sq:
+                in_dq = not in_dq
+                buf.append(ch)
+            elif ch == "," and not in_sq and not in_dq:
+                parts.append("".join(buf))
+                buf = []
+            else:
+                buf.append(ch)
+        if buf:
+            parts.append("".join(buf))
+        return [_parse_scalar(part) for part in parts]
     if s.startswith("{") and s.endswith("}"):
         try:
             return json.loads(s)

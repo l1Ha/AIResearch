@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Audit external code/data attachment links (and optional legacy inline code) for AIResearch submissions."""
+"""Audit external code/data attachment links for AIResearch submissions with SSRF protection
+and smart GitHub repository metadata/README inspection."""
 
 from __future__ import annotations
 
 import argparse
 import html
+import ipaddress
 import json
+import os
 import re
+import socket
 import sys
 import time
 import urllib.error
@@ -26,6 +30,76 @@ def is_valid_http_url(url_str: str) -> bool:
         return False
 
 
+def check_ssrf_safe(url: str) -> tuple[bool, str]:
+    """Block loopback, private, link-local, metadata, and internal hostnames before outbound requests."""
+    try:
+        parsed = urlparse(url.strip())
+    except Exception as exc:
+        return False, f"Malformed URL: {exc}"
+
+    if parsed.scheme not in {"http", "https"}:
+        return False, f"Disallowed URL scheme '{parsed.scheme}'"
+
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False, "Missing hostname"
+
+    if host in {"localhost", "localhost.localdomain", "metadata.google.internal"} or host.endswith(
+        (".local", ".internal", ".localhost", ".home.arpa")
+    ):
+        return False, f"Blocked local/internal hostname: {host}"
+
+    def _is_public_ip(ip_str: str) -> bool:
+        try:
+            ip_obj = ipaddress.ip_address(ip_str)
+        except ValueError:
+            return False
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        return ip_obj.is_global and not (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_multicast
+            or ip_obj.is_reserved
+            or ip_obj.is_unspecified
+        )
+
+    try:
+        ipaddress.ip_address(host)
+        if not _is_public_ip(host):
+            return False, f"Blocked non-public IP address: {host}"
+        return True, ""
+    except ValueError:
+        pass
+
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        return False, f"DNS resolution failed for '{host}': {exc}"
+
+    if not infos:
+        return False, f"No DNS records resolved for '{host}'"
+
+    for info in infos:
+        ip_str = info[4][0]
+        if not _is_public_ip(ip_str):
+            return False, f"Blocked hostname '{host}' resolving to non-public IP '{ip_str}'"
+
+    return True, ""
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Ensure every HTTP redirect target passes SSRF validation."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
+        safe, reason = check_ssrf_safe(newurl)
+        if not safe:
+            raise urllib.error.URLError(f"SSRF redirect blocked: {reason}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def strip_html_tags(raw_html: str) -> str:
     no_script = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw_html, flags=re.DOTALL | re.IGNORECASE)
     text = re.sub(r"<[^>]+>", " ", no_script)
@@ -33,31 +107,113 @@ def strip_html_tags(raw_html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def probe_url(url: str, timeout_sec: int = 15) -> dict[str, Any]:
+def _extract_github_repo(url: str) -> tuple[str, str] | None:
+    parsed = urlparse(url.strip())
+    if (parsed.hostname or "").lower() not in {"github.com", "www.github.com"}:
+        return None
+    parts = [p for p in parsed.path.strip("/").split("/") if p]
+    if len(parts) == 2:
+        owner, repo = parts[0], parts[1].removesuffix(".git")
+        if owner and repo:
+            return owner, repo
+    return None
+
+
+def _inspect_github_repo(owner: str, repo: str, timeout_sec: int = 10) -> str:
+    """Fetch structured repository metadata and README excerpt for a GitHub repository."""
+    headers = {
+        "User-Agent": "AIResearch-Editorial-LinkAuditor/2.0",
+        "Accept": "application/vnd.github+json",
+    }
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    if token.strip():
+        headers["Authorization"] = f"Bearer {token.strip()}"
+
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    api_url = f"https://api.github.com/repos/{owner}/{repo}"
+    try:
+        req = urllib.request.Request(api_url, headers=headers, method="GET")
+        with opener.open(req, timeout=timeout_sec) as resp:
+            meta = json.loads(resp.read(65536).decode("utf-8", "replace"))
+    except Exception:
+        return ""
+
+    default_branch = meta.get("default_branch") or "main"
+    lic = (meta.get("license") or {}).get("spdx_id") or "Unspecified"
+    summary_lines = [
+        f"GitHub Repo: {meta.get('full_name', f'{owner}/{repo}')}",
+        f"Description: {meta.get('description') or 'None'}",
+        f"Primary Language: {meta.get('language') or 'Unknown'} | License: {lic} | Default Branch: {default_branch}",
+        f"Stars: {meta.get('stargazers_count', 0)} | Last Pushed: {meta.get('pushed_at', 'N/A')}",
+    ]
+
+    readme_excerpt = ""
+    for readme_name in ("README.md", "readme.md", "README.rst", "README.txt"):
+        raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{default_branch}/{readme_name}"
+        try:
+            r_req = urllib.request.Request(raw_url, headers={"User-Agent": "AIResearch-Editorial-LinkAuditor/2.0"})
+            with opener.open(r_req, timeout=min(timeout_sec, 8)) as r_resp:
+                readme_excerpt = r_resp.read(4096).decode("utf-8", "replace").strip()
+                break
+        except Exception:
+            continue
+
+    if readme_excerpt:
+        summary_lines.append("README Excerpt:\n" + readme_excerpt[:1800])
+
+    return "\n".join(summary_lines)
+
+
+def probe_url(url: str, timeout_sec: int = 15, skip_ssrf: bool = False) -> dict[str, Any]:
     t0 = time.perf_counter()
+    if not skip_ssrf:
+        safe, reason = check_ssrf_safe(url)
+        if not safe:
+            return {
+                "url": url,
+                "final_url": url,
+                "reachable": False,
+                "http_status": None,
+                "content_type": "",
+                "elapsed_sec": round(time.perf_counter() - t0, 4),
+                "preview": "",
+                "error": f"Security check blocked URL: {reason}",
+            }
+
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "AIResearch-Editorial-LinkAuditor/1.0"},
+        headers={"User-Agent": "AIResearch-Editorial-LinkAuditor/2.0"},
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+        with opener.open(req, timeout=timeout_sec) as resp:
             status_code = getattr(resp, "status", 200)
+            final_url = resp.geturl() or url
             content_type = resp.headers.get("Content-Type", "")
             raw_bytes = resp.read(32768)
             elapsed = round(time.perf_counter() - t0, 4)
+
             preview = ""
-            if "html" in content_type.lower():
-                title_m = re.search(r"<title[^>]*>(.*?)</title>", raw_bytes.decode("utf-8", "replace"), re.I | re.S)
-                page_title = html.unescape(title_m.group(1)).strip() if title_m else ""
-                body_snippet = strip_html_tags(raw_bytes.decode("utf-8", "replace"))[:1500]
-                preview = f"Title: {page_title}\nExcerpt: {body_snippet}"
-            elif any(t in content_type.lower() for t in ("text", "json", "xml", "yaml")):
-                preview = raw_bytes.decode("utf-8", "replace")[:2000]
-            else:
-                preview = f"[Binary/Archive attachment, Content-Type={content_type}, first_chunk={len(raw_bytes)} bytes]"
+            gh_repo = _extract_github_repo(final_url) or _extract_github_repo(url)
+            if gh_repo is not None:
+                preview = _inspect_github_repo(gh_repo[0], gh_repo[1], timeout_sec=min(timeout_sec, 10))
+
+            if not preview:
+                if "html" in content_type.lower():
+                    decoded = raw_bytes.decode("utf-8", "replace")
+                    title_m = re.search(r"<title[^>]*>(.*?)</title>", decoded, re.I | re.S)
+                    page_title = html.unescape(title_m.group(1)).strip() if title_m else ""
+                    body_snippet = strip_html_tags(decoded)[:1500]
+                    preview = f"Title: {page_title}\nExcerpt: {body_snippet}"
+                elif any(t in content_type.lower() for t in ("text", "json", "xml", "yaml")):
+                    preview = raw_bytes.decode("utf-8", "replace")[:2000]
+                else:
+                    preview = f"[Binary/Archive attachment, Content-Type={content_type}, first_chunk={len(raw_bytes)} bytes]"
+
             return {
                 "url": url,
+                "final_url": final_url,
                 "reachable": 200 <= status_code < 400,
                 "http_status": status_code,
                 "content_type": content_type,
@@ -68,6 +224,7 @@ def probe_url(url: str, timeout_sec: int = 15) -> dict[str, Any]:
     except urllib.error.HTTPError as exc:
         return {
             "url": url,
+            "final_url": url,
             "reachable": False,
             "http_status": exc.code,
             "content_type": "",
@@ -78,6 +235,7 @@ def probe_url(url: str, timeout_sec: int = 15) -> dict[str, Any]:
     except Exception as exc:
         return {
             "url": url,
+            "final_url": url,
             "reachable": False,
             "http_status": None,
             "content_type": "",
