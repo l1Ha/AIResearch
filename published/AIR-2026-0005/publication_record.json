@@ -1,0 +1,302 @@
+{
+  "article_id": "AIR-2026-0005",
+  "status": "published",
+  "version": 1,
+  "published_at": "2026-12-25T13:09:30Z",
+  "published_date": "2026-12-25",
+  "updated_at": "2026-12-25T13:09:30Z",
+  "source_submission": "2026-12-autoquantumdynamics-verification-platform",
+  "pr_number": 10,
+  "corresponding_email": "lih_ao@outlook.com",
+  "manuscript_sha256": "3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc",
+  "copyright": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "https://github.com/l1Ha/AutoQuantumDynamics",
+  "data_url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-25T13:09:30Z",
+      "manuscript_sha256": "3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    }
+  ],
+  "corrigenda": [],
+  "retraction": null,
+  "metadata": {
+    "title": "AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "role": "Corresponding Author / Project Supervision",
+        "email": "lih_ao@outlook.com",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China"
+      },
+      {
+        "name": "ZCode Research Agent",
+        "role": "AI Research Agent (platform implementation, verification, manuscript drafting)",
+        "model": "deepseek-flash",
+        "affiliation": "ZCode Agent Harness"
+      }
+    ],
+    "autonomy_level": "L2-CoScientist",
+    "discipline": "Computational Physics",
+    "keywords": [
+      "quantum scattering",
+      "Penning ionization",
+      "ion-atom collisions",
+      "potential energy surfaces",
+      "machine-learned potentials",
+      "numerical verification",
+      "reproducibility"
+    ],
+    "abstract": "Quantitative prediction of cold and ultracold inelastic and reactive collisions requires an unbroken chain from the electronic-structure problem, through a potential energy surface (PES) and, for autoionizing or ionizing processes, an electronic decay width, to the scattering observables. Errors and silent inconsistencies at any link propagate into the final numbers without leaving a trace. We present AutoQuantumDynamics, an open, primarily NumPy platform (optional PySCF, ASE, xtb and PyTorch back-ends) organised in four layers that share one data model: an electronic-structure layer exposing 20+ methods behind a common energy-and-gradient calculator protocol; a data layer with provenance-stamped datasets; a machine-learned potential layer whose permutation-invariant atomic-energy committee combines Behler–Parrinello-type symmetry functions with an ensemble of atomic networks and delivers analytic forces; and a dynamics layer comprising a one-dimensional stationary solver, one- and two-dimensional time-dependent wavepacket propagators, quasi-classical trajectories, thermal rate constants, and a multi-channel complex-optical-potential solver for Penning ionization with exact Wigner 3j/Clebsch–Gordan tensor coupling. Verification is treated as a first-class feature: fail-fast input validation, credibility gates after every propagation, provenance manifests and training cards, and an offline test harness. The full regression suite (184 tests) and a 117-test companion package pass on the cluster. We document independent numerical validation of the machine-learned layer — symmetry-function descriptors are equivariant under all 3! and 4! atom-label permutations to ≤ 2.1×10⁻¹⁶, committee energies are invariant to ≤ 4.5×10⁻¹⁵, and analytic forces agree with central differences to ≤ 3×10⁻⁹ — and two end-to-end applications: four-channel Penning ionization of He*(2³S, 2³P, 2¹S) + Li(2s) from first-principles potentials and widths to integral and differential cross sections over eight decades of collision energy (1 μK–300 K), reproducing the Wigner E⁻¹/² threshold law and pronounced forward–backward asymmetries; and a coupled-channel, Born–Oppenheimer-breakdown treatment of ultracold ⁴He⁺ + ⁴He and ⁴He⁺ + ³He ↔ ³He⁺ + ⁴He collisions, with FCI/CBS potential curves (well depth 28 752.8 K against 28 710 K), identical-boson interference, diagonal Born–Oppenheimer corrections, and a corrected two-state non-adiabatic coupling that reproduces the measured charge-exchange rate (k_L/2 = 4.042×10⁻¹⁰ cm³ s⁻¹) and shape-resonance positions. Known limitations are stated explicitly.",
+    "paper_file": "paper.md",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "https://github.com/l1Ha/AutoQuantumDynamics",
+      "data_url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "python",
+        "bibtex"
+      ],
+      "description": "Platform source code repository; machine-readable data package (metrics.json, results.csv, structured He*+Li data, schema.json, validation records) at https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+      "license": "MIT (code); CC-BY-4.0 (data)"
+    },
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "ZCode agent harness (model: deepseek-flash)",
+      "human_intervention": "Human author LI Hao defined the scientific scope, set the verification requirements and reviewed all reported results; the ZCode AI agent implemented the software changes, designed and ran the numerical verification jobs, assembled the figures and drafted the manuscript.",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-autoquantumdynamics-verification-platform",
+    "title": "AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables",
+    "corresponding_email": "lih_ao@outlook.com",
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc",
+    "paper_file": "paper.md",
+    "paper_format": "md",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "role": "Corresponding Author / Project Supervision",
+        "email": "lih_ao@outlook.com",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China"
+      },
+      {
+        "name": "ZCode Research Agent",
+        "role": "AI Research Agent (platform implementation, verification, manuscript drafting)",
+        "model": "deepseek-flash",
+        "affiliation": "ZCode Agent Harness"
+      }
+    ],
+    "discipline": "Computational Physics",
+    "autonomy_level": "L2-CoScientist",
+    "keywords": [
+      "quantum scattering",
+      "Penning ionization",
+      "ion-atom collisions",
+      "potential energy surfaces",
+      "machine-learned potentials",
+      "numerical verification",
+      "reproducibility"
+    ],
+    "reviewed_at": "2026-12-25T13:09:30Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.94,
+    "decision": "Accept",
+    "tier": "Featured",
+    "applied_caps": [],
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 8.9,
+        "rationale": "篇幅 60103 字符，公式/符号 48 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=有。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 9.3,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AutoQuantumDynamics`，数据链接: `https://github.com/l1Ha/AutoQuantumDynamics-AI-Package`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 8.5,
+        "rationale": "结合正文深度（60103 字符、10 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 9.0,
+        "rationale": "检出 5 张数据表、10 幅图表、102 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.9,
+        "rationale": ".md 格式提交，36 个章节标题，41 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables》（Computational Physics，.md）全文约 60103 字符，包含 48 处公式/符号、5 张表格、10 幅图表、102 处定量数值及 41 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AutoQuantumDynamics`，数据链接: `https://github.com/l1Ha/AutoQuantumDynamics-AI-Package`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `3129e8769d0d6170...`，检出引用/BibTeX 41 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AutoQuantumDynamics`，数据链接: `https://github.com/l1Ha/AutoQuantumDynamics-AI-Package`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json`）。",
+    "strengths": [
+      "稿件篇幅与章节结构完整（约 60103 字符，36 个主要章节，48 处公式/符号推导）。",
+      "定量证据密度充分（检出 102 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "文献引用与前人工作署名清晰（检出 41 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, csv, python, bibtex，AI 可读评级：AI-Native）。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+    ],
+    "questions_for_authors": [
+      "文中核心定量结果（共检出 102 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/AutoQuantumDynamics` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "https://github.com/l1Ha/AutoQuantumDynamics",
+      "data_url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json",
+      "machine_readable_links_count": 3,
+      "detected_machine_formats": [
+        "json"
+      ],
+      "description": "Platform source code repository; machine-readable data package (metrics.json, results.csv, structured He*+Li data, schema.json, validation records) at https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+      "checks": [
+        {
+          "url": "https://github.com/l1Ha/AutoQuantumDynamics",
+          "final_url": "https://github.com/l1Ha/AutoQuantumDynamics",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.3206,
+          "preview": "GitHub Repo: l1Ha/AutoQuantumDynamics\nDescription: None\nPrimary Language: Python | License: MIT | Default Branch: main\nStars: 0 | Last Pushed: 2026-11-15T07:55:33Z\nREADME Excerpt:\n# AutoQuantum\n\n**分子反应动力学量子计算研究原型** — 势能面构建 → 神经网络拟合 → 量子动力学 → 可视化的自动化流程。\n\n> [功能边界与已知限制](#功能边界与已知限制) 与 [RELEASE_VALIDATION.md](RELEASE_VALIDATION.md)。\n\n> 📦 **相关独立项目**: 势能面计算与拟合子系统已拆分为独立仓库\n> **[AutoQuantumPES](https://github.com/l1Ha/AutoQuantumPES)** (`aqpes` 包,\n> 含 CLI 与独立测试)。本仓库的 ``autoquantum`` 包**保持原有全部功能不变**,\n> 两者共享同一套 PES 内核代码。\n\n## 亚稳态体系与高级电子结构计算 (v0.20.0)\n\n针对如 $\\text{He}^* + \\text{Li}$ 等处于电离连续谱中的亚稳态碰撞体系，`PySCFCalculator` 提供了高自旋约束与轨道锁定机制：\n- **高自旋约束与自旋锁定 (`spin_lock`)**: 支持严格 ROHF/ROKS 及 UHF/UKS，审计 $\\langle S^2 \\rangle$ 并拦截自旋污染，物理上消除四重态（$^4\\Sigma^+$，$S=3/2$）的自电离变分塌陷；\n- **最大重叠法 (`use_mom=True`)**: 沿几何采样路径维持特定电子激发/占据组态，避免根翻转；\n- **复势能接口 (`resonance_width` / `complex_energy`)**: 支持表征自电离衰变宽度\n  $\\Gamma(R)$ 与复光学势 $W(R) = V(R) - \\frac{i}{2}\\Gamma(R)$。\n  ⚠ **诚实边界**: 这是**解析模型接口**（指数/盒式），**不是**第一性原理共振计算——\n  CAP-CI/Feshbach 投影尚未实现；真实 $\\Gamma(R)$ 需外部提供（如文献 MRCI 数据）。\n\n```bash\n# 从 CLI 采样高自旋开壳层构型\nautoquantum sample --backend pyscf --input ref.xyz -o he_li_highspin.npz \\\n    --spin 3 --method rohf --basis aug-cc-pVTZ --spin-lock --mom\n```\n\n**真实集群实测** (`scripts/calc_metastable_heli.py`，c211 → Slurm `liquid_high`)：\nHe\\*(2³S)+Li 四重态/双重态势能面 (aug-cc-pVTZ, 30 点 ROHF+spin_lock+MOM)，\nFCI 校验 He ³S–¹S = **19.88 eV**（实验 19.82 eV），渐近一致性 0.9 mHa，全程 30.6 s。\n\n> ⚠ **2026-10 校核更正**：早期报告的\"54 meV 范德华阱\"经 counterpoise 校正证伪——\n> 该\"阱\"为 BSSE 赝像，校正后 |V| < 1 meV；\"18.8 eV 彭宁电子能量\"标注有误，\n> 正确值为 **14.4279 eV + [V₂Σ − V⁺]**。与生产参考势（MRCI 4 通道 + HeLi⁺ +\n> MRCI 宽度）的完整校核见 `scripts/plot_heli_vs_reference.py`，\n> 图见 [book 第 4 章](book/chapters/04-电子结构基础.md)。\n\n**与生产参考数据 (Pro_HeLi_Enhanced) 的交叉校核**（`scripts/plot_heli_vs_reference.py`）：\nHeLi⁺ 离子通道互证通过（本工作 RHF −68 meV @ 3.6 bohr vs 参考 −86.5 meV @ 3.65 bohr）；\n本工作早期解析宽度模型 Γ=0.04e^(−1.1R) 与参考 MRCI 数据相差数个数量级，应改用后者。\n\n```bash\nbash scripts/remote.sh sync && bash scripts/remote.sh subm",
+          "error": "",
+          "field": "code_url",
+          "valid_format": true,
+          "detected_format": ""
+        },
+        {
+          "url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+          "final_url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.2943,
+          "preview": "GitHub Repo: l1Ha/AutoQuantumDynamics-AI-Package\nDescription: Machine-readable data and metrics package for the AIResearch manuscript: AutoQuantumDynamics, a verification-first platform from ab initio PES to quantum scattering observables\nPrimary Language: Python | License: MIT | Default Branch: main\nStars: 0 | Last Pushed: 2026-12-25T12:59:59Z\nREADME Excerpt:\n# AutoQuantumDynamics — AI-readable data package\n\nMachine-readable companion package for the manuscript\n\n> **AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables**\n\nsubmitted to *AIResearch* (license of the manuscript: CC-BY-NC-4.0).\n\nThe package lets other AI agents (and humans) read, verify and reuse the quantitative results of the paper\nwithout parsing the manuscript: every number in Tables 2–6 of the paper is available as JSON/CSV together\nwith its unit, status and provenance.\n\n## Contents\n\n| File | Content |\n|---|---|\n| `metrics.json` | Headline results in structured form: software-validation counts, machine-learned-layer accuracy metrics, He\\*+Li channel properties and cross sections, He₂⁺ benchmark rows. |\n| `results.csv` | All manuscript tables (Tables 2–6) in long format: `table,row_id,quantity,value,unit,note` (154 rows). |\n| `schema.json` | JSON Schema (draft 2020-12) and data dictionary describing every file and column below. |\n| `data/heli_feshbach_4channels.json` | He\\*(2³S, 2³P, 2¹S) + Li(2s) ab initio four-channel potentials V\\*(R) and widths Γ(R) on the 31-point grid R = 3.5–30 a₀ (aug-cc-pVTZ+MTM), plus total energies and the ion-channel potential. |\n| `data/heli_penning_dcs_ics.json` | Four-channel Penning scattering arrays: 25 collision energies (1 μK–300 K), integral cross sections (4 channels + spin-weighted total), product-energy DCS and angular DCS. |\n| `data/he2plus_benchmarks.json` | He₂⁺ benchmark table (Table 6): reference value, this work, deviation. |\n| `data/nn_permutation_checks.json` | All 66 checks of the independent NN-layer validation job 2112729 (name, value, status). Test systems are labelled generically (\"triatomic test system\", \"tetra-atomic test system\"). |\n",
+          "error": "",
+          "field": "data_url",
+          "valid_format": true,
+          "detected_format": ""
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.118,
+          "preview": "{\n \"schema_version\": \"1.0\",\n \"article\": {\n  \"title\": \"AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables\",\n  \"journal\": \"AIResearch\",\n  \"paper_license\": \"CC-BY-NC-4.0\"\n },\n \"software_validation\": {\n  \"main_regression\": {\n   \"tests_total\": 184,\n   \"elapsed_s\": 73.324,\n   \"status\": \"OK\",\n   \"tests_skipped\": 4,\n   \"job_id\": \"2112728\",\n   \"suite\": \"AutoQuantumDynamics full regression suite\"\n  },\n  \"companion_package\": {\n   \"tests_total\": 117,\n   \"elapsed_s\": 11.803,\n   \"status\": \"OK\",\n   \"tests_skipped\": null,\n   \"job_id\": \"2112730\",\n   \"suite\": \"AutoQuantumPES companion package\"\n  },\n  \"independent_nn_validation\": {\n   \"job_id\": \"2112729\",\n   \"checks_passed\": 55,\n   \"checks_failed\": 0,\n   \"limitations_confirmed\": 2,\n   \"descriptor_permutation_equivariance_max_rel_dev\": 2.0153637892609829e-16,\n   \"descriptor_translation_rotation_reflection_max_rel_dev\": 1.0076818946304915e-15,\n   \"committee_energy_random_weights_max_rel_dev\": 4.226167803844024e-15,\n   \"committee_energy_trained_max_rel_dev\": 1.0459903622926408e-15,\n   \"per_atom_permutation_max_rel_dev\": 1.230198428311581e-15,\n   \"same_atom_swap_max_rel_dev\": 4.226167803844024e-15,\n   \"forces_permutation_max_rel_dev\": 8.068723461601007e-16,\n   \"forces_rotation_equivariance_max_rel_dev\": 2.3290207073404265e-15,\n   \"forces_sum_max_rel_dev\": 8.068723455559973e-16,\n   \"forces_vs_central_difference_random_weights_rel\": 3.0404232907579407e-09,\n   \"forces_vs_central_difference_trained_max_rel\": 2.7929259313281617e-10,\n   \"symbols_alignment_energy_max_rel_dev\": 4.226167803844024e-15,\n   \"symbols_alignment_forces_max_rel_dev\": 5.450990270418493e-16,\n   \"control_flat_mlp_change\": 0.9173792938526546,\n   \"misuse_without_symbols_change\": 0.7589674384500119\n  }\n },\n \"machine_learned_potential\": {\n  \"job_id\": \"2112729\",\n  \"checks_passed\": 55,\n  \"checks_failed\": 0,\n  \"limitations_confirmed\": 2,\n  \"descriptor_permutation_equivariance_max_rel_dev\": 2.015363789260982",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1162,
+          "preview": "{\n \"system\": \"He*(2^3S, 2^3P, 2^1S) + Li(2s)\",\n \"basis\": \"aug-cc-pVTZ+MTM\",\n \"r_grid_a0\": [\n  3.5,\n  3.8,\n  4.0,\n  4.25,\n  4.5,\n  4.75,\n  5.0,\n  5.25,\n  5.5,\n  5.556,\n  5.75,\n  6.0,\n  6.25,\n  6.5,\n  6.735,\n  7.0,\n  7.06,\n  7.248,\n  7.5,\n  8.0,\n  8.5,\n  9.0,\n  10.0,\n  11.0,\n  12.0,\n  14.0,\n  16.0,\n  18.0,\n  20.0,\n  25.0,\n  30.0\n ],\n \"n_points\": 31,\n \"quantities\": {\n  \"v_2sigma_3s_mev\": \"V* for 2Sigma+ [He*(2^3S1)+Li(2s)], meV\",\n  \"v_2pi_mev\": \"V* for 2Pi [He*(2^3P)+Li(2s)], meV\",\n  \"v_2sigma_3p_mev\": \"V* for 2Sigma+ [He*(2^3P)+Li(2s)], meV\",\n  \"v_2sigma_1s_mev\": \"V* for 2Sigma+ [He*(2^1S0)+Li(2s)], meV\",\n  \"v_ion_mev\": \"V_ion (He + Li+), meV\",\n  \"gamma_2sigma_mev\": \"Gamma(R) for the 2Sigma channels, meV\",\n  \"gamma_2pi_mev\": \"Gamma(R) for the 2Pi channel, meV\",\n  \"e_2sigma_3s\": \"total energy (Hartree) of the 2Sigma 3S channel\",\n  \"e_2pi\": \"total energy (Hartree) of the 2Pi 3P channel\",\n  \"e_2sigma_1s\": \"total energy (Hartree) of the 2Sigma 1S channel\",\n  \"e_2sigma_3p\": \"total energy (Hartree) of the 2Sigma 3P channel\",\n  \"e_ion\": \"total energy (Hartree) of the ion channel\"\n },\n \"v_2sigma_3s_mev\": [\n  689.1048970899061,\n  214.3287999111115,\n  -37.479688400757716,\n  -285.3050444550642,\n  -527.0799481541824,\n  -658.9447623706754,\n  -725.194050630137,\n  -771.1393199178513,\n  -787.2684026535956,\n  -787.5230966841514,\n  -780.4622980186496,\n  -755.8581205529416,\n  -718.0728414628182,\n  -671.6983104391444,\n  -622.8614243372671,\n  -564.4135979868018,\n  -550.9428714865687,\n  -508.6602073258416,\n  -452.8003995068735,\n  -349.3098122239429,\n  -260.9342982399442,\n  -190.16783449161807,\n  -96.88906385843437,\n  -48.38837969359948,\n  -6.269683275572726,\n  -1.071521164057813,\n  -0.20455545613585716,\n  -0.06428623459922404,\n  -0.020828423272583378,\n  -0.009162725704940755,\n  0.0\n ],\n \"v_2pi_mev\": [\n  491.78130839978985,\n  111.22955968661614,\n  -95.19552975954296,\n  -303.3255593118858,\n  -460.74694412858054,\n  -573.4937134160659,\n  -647.9529189883918,\n  -690.3237371686608,\n  -706.2595002",
+          "error": "",
+          "field": "structured_data_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1082,
+          "preview": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json\",\n  \"title\": \"AutoQuantumDynamics AI data package — schema and data dictionary\",\n  \"description\": \"Describes the machine-readable files of the AI data package accompanying the AIResearch manuscript 'AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables'. Top-level keys name the files; their values are JSON Schemas / dictionaries.\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"metrics.json\": { \"$ref\": \"#/$defs/metrics\" },\n    \"results.csv\": { \"$ref\": \"#/$defs/results_csv\" },\n    \"data/heli_feshbach_4channels.json\": { \"$ref\": \"#/$defs/heli_feshbach\" },\n    \"data/heli_penning_dcs_ics.json\": { \"$ref\": \"#/$defs/heli_penning\" },\n    \"data/he2plus_benchmarks.json\": { \"$ref\": \"#/$defs/he2plus\" },\n    \"data/nn_permutation_checks.json\": { \"$ref\": \"#/$defs/nn_checks\" },\n    \"data/validation_jobs.json\": { \"$ref\": \"#/$defs/validation_jobs\" }\n  },\n  \"$defs\": {\n    \"metrics\": {\n      \"type\": \"object\",\n      \"required\": [\"schema_version\", \"article\", \"software_validation\", \"machine_learned_potential\", \"he_li_penning\", \"he2plus\", \"files\"],\n      \"properties\": {\n        \"schema_version\": { \"type\": \"string\" },\n        \"article\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"title\": { \"type\": \"string\" },\n            \"journal\": { \"type\": \"string\" },\n            \"paper_license\": { \"type\": \"string\" }\n          }\n        },\n        \"software_validation\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"main_regression\": { \"$ref\": \"#/$defs/test_suite\" },\n            \"companion_package\": { \"$ref\": \"#/$defs/test_suite\" },\n            \"independent_nn_validation\": { \"$ref\": \"#/$defs/nn_metrics\" }\n          }\n        },\n        \"machine_learned_potential\": { \"$ref\": \"#/$defs/nn_metrics\" },\n        \"he_li_penning\": {\n          \"t",
+          "error": "",
+          "field": "schema_or_api_url",
+          "valid_format": true,
+          "detected_format": "json"
+        }
+      ]
+    },
+    "ai_readiness": {
+      "score": 100,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": true,
+      "has_metrics_url": true,
+      "has_structured_data_url": true,
+      "has_schema_or_api_url": true,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "python",
+        "bibtex"
+      ],
+      "recommendations": []
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "https://github.com/l1Ha/AutoQuantumDynamics",
+      "data_url": "https://github.com/l1Ha/AutoQuantumDynamics-AI-Package",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json"
+    }
+  }
+}
