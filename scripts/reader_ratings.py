@@ -2,14 +2,17 @@
 """Anti-Abuse Reader Rating Engine for AIResearch.
 
 Protects community reader ratings against vote stuffing, sockpuppets, self-rating,
-and coordinated review bombing via 6 defense layers:
-  1. Authenticated voter identity & 1-account-1-vote upsert (keyed by immutable user_id / salted fingerprint).
+copy-paste comment collusion, gibberish spam, and coordinated review bombing via 7 defense layers:
+  1. Authenticated voter identity & 1-account-1-vote upsert (keyed by immutable user_id / salted IP hash).
   2. Sybil & bot blocking (minimum GitHub account age >= 30 days, bot type rejection, tiered trust weights).
   3. Author Conflict-of-Interest (self-rating) detection against paper metadata/PR submitter.
-  4. Per-user daily velocity limit & per-article edit limit.
-  5. Coordinated extreme-vote burst (brigading) detection & automatic weight dampening.
-  6. Robust statistical aggregation (MAD outlier dampening + Bayesian shrinkage prior),
-     strictly separated from the formal AI Peer Review score.
+  4. Comment hygiene: Unicode NFKC + bidi/zero-width stripping, entropy/anti-gibberish guard,
+     and cross-voter n-gram Jaccard copy-paste collusion rejection.
+  5. Per-user daily velocity limit & per-article edit limit.
+  6. Coordinated extreme-vote burst (brigading) detection & automatic weight dampening.
+  7. Robust statistical aggregation (MAD outlier dampening + Bayesian shrinkage prior + cold-start
+     confidence tiering + sub-dimension averages), strictly separated from AI Peer Review scores,
+     plus moderator quarantine CLI with full audit trail.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import json
 import re
 import statistics
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -37,8 +41,11 @@ DEFAULT_RATING_CFG: dict[str, Any] = {
     "block_author_self_rating": True,
     "max_ratings_per_user_per_day": 10,
     "max_edits_per_article_per_user": 3,
+    "min_votes_for_established_ranking": 3,
+    "comment_collusion_jaccard_threshold": 0.85,
     "gateway_pow_difficulty_bits": 14,
     "gateway_max_ratings_per_ip_per_hour": 5,
+    "gateway_max_ratings_per_subnet_per_hour": 10,
     "gateway_cooldown_seconds": 30,
     "bayesian_prior_mean": 7.5,
     "bayesian_prior_weight": 5.0,
@@ -64,6 +71,9 @@ RATING_SECTION_KEYWORDS: list[tuple[str, str]] = [
     ("简短评语", "comment"),
 ]
 
+# Strip zero-width, BOM, and bidirectional override characters used to evade spam filters or spoof UI text
+INVISIBLE_CHARS_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+
 
 def load_rating_config(config_path: Path) -> dict[str, Any]:
     cfg = dict(DEFAULT_RATING_CFG)
@@ -87,6 +97,75 @@ def parse_iso_utc(ts: str) -> dt.datetime | None:
         return parsed.astimezone(dt.timezone.utc)
     except Exception:
         return None
+
+
+def sanitize_comment_text(raw_comment: str, max_chars: int = 1000) -> str:
+    norm = unicodedata.normalize("NFKC", str(raw_comment or ""))
+    norm = INVISIBLE_CHARS_RE.sub("", norm)
+    norm = "".join(ch for ch in norm if ch.isprintable() or ch in ("\n", "\t", " "))
+    return re.sub(r"\s+", " ", norm).strip()[:max_chars]
+
+
+def validate_comment_quality(comment: str, min_chars: int = 10) -> tuple[bool, str]:
+    """Reject empty, low-entropy gibberish, repeated-character, or pure-punctuation/digit spam comments."""
+    if len(comment) < min_chars:
+        return (
+            False,
+            f"Please include a substantive rating comment (>= {min_chars} chars) to prevent low-effort spam.",
+        )
+
+    compact = re.sub(r"\s+", "", comment)
+    if len(compact) < min_chars:
+        return False, "Comment contains mostly whitespace; please write substantive feedback."
+
+    if re.search(r"(.)\1{5,}", compact):
+        return False, "Comment rejected by anti-spam guard (excessive repeated characters)."
+
+    # Require meaningful alphabetic or CJK content, not just digits/punctuation
+    meaningful_chars = re.findall(r"[A-Za-z\u4e00-\u9fff]", compact)
+    if len(meaningful_chars) < 6:
+        return False, "Comment must contain substantive text rather than only numbers or symbols."
+
+    unique_ratio_chars = set(compact.lower())
+    if len(unique_ratio_chars) < 5:
+        return False, "Comment rejected by anti-gibberish entropy guard (too few distinct characters)."
+
+    return True, ""
+
+
+def _char_trigrams(text: str) -> set[str]:
+    norm = re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", text.lower())
+    if len(norm) < 3:
+        return {norm} if norm else set()
+    return {norm[i : i + 3] for i in range(len(norm) - 2)}
+
+
+def detect_duplicate_comment_collusion(
+    new_comment: str,
+    voter_key: str,
+    existing_ratings: list[dict[str, Any]],
+    threshold: float = 0.85,
+) -> tuple[bool, str]:
+    """Reject copy-pasted or near-duplicate comments posted by different voter accounts on the same article."""
+    new_grams = _char_trigrams(new_comment)
+    if len(new_grams) < 4:
+        return False, ""
+    for item in existing_ratings:
+        if str(item.get("voter_key", "")) == voter_key:
+            continue
+        other_grams = _char_trigrams(str(item.get("comment", "")))
+        if not other_grams:
+            continue
+        union_len = len(new_grams | other_grams)
+        if union_len == 0:
+            continue
+        jaccard = len(new_grams & other_grams) / union_len
+        if jaccard >= threshold:
+            return (
+                True,
+                f"Anti-collusion guard: comment is nearly identical ({jaccard:.0%}) to an existing rating on this article.",
+            )
+    return False, ""
 
 
 def _extract_known_author_handles(pub_record: dict[str, Any]) -> set[str]:
@@ -132,21 +211,16 @@ def evaluate_voter_eligibility(
     cfg: dict[str, Any],
     now_utc: dt.datetime | None = None,
 ) -> tuple[bool, str, float, str]:
-    """Check whether a voter is eligible and compute their trust weight and tier.
-
-    Returns: `(allowed, reject_reason, trust_weight, trust_tier)`
-    """
+    """Check whether a voter is eligible and compute their trust weight and tier."""
     now = now_utc or dt.datetime.now(dt.timezone.utc)
     source = str(voter_profile.get("source", "github")).strip().lower()
 
     if source == "gateway":
-        # Gateway voters already passed PoW + IP rate limiting + honeypot
         if bool(voter_profile.get("authenticated_github")):
             source = "github"
         else:
             return True, "", 0.60, "verified_gateway"
 
-    # GitHub account anti-Sybil & anti-bot checks
     acct_type = str(voter_profile.get("type", "User")).strip()
     if cfg.get("block_bot_accounts", True) and acct_type.lower() != "user":
         return False, f"Bot or non-human account ('{acct_type}') is not allowed to submit reader ratings.", 0.0, "blocked"
@@ -199,7 +273,6 @@ def count_voter_ratings_last_24h(
     exclude_article_id: str | None = None,
     now_utc: dt.datetime | None = None,
 ) -> int:
-    """Count distinct articles rated by `voter_key` within the trailing 24 hours across the journal."""
     now = now_utc or dt.datetime.now(dt.timezone.utc)
     cutoff = now - dt.timedelta(hours=24)
     count = 0
@@ -230,10 +303,6 @@ def detect_brigading_burst(
     ratings: list[dict[str, Any]],
     cfg: dict[str, Any],
 ) -> set[str]:
-    """Identify voter_keys participating in a coordinated extreme-score burst within a short time window.
-
-    Returns the set of `voter_key`s whose extreme votes should be weight-dampened.
-    """
     window_min = int(cfg.get("brigade_window_minutes", 60))
     min_votes = int(cfg.get("brigade_min_extreme_votes", 4))
     dampened: set[str] = set()
@@ -243,7 +312,6 @@ def detect_brigading_burst(
         for r in ratings:
             score = float(r.get("score", 0.0))
             is_extreme = (score <= 2.0) if polarity == "low" else (score >= 9.5)
-            # Only low/medium trust accounts trigger burst dampening (senior accounts are less likely bots)
             trust = float(r.get("trust_weight", 1.0))
             if is_extreme and trust < 0.9:
                 ts = parse_iso_utc(str(r.get("updated_at") or r.get("created_at") or ""))
@@ -268,20 +336,26 @@ def aggregate_ratings(
     prior_mean_override: float | None = None,
     rejected_attempts: int = 0,
 ) -> dict[str, Any]:
-    """Compute transparent raw statistics + anti-abuse protected robust score."""
+    """Compute transparent raw statistics, subscore averages, confidence level, and anti-abuse protected score."""
     scale_min = int(cfg.get("scale_min", 1))
     scale_max = int(cfg.get("scale_max", 10))
+    min_established = int(cfg.get("min_votes_for_established_ranking", 3))
     histogram = {str(s): 0 for s in range(scale_min, scale_max + 1)}
 
     if not ratings:
         return {
             "count": 0,
+            "confidence_level": "none",
+            "min_votes_for_established": min_established,
             "raw_mean": None,
             "median": None,
             "protected_score": None,
             "effective_weight": 0.0,
-            "prior_mean": round(float(prior_mean_override if prior_mean_override is not None else cfg.get("bayesian_prior_mean", 7.5)), 2),
+            "prior_mean": round(
+                float(prior_mean_override if prior_mean_override is not None else cfg.get("bayesian_prior_mean", 7.5)), 2
+            ),
             "prior_weight": float(cfg.get("bayesian_prior_weight", 5.0)),
+            "subscore_averages": {},
             "histogram": histogram,
             "anomaly_flags": [],
             "dampened_count": 0,
@@ -297,13 +371,11 @@ def aggregate_ratings(
     raw_mean = statistics.mean(scores)
     med = statistics.median(scores)
 
-    # MAD (Median Absolute Deviation) for outlier dampening when n >= 5
     mad_thresh = float(cfg.get("outlier_mad_threshold", 2.5))
     outlier_factor = float(cfg.get("outlier_weight_factor", 0.35))
     brigade_factor = float(cfg.get("brigade_weight_factor", 0.25))
 
     mad = statistics.median([abs(x - med) for x in scores]) if len(scores) >= 5 else 0.0
-    # Effective scale floor (0.5) avoids flagging normal variance when median is tightly clustered
     robust_sigma = max(1.4826 * mad, 0.5) if len(scores) >= 5 else 999.0
 
     brigaded_keys = detect_brigading_burst(ratings, cfg)
@@ -314,6 +386,7 @@ def aggregate_ratings(
     weighted_sum = 0.0
     eff_weight_sum = 0.0
     dampened_count = 0
+    sub_weighted: dict[str, list[tuple[float, float]]] = {"clarity": [], "usefulness": [], "reproducibility": []}
 
     for r, sc in zip(ratings, scores):
         w = max(0.05, min(1.0, float(r.get("trust_weight", 0.6))))
@@ -329,21 +402,42 @@ def aggregate_ratings(
         weighted_sum += w * sc
         eff_weight_sum += w
 
+        subs = r.get("subscores") or {}
+        if isinstance(subs, dict):
+            for k in sub_weighted:
+                if subs.get(k) is not None:
+                    try:
+                        sv = max(float(scale_min), min(float(scale_max), float(subs[k])))
+                        sub_weighted[k].append((sv, w))
+                    except Exception:
+                        pass
+
     if dampened_count > 0 and "outlier_dampened" not in anomaly_flags and not brigaded_keys:
         anomaly_flags.append("outlier_dampened")
+
+    subscore_averages: dict[str, dict[str, Any]] = {}
+    for k, pairs in sub_weighted.items():
+        if pairs:
+            w_tot = sum(wt for _, wt in pairs)
+            avg_val = sum(v * wt for v, wt in pairs) / w_tot if w_tot > 0 else 0.0
+            subscore_averages[k] = {"mean": round(avg_val, 2), "count": len(pairs)}
 
     prior_mean = float(prior_mean_override if prior_mean_override is not None else cfg.get("bayesian_prior_mean", 7.5))
     prior_weight = float(cfg.get("bayesian_prior_weight", 5.0))
     protected_score = (prior_weight * prior_mean + weighted_sum) / (prior_weight + eff_weight_sum)
+    confidence_level = "established" if len(ratings) >= min_established else "provisional"
 
     return {
         "count": len(ratings),
+        "confidence_level": confidence_level,
+        "min_votes_for_established": min_established,
         "raw_mean": round(raw_mean, 2),
         "median": round(med, 2),
         "protected_score": round(protected_score, 2),
         "effective_weight": round(eff_weight_sum, 2),
         "prior_mean": round(prior_mean, 2),
         "prior_weight": round(prior_weight, 2),
+        "subscore_averages": subscore_averages,
         "histogram": histogram,
         "anomaly_flags": anomaly_flags,
         "dampened_count": dampened_count,
@@ -364,6 +458,7 @@ def load_article_ratings_ledger(pub_dir: Path) -> dict[str, Any]:
         "article_id": pub_dir.name,
         "updated_at": "",
         "rejected_attempts": 0,
+        "moderation_log": [],
         "summary": {},
         "ratings": [],
     }
@@ -378,6 +473,7 @@ def upsert_reader_rating(
     config_path: Path,
     subscores: dict[str, float] | None = None,
     now_utc: dt.datetime | None = None,
+    record_rejected_to_disk: bool = True,
 ) -> dict[str, Any]:
     """Validate voter against all anti-abuse rules, upsert rating into ledger, and recompute summary."""
     now = now_utc or dt.datetime.now(dt.timezone.utc)
@@ -393,7 +489,6 @@ def upsert_reader_rating(
     if pub_rec.get("status") == "retracted":
         return {"accepted": False, "error": f"Article '{article_id}' has been retracted and is closed for ratings."}
 
-    # Validate score range & comment quality
     s_min = float(cfg.get("scale_min", 1))
     s_max = float(cfg.get("scale_max", 10))
     try:
@@ -403,24 +498,17 @@ def upsert_reader_rating(
     if numeric_score < s_min or numeric_score > s_max:
         return {"accepted": False, "error": f"Score must be between {int(s_min)} and {int(s_max)}."}
 
-    clean_comment = re.sub(r"\s+", " ", str(comment or "")).strip()
-    min_chars = int(cfg.get("min_comment_chars", 10))
-    max_chars = int(cfg.get("max_comment_chars", 1000))
-    if len(clean_comment) < min_chars:
-        return {
-            "accepted": False,
-            "error": f"Please include a substantive rating comment (>= {min_chars} chars) to prevent low-effort spam.",
-        }
-    clean_comment = clean_comment[:max_chars]
+    clean_comment = sanitize_comment_text(comment, max_chars=int(cfg.get("max_comment_chars", 1000)))
+    ok_comment, comment_err = validate_comment_quality(clean_comment, min_chars=int(cfg.get("min_comment_chars", 10)))
+    if not ok_comment:
+        return {"accepted": False, "error": comment_err}
 
     ledger = load_article_ratings_ledger(pub_dir)
     ledger_path = pub_dir / "reader_ratings.json"
 
-    # Evaluate voter eligibility (Sybil / Bot / Self-Rating / Account Age)
-    allowed, reject_reason, trust_weight, trust_tier = evaluate_voter_eligibility(
-        voter_profile, pub_rec, cfg, now_utc=now
-    )
-    if not allowed:
+    def _bump_rejected() -> None:
+        if not record_rejected_to_disk:
+            return
         ledger["rejected_attempts"] = int(ledger.get("rejected_attempts", 0)) + 1
         ledger["updated_at"] = now_iso
         ledger["summary"] = aggregate_ratings(
@@ -429,34 +517,47 @@ def upsert_reader_rating(
             rejected_attempts=ledger["rejected_attempts"],
         )
         ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    allowed, reject_reason, trust_weight, trust_tier = evaluate_voter_eligibility(
+        voter_profile, pub_rec, cfg, now_utc=now
+    )
+    if not allowed:
+        _bump_rejected()
         return {"accepted": False, "error": reject_reason, "trust_tier": trust_tier}
 
-    # Build immutable voter key (GitHub numeric ID preferred over mutable username)
     source = str(voter_profile.get("source", "github")).lower()
     if source == "github" and voter_profile.get("id"):
         voter_key = f"gh:{voter_profile['id']}"
         display_name = f"@{voter_profile.get('login', 'reader')}"
     elif voter_profile.get("voter_key"):
         voter_key = str(voter_profile["voter_key"])
-        display_name = str(voter_profile.get("display_name") or "Verified Reader")
+        display_name = sanitize_comment_text(str(voter_profile.get("display_name") or "Verified Reader"), max_chars=36)
     else:
         raw_id = str(voter_profile.get("login") or "anon")
         voter_key = "id:" + hashlib.sha256(raw_id.encode("utf-8")).hexdigest()[:16]
-        display_name = raw_id
+        display_name = sanitize_comment_text(raw_id, max_chars=36)
 
-    # Check global 24h velocity limit across journal
+    # Reject copy-pasted / near-duplicate comments across different accounts on the same article
+    ratings_list: list[dict[str, Any]] = list(ledger.get("ratings") or [])
+    is_collusion, collusion_err = detect_duplicate_comment_collusion(
+        clean_comment,
+        voter_key,
+        ratings_list,
+        threshold=float(cfg.get("comment_collusion_jaccard_threshold", 0.85)),
+    )
+    if is_collusion:
+        _bump_rejected()
+        return {"accepted": False, "error": collusion_err}
+
     max_daily = int(cfg.get("max_ratings_per_user_per_day", 10))
     recent_count = count_voter_ratings_last_24h(published_root, voter_key, exclude_article_id=article_id, now_utc=now)
     if recent_count >= max_daily:
-        ledger["rejected_attempts"] = int(ledger.get("rejected_attempts", 0)) + 1
-        ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        _bump_rejected()
         return {
             "accepted": False,
             "error": f"Rate limit exceeded: max {max_daily} distinct articles rated per 24 hours.",
         }
 
-    # Upsert (1 voter -> 1 vote per article) with max edit limit
-    ratings_list: list[dict[str, Any]] = list(ledger.get("ratings") or [])
     existing_idx = next((i for i, r in enumerate(ratings_list) if str(r.get("voter_key")) == voter_key), None)
     max_edits = int(cfg.get("max_edits_per_article_per_user", 3))
 
@@ -532,6 +633,45 @@ def upsert_reader_rating(
     }
 
 
+def moderate_remove_voter(
+    published_root: Path,
+    article_id: str,
+    voter_key: str,
+    reason: str,
+    config_path: Path,
+    moderator: str = "AIResearch Editorial Board",
+) -> dict[str, Any]:
+    """Remove/quarantine a confirmed spam or abusive rating with a permanent moderation audit log."""
+    pub_dir = published_root / article_id
+    ledger = load_article_ratings_ledger(pub_dir)
+    ledger_path = pub_dir / "reader_ratings.json"
+    ratings_list = list(ledger.get("ratings") or [])
+    kept = [r for r in ratings_list if str(r.get("voter_key", "")) != voter_key]
+    removed_count = len(ratings_list) - len(kept)
+    if removed_count == 0:
+        return {"removed": False, "error": f"Voter '{voter_key}' not found in {article_id} ratings."}
+
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cfg = load_rating_config(config_path)
+    mod_log = list(ledger.get("moderation_log") or [])
+    mod_log.append(
+        {
+            "timestamp": now_iso,
+            "action": "remove_voter",
+            "voter_key": voter_key,
+            "reason": reason.strip(),
+            "moderator": moderator,
+        }
+    )
+    ledger["ratings"] = kept
+    ledger["moderation_log"] = mod_log
+    ledger["rejected_attempts"] = int(ledger.get("rejected_attempts", 0)) + removed_count
+    ledger["updated_at"] = now_iso
+    ledger["summary"] = aggregate_ratings(kept, cfg, rejected_attempts=ledger["rejected_attempts"])
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"removed": True, "removed_count": removed_count, "summary": ledger["summary"]}
+
+
 def parse_rating_issue_body(body: str) -> dict[str, str]:
     pattern = re.compile(r"^###\s+(.+?)\s*$", flags=re.MULTILINE)
     matches = list(pattern.finditer(body or ""))
@@ -570,6 +710,12 @@ def main() -> int:
     p_sum = sub.add_parser("summary", help="Print aggregated anti-abuse rating summary for an article")
     p_sum.add_argument("article_id")
 
+    p_mod = sub.add_parser("moderate", help="Quarantine/remove an abusive or spam voter from an article ledger")
+    p_mod.add_argument("article_id")
+    p_mod.add_argument("--remove-voter", required=True, help="voter_key to remove (e.g. gh:12345 or gw:...)")
+    p_mod.add_argument("--reason", required=True)
+    p_mod.add_argument("--moderator", default="AIResearch Editorial Board")
+
     args = parser.parse_args()
     cfg_full = load_yaml(args.config)
     published_root = Path(cfg_full["submission"]["published_dir"])
@@ -585,6 +731,18 @@ def main() -> int:
         )
         print(json.dumps(summary, ensure_ascii=False, indent=2))
         return 0
+
+    if args.command == "moderate":
+        res = moderate_remove_voter(
+            published_root,
+            args.article_id,
+            args.remove_voter,
+            args.reason,
+            args.config,
+            moderator=args.moderator,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("removed") else 1
 
     issue = json.loads(args.issue_json.read_text(encoding="utf-8"))
     user_data = json.loads(args.user_json.read_text(encoding="utf-8"))

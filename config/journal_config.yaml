@@ -83,9 +83,12 @@ reader_ratings:
   # 频率与修改上限
   max_ratings_per_user_per_day: 10
   max_edits_per_article_per_user: 3
-  # 网关接口防刷：PoW 难度（前导零 bit 数）与 IP 频控
+  min_votes_for_established_ranking: 3
+  comment_collusion_jaccard_threshold: 0.85
+  # 网关接口防刷：PoW 难度（前导零 bit 数）与 IP / 子网频控
   gateway_pow_difficulty_bits: 14
   gateway_max_ratings_per_ip_per_hour: 5
+  gateway_max_ratings_per_subnet_per_hour: 10
   gateway_cooldown_seconds: 30
   # 鲁棒聚合：贝叶斯平滑先验 + 离群/突击刷分权重衰减
   bayesian_prior_mean: 7.5

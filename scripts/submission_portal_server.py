@@ -23,6 +23,7 @@ import functools
 import hashlib
 import hmac
 import http.server
+import ipaddress
 import json
 import os
 import re
@@ -155,20 +156,33 @@ def _count_leading_zero_bits(digest: bytes) -> int:
 
 
 class RatingAntiAbuseGuard:
-    """In-memory Proof-of-Work challenge issuer, single-use nonce store, and per-IP rate limiter."""
+    """In-memory Proof-of-Work challenge issuer, single-use nonce store, and per-IP / per-subnet rate limiter."""
 
     def __init__(self, secret_key: bytes | None = None) -> None:
         self._secret = secret_key or os.environ.get("RATING_SECRET_KEY", "").encode("utf-8") or secrets.token_bytes(32)
         self._lock = threading.Lock()
         self._used_nonces: dict[str, float] = {}
         self._ip_events: dict[str, list[float]] = defaultdict(list)
+        self._subnet_events: dict[str, list[float]] = defaultdict(list)
 
     def _sign(self, payload_str: str) -> str:
         return hmac.new(self._secret, payload_str.encode("utf-8"), hashlib.sha256).hexdigest()
 
-    def make_voter_key(self, client_ip: str, user_agent: str, client_fp: str = "") -> str:
-        raw = f"{client_ip}|{user_agent.strip()[:120]}|{client_fp.strip()[:64]}"
-        return "gw:" + hmac.new(self._secret, raw.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
+    @staticmethod
+    def _subnet_bucket(client_ip: str) -> str:
+        try:
+            ip_obj = ipaddress.ip_address(client_ip.strip())
+            if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+                ip_obj = ip_obj.ipv4_mapped
+            prefix = 24 if isinstance(ip_obj, ipaddress.IPv4Address) else 48
+            return str(ipaddress.ip_network(f"{ip_obj}/{prefix}", strict=False))
+        except ValueError:
+            return f"raw:{client_ip.strip()}"
+
+    def make_voter_key(self, client_ip: str, user_agent: str = "", client_fp: str = "") -> str:
+        """Bind gateway voter identity strictly to salted server-side client IP (prevents Incognito/cookie-clear bypass)."""
+        del user_agent, client_fp  # Intentionally ignore client-spoofable strings for deduplication
+        return "gw:" + hmac.new(self._secret, client_ip.strip().encode("utf-8"), hashlib.sha256).hexdigest()[:20]
 
     def issue_challenge(self, article_id: str, difficulty_bits: int = 14, ttl_seconds: int = 180) -> dict[str, Any]:
         nonce = secrets.token_hex(12)
@@ -228,18 +242,26 @@ class RatingAntiAbuseGuard:
         client_ip: str,
         max_per_hour: int = 5,
         cooldown_seconds: int = 30,
+        max_per_subnet_per_hour: int = 10,
     ) -> tuple[bool, str]:
         now = time.time()
         hour_ago = now - 3600.0
+        subnet = self._subnet_bucket(client_ip)
         with self._lock:
             history = [t for t in self._ip_events[client_ip] if t >= hour_ago]
             self._ip_events[client_ip] = history
+            sub_history = [t for t in self._subnet_events[subnet] if t >= hour_ago]
+            self._subnet_events[subnet] = sub_history
+
             if history and (now - history[-1]) < cooldown_seconds:
                 wait_s = int(cooldown_seconds - (now - history[-1])) + 1
                 return False, f"Too fast: please wait {wait_s}s before submitting another rating."
             if len(history) >= max_per_hour:
-                return False, f"Rate limit exceeded: max {max_per_hour} ratings per hour from this network."
+                return False, f"Rate limit exceeded: max {max_per_hour} ratings per hour from this IP."
+            if len(sub_history) >= max_per_subnet_per_hour:
+                return False, f"Subnet rate limit exceeded: max {max_per_subnet_per_hour} ratings per hour from this network block."
             history.append(now)
+            sub_history.append(now)
         return True, ""
 
 
@@ -249,6 +271,7 @@ DEFAULT_RATING_GUARD = RatingAntiAbuseGuard()
 class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
     push_github: bool = False
     probe_links: bool = False
+    trust_proxy: bool = False
     upstream_repo: str = "l1Ha/AIResearch"
     repo_root: Path = REPO_ROOT
     docs_dir: Path = DOCS_DIR
@@ -286,8 +309,12 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
         return data
 
     def _client_ip(self) -> str:
-        forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
-        return forwarded or (self.client_address[0] if self.client_address else "127.0.0.1")
+        # Never trust X-Forwarded-For unless explicitly deployed behind a reverse proxy (--trust-proxy)
+        if self.trust_proxy:
+            forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            if forwarded:
+                return forwarded
+        return self.client_address[0] if self.client_address else "127.0.0.1"
 
     def _stage_payload_files(self, body: dict[str, Any], target_dir: Path) -> tuple[str, dict[str, Any], str]:
         orig_filename = Path(str(body.get("filename", "paper.md"))).name
@@ -462,6 +489,7 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                 client_ip,
                 max_per_hour=int(rating_cfg.get("gateway_max_ratings_per_ip_per_hour", 5)),
                 cooldown_seconds=int(rating_cfg.get("gateway_cooldown_seconds", 30)),
+                max_per_subnet_per_hour=int(rating_cfg.get("gateway_max_ratings_per_subnet_per_hour", 10)),
             )
             if not rate_ok:
                 self._send_json(429, {"ok": False, "error": rate_err})
@@ -683,12 +711,18 @@ def main() -> int:
         action="store_true",
         help="Probe external attachment URL reachability during /api/validate and /api/submit",
     )
+    parser.add_argument(
+        "--trust-proxy",
+        action="store_true",
+        help="Trust X-Forwarded-For header for client IP (enable ONLY when behind a trusted reverse proxy)",
+    )
     parser.add_argument("--repo", default="l1Ha/AIResearch", help="Target GitHub repository")
     args = parser.parse_args()
 
     handler_cls = functools.partial(SubmissionPortalHandler)
     SubmissionPortalHandler.push_github = args.push_github
     SubmissionPortalHandler.probe_links = args.probe_links
+    SubmissionPortalHandler.trust_proxy = args.trust_proxy
     SubmissionPortalHandler.upstream_repo = args.repo
 
     server = http.server.ThreadingHTTPServer((args.host, args.port), handler_cls)

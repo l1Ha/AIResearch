@@ -274,7 +274,7 @@ def render_article_landing_html(
   <meta property="og:description" content="{e(entry['abstract'][:240])}" />
   <meta property="og:url" content="{e(landing_url)}" />
   <link rel="canonical" href="{e(landing_url)}" />
-  <link rel="stylesheet" href="../../styles.css?v=3" />
+  <link rel="stylesheet" href="../../styles.css?v=4" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body>

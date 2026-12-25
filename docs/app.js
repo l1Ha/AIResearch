@@ -522,6 +522,10 @@
 
     filtered.sort((a, b) => {
       if (sortBy === "reader_desc") {
+        // Rank established (>=3 ratings) papers above provisional (<3) ones, then by protected Bayesian score
+        const ca = Number(a.reader_ratings?.count || 0) >= Number(a.reader_ratings?.min_votes_for_established || 3) ? 1 : 0;
+        const cb = Number(b.reader_ratings?.count || 0) >= Number(b.reader_ratings?.min_votes_for_established || 3) ? 1 : 0;
+        if (cb !== ca) return cb - ca;
         const ra = Number(a.reader_ratings?.protected_score ?? -1);
         const rb = Number(b.reader_ratings?.protected_score ?? -1);
         return rb - ra || b.overall_score - a.overall_score;
@@ -569,10 +573,11 @@
         const licBadge = cp.paper_license || "CC-BY-NC-4.0";
         const isRetracted = p.status === "retracted";
         const rr = p.reader_ratings || {};
+        const isProv = rr.confidence_level === "provisional";
         const readerScoreHtml =
           Number(rr.count || 0) > 0
             ? `<div class="reader-mini-strip" data-open-ratings="${escapeHtml(p.article_id)}" title="防刷分加权读者评分（贝叶斯平滑 + 离群衰减）">
-                 <span>👥 读者防刷评分</span>
+                 <span>👥 读者防刷评分${isProv ? " (初步)" : ""}</span>
                  <strong>${Number(rr.protected_score).toFixed(2)} / 10 <small>(${Number(rr.count)}评)</small></strong>
                </div>`
             : `<div class="reader-mini-strip reader-mini-empty" data-open-ratings="${escapeHtml(p.article_id)}">
@@ -1124,6 +1129,41 @@
         ? `<div class="badge badge-featured" style="margin-top:6px">🛡️ 已自动触发异常离群/突击刷分权重衰减 (${Number(rr.dampened_count || 0)} 条)</div>`
         : "";
 
+    const confBadge =
+      count === 0
+        ? ""
+        : rr.confidence_level === "established"
+        ? `<span class="badge badge-verified" style="margin-left:6px">✓ 社区共识评分 (≥${Number(rr.min_votes_for_established || 3)} 评)</span>`
+        : `<span class="badge badge-autonomy" style="margin-left:6px">初步评分 · 满 ${Number(rr.min_votes_for_established || 3)} 评解锁正式排序</span>`;
+
+    const subAvgs = rr.subscore_averages || {};
+    const subLabels = { clarity: "可读性", usefulness: "创新启发", reproducibility: "复现价值" };
+    const subBarsHtml = Object.keys(subLabels)
+      .filter((k) => subAvgs[k])
+      .map((k) => {
+        const val = Number(subAvgs[k].mean || 0);
+        const cnt = Number(subAvgs[k].count || 0);
+        return `<div class="dim-row" style="margin-top:5px">
+          <div class="dim-row-top"><span>${subLabels[k]} (${cnt}评)</span><strong>${val.toFixed(1)} / 10</strong></div>
+          <div class="dim-track"><div class="dim-fill" style="width:${Math.min(100, val * 10)}%;background:#c58511"></div></div>
+        </div>`;
+      })
+      .join("");
+
+    const aiVsReaderHtml = `
+      <div class="ai-vs-reader-bar">
+        <span>🤖 官方 AI 审稿分：<strong>${Number(p.overall_score).toFixed(2)}</strong></span>
+        <span>·</span>
+        <span>👥 读者防刷加权分：<strong>${count > 0 ? Number(rr.protected_score).toFixed(2) : "暂无"}</strong></span>
+        <span>·</span>
+        <span class="muted-text">贝叶斯先验 m₀=${Number(rr.prior_mean ?? 7.5).toFixed(1)}, C=${Number(rr.prior_weight ?? 5.0).toFixed(1)}</span>
+      </div>`;
+
+    const priorRatedAt = localStorage.getItem(`airesearch_rated_${p.article_id}`);
+    const priorRatedNotice = priorRatedAt
+      ? `<div class="muted-text" style="margin-bottom:8px;color:var(--accent)">ℹ️ 你曾于 ${escapeHtml(priorRatedAt)} 提交过本文评分；再次提交将自动覆盖更新你的原评分（不累加票数）。</div>`
+      : "";
+
     const reviewsHtml =
       reviews.length > 0
         ? reviews
@@ -1157,7 +1197,7 @@
       <div class="prose">
         <div class="rating-summary-grid">
           <div class="rating-score-card">
-            <div class="overall-label">防恶意刷分加权读者评分 (Protected Score)</div>
+            <div class="overall-label">防恶意刷分加权读者评分 (Protected Score) ${confBadge}</div>
             <div style="margin:6px 0">
               <span class="overall-number" style="font-size:34px">${count > 0 ? Number(rr.protected_score).toFixed(2) : "—"}</span>
               <span class="overall-max">/ 10</span>
@@ -1167,6 +1207,7 @@
               原始算术均值：${count > 0 ? Number(rr.raw_mean).toFixed(2) : "—"} · 中位数：${count > 0 ? Number(rr.median).toFixed(2) : "—"}<br/>
               已拦截异常/刷分尝试：<strong>${Number(rr.rejected_attempts || 0)}</strong> 次
             </div>
+            ${subBarsHtml}
             ${anomalyNotice}
           </div>
           <div class="rating-hist-card">
@@ -1174,13 +1215,15 @@
             ${histRows}
           </div>
         </div>
+        ${aiVsReaderHtml}
 
         <div class="review-callout" style="font-size:12.5px;margin-top:14px">
-          <strong>🛡️ 六重防恶意刷分保护机制：</strong>
-          ① <strong>实名/指纹唯一覆盖</strong>（每人每篇仅计 1 票，重复打分覆盖原记录）；
-          ② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制 SHA-256 工作量证明 PoW + 蜜罐 + IP 频控）；
+          <strong>🛡️ 七重防恶意刷分保护机制：</strong>
+          ① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；
+          ② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；
           ③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；
-          ④ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑，且与官方 AI 同行评审分严格隔离）。
+          ④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；
+          ⑤ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑 + 满 3 评正式解锁排序，且与官方 AI 同行评审分严格隔离）。
         </div>
 
         ${
@@ -1188,6 +1231,7 @@
             ? `<div class="submit-error">本文已撤稿，读者评分入口已关闭。</div>`
             : `<form id="reader-rating-form" class="rating-form-box">
                 <h3 style="margin-top:0">✍️ 提交你的读者评分 (${escapeHtml(p.article_id)})</h3>
+                ${priorRatedNotice}
                 <div class="muted-text" style="margin-bottom:10px">${
                   ratingGatewayOnline
                     ? "🟢 网关直连模式已就绪：提交时将在浏览器自动完成 SHA-256 防刷工作量证明（约 0.1 秒）并实时更新评分。"
@@ -1301,6 +1345,7 @@
 
       if (!ratingGatewayOnline) {
         const issueUrl = buildPrefilledRatingIssueUrl(p.article_id, selectedScore, subscores, comment);
+        localStorage.setItem(`airesearch_rated_${p.article_id}`, new Date().toLocaleDateString());
         window.open(issueUrl, "_blank", "noopener");
         statusEl.style.color = "var(--green)";
         statusEl.innerHTML = `✓ 已打开预填的 GitHub 实名评分单（若被拦截弹窗，请 <a href="${escapeHtml(issueUrl)}" target="_blank" rel="noopener">点击此处打开</a>）。`;
@@ -1337,6 +1382,7 @@
         if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
 
         p.reader_ratings = res.reader_ratings;
+        localStorage.setItem(`airesearch_rated_${p.article_id}`, new Date().toLocaleDateString());
         renderPapersList();
         renderRatingsTab(p);
         const newStatus = document.getElementById("rr-status-msg");
