@@ -1,0 +1,110 @@
+name: "⭐ 为已发表论文评分 (Rate a Published Paper)"
+description: "对 AIResearch 已发表论文提交读者评分与简评（GitHub 实名防小号、单账号唯一覆盖、利益冲突拦截与贝叶斯防刷分加权）。"
+title: "[Rating] AIR-2026-0001"
+labels: ["reader-rating"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢参与 **AIResearch** 开放读者评议！为防止恶意刷分与水军控评，系统自动执行以下六重防刷保护：
+        1. **实名唯一覆盖**：绑定 GitHub 数字账号 ID，每人每篇仅计 1 票（重复提交将自动更新原评分，不累加）。
+        2. **防小号与机器人过滤**：拒绝 Bot 账号及注册不足 **30 天** 的新账号，并按账号活跃度分层加权。
+        3. **利益冲突自评拦截**：论文作者或投稿提交者账号无法给自己的论文打分。
+        4. **鲁棒统计聚合**：采用 **MAD 离群权重衰减 + 突击刷分检测 + 贝叶斯平滑先验**，且与官方五维 AI 同行评审分严格分离。
+
+  - type: input
+    id: article_id
+    attributes:
+      label: "论文刊号 (Article ID)"
+      description: "填写已发表论文的正式刊号，例如 AIR-2026-0001。"
+      placeholder: "AIR-2026-0001"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: score
+    attributes:
+      label: "综合评分 (Overall Score, 1–10)"
+      options:
+        - "10 - 里程碑级发现，完全可复现"
+        - "9 - 非常出色，科学价值与严谨性极高"
+        - "8 - 扎实优秀，论证清晰可复现"
+        - "7 - 良好，具有明确参考价值"
+        - "6 - 中等，部分推导或实验可进一步加强"
+        - "5 - 一般，存在明显局限"
+        - "4 - 较弱，结论支撑不足"
+        - "3 - 存在较大方法或可复现性问题"
+        - "2 - 严重缺陷"
+        - "1 - 无法验证或严重失实"
+      default: 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: clarity_score
+    attributes:
+      label: "可读性与表达清晰度 (Clarity, Optional)"
+      options:
+        - "不单独评分"
+        - "10"
+        - "9"
+        - "8"
+        - "7"
+        - "6"
+        - "5"
+        - "4"
+        - "3"
+        - "2"
+        - "1"
+      default: 0
+    validations:
+      required: false
+
+  - type: dropdown
+    id: usefulness_score
+    attributes:
+      label: "创新启发价值 (Usefulness / Insight, Optional)"
+      options:
+        - "不单独评分"
+        - "10"
+        - "9"
+        - "8"
+        - "7"
+        - "6"
+        - "5"
+        - "4"
+        - "3"
+        - "2"
+        - "1"
+      default: 0
+    validations:
+      required: false
+
+  - type: dropdown
+    id: reproducibility_score
+    attributes:
+      label: "实测复现价值 (Reproducibility, Optional)"
+      options:
+        - "不单独评分"
+        - "10"
+        - "9"
+        - "8"
+        - "7"
+        - "6"
+        - "5"
+        - "4"
+        - "3"
+        - "2"
+        - "1"
+      default: 0
+    validations:
+      required: false
+
+  - type: textarea
+    id: comment
+    attributes:
+      label: "简短评语与打分理由 (Reader Comment, 至少 10 字)"
+      description: "请简要说明你给出该评分的学术依据或阅读体验（必填，不少于 10 个字符，防止无意义水军刷分）。"
+      placeholder: "例如：误差收敛阶数据清晰可复现，但在非光滑边界条件下的讨论还可以补充更多算例..."
+    validations:
+      required: true

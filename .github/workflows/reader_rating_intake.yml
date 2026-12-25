@@ -1,0 +1,109 @@
+name: Reader Rating Anti-Abuse Intake
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: "reader-rating-ledger"
+  cancel-in-progress: false
+
+jobs:
+  verify-and-record-rating:
+    if: >-
+      (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'reader-rating')) ||
+      (github.event.action == 'labeled' && github.event.label.name == 'reader-rating')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML & pypdf
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
+
+      - name: Fetch Voter Account Profile & Run Anti-Abuse Verification
+        id: verify
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const { execFileSync } = require("child_process");
+            const issue = context.payload.issue;
+            const login = issue.user.login;
+
+            const { data: userProfile } = await github.rest.users.getByUsername({
+              username: login,
+            });
+
+            fs.mkdirSync("/tmp/rating_intake", { recursive: true });
+            fs.writeFileSync("/tmp/rating_intake/issue.json", JSON.stringify(issue, null, 2));
+            fs.writeFileSync("/tmp/rating_intake/user.json", JSON.stringify(userProfile, null, 2));
+
+            execFileSync("python3", [
+              "scripts/reader_ratings.py",
+              "intake-issue",
+              "--issue-json", "/tmp/rating_intake/issue.json",
+              "--user-json", "/tmp/rating_intake/user.json",
+              "--out-result", "/tmp/rating_intake/result.json",
+            ], { stdio: "inherit" });
+
+            const result = JSON.parse(fs.readFileSync("/tmp/rating_intake/result.json", "utf8"));
+            core.setOutput("accepted", String(Boolean(result.accepted)));
+            core.setOutput("article_id", String(result.article_id || ""));
+
+      - name: Commit Verified Rating Ledger & Rebuild Catalog
+        if: steps.verify.outputs.accepted == 'true'
+        run: |
+          python3 scripts/build_catalog.py --docs-dir docs
+          git config user.name "AIResearch Rating Bot"
+          git config user.email "rating-bot@users.noreply.github.com"
+          git add published/ docs/data/ docs/papers/ docs/feed.xml docs/sitemap.xml docs/llms.txt
+          git diff --staged --quiet || git commit -m "chore(ratings): record verified reader rating for ${{ steps.verify.outputs.article_id }}"
+          git push origin main
+
+      - name: Post Verification Receipt & Close Rating Issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const result = JSON.parse(fs.readFileSync("/tmp/rating_intake/result.json", "utf8"));
+            let body = "";
+            if (result.accepted) {
+              const s = result.summary || {};
+              body =
+                `✅ **读者评分已通过防刷核验并计入档案 (${result.action === "updated" ? "已覆盖更新原评分" : "新增评分"})**\n\n` +
+                `- **论文刊号**：\`${result.article_id}\`\n` +
+                `- **读者账号**：\`${result.display_name}\`（信誉层级：\`${result.trust_tier}\`，权重：\`${result.trust_weight}\`）\n` +
+                `- **本次评分**：**${result.score} / 10**\n` +
+                `- **当前防刷分加权评分**：⭐ **${s.protected_score} / 10**（有效票数：${s.count}，原始均值：${s.raw_mean}）\n\n` +
+                `> 本评分 Issue 已自动归档关闭，门户页面将在 GitHub Pages 部署完成后同步刷新。`;
+            } else {
+              body =
+                `🛡️ **读者评分未通过防恶意刷分核验，已被系统拦截**\n\n` +
+                `- **拦截原因**：${result.error || "Unknown policy violation"}\n\n` +
+                `> 为保障学术评议公正，系统自动拦截注册未满 30 天账号、Bot 账号、作者自评、高频刷分与过短无意义评语。`;
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              body,
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              state: "closed",
+              state_reason: result.accepted ? "completed" : "not_planned",
+            });

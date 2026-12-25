@@ -6,6 +6,7 @@ journal:
   id_prefix: "AIR"
   language_support: ["zh", "en"]
   repository_slug: "l1Ha/AIResearch"
+  portal_url: "https://l1ha.github.io/AIResearch/"
 
 submission:
   root_dir: "submissions"
@@ -63,8 +64,34 @@ scoring:
       description: "结构清晰度、参考文献真实可核验性、对前人理论/开源代码/数据集的完整合规署名（零侵权与零虚构引用）"
 
 llm_reviewer:
-  # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
+  # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER (openai | gemini | anthropic)
   default_model: "gemini-2.5-pro"
   temperature: 0.2
   max_paper_chars: 60000
   max_attachment_chars: 15000
+
+reader_ratings:
+  enabled: true
+  scale_min: 1
+  scale_max: 10
+  min_comment_chars: 10
+  max_comment_chars: 1000
+  # 防小号与利益冲突规则
+  min_github_account_age_days: 30
+  block_bot_accounts: true
+  block_author_self_rating: true
+  # 频率与修改上限
+  max_ratings_per_user_per_day: 10
+  max_edits_per_article_per_user: 3
+  # 网关接口防刷：PoW 难度（前导零 bit 数）与 IP 频控
+  gateway_pow_difficulty_bits: 14
+  gateway_max_ratings_per_ip_per_hour: 5
+  gateway_cooldown_seconds: 30
+  # 鲁棒聚合：贝叶斯平滑先验 + 离群/突击刷分权重衰减
+  bayesian_prior_mean: 7.5
+  bayesian_prior_weight: 5.0
+  outlier_mad_threshold: 2.5
+  outlier_weight_factor: 0.35
+  brigade_window_minutes: 60
+  brigade_min_extreme_votes: 4
+  brigade_weight_factor: 0.25
