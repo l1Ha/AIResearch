@@ -32,7 +32,7 @@ window.AIRESEARCH_CATALOG = {
       "retracted_count": 0
     }
   },
-  "generated_at": "2026-12-25T14:11:02Z",
+  "generated_at": "2026-12-25T14:16:41Z",
   "total_papers": 5,
   "papers": [
     {

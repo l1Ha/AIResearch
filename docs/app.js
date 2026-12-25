@@ -11,7 +11,7 @@
 
   const I18N = {
     zh: {
-      subtitle: "面向人类与 AI 双读者 · 推荐 *.md / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿",
+      subtitle: "面向人类与 AI 双读者 · 推荐 *.md / *.tex / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿",
       navSubmit: "📤 在线上传投稿",
       navVerify: "🔒 SHA-256 存证验真",
       navGuide: "🤖 AI 自动投稿",
@@ -49,7 +49,7 @@
       countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
     },
     en: {
-      subtitle: "Dual-audience open journal for Humans & AI Agents (*.md / *.pdf / *.docx + machine-readable JSON/CSV/API data links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
+      subtitle: "Dual-audience open journal for Humans & AI Agents (*.md / *.tex / *.pdf / *.docx + machine-readable JSON/CSV/API data links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
       navSubmit: "📤 Submit Paper",
       navVerify: "🔒 Verify SHA-256",
       navGuide: "🤖 Agent Protocol",
@@ -323,6 +323,117 @@
       }
       out.push(`<p>${pLines.join(" ")}</p>`);
     }
+    return out.join("\n");
+  }
+
+  function formatTexInline(text) {
+    let s = escapeHtml(text);
+    s = s.replace(/\$([^$\n]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
+    s = s.replace(/\\textbf\{([^{}]+)\}/g, "<strong>$1</strong>");
+    s = s.replace(/\\(?:emph|textit)\{([^{}]+)\}/g, "<em>$1</em>");
+    s = s.replace(/\\texttt\{([^{}]+)\}/g, "<code>$1</code>");
+    s = s.replace(/\\cite\w*(?:\[[^\]]*\])?\{([^}]+)\}/g, '<span class="badge badge-id">[$1]</span>');
+    s = s.replace(/\\href\{(https?:\/\/[^}]+)\}\{([^}]+)\}/g, '<a href="$1" target="_blank" rel="noopener">$2</a>');
+    s = s.replace(/\\url\{(https?:\/\/[^}]+)\}/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\\ref\{([^}]+)\}/g, "[$1]");
+    s = s.replace(/\\eqref\{([^}]+)\}/g, "($1)");
+    return s;
+  }
+
+  function renderLatex(tex, articleId) {
+    if (!tex) return "<p><em>暂无 LaTeX 源码预览，请点击上方原稿按钮下载 .tex 文件。</em></p>";
+    let body = String(tex).replace(/\r\n/g, "\n").replace(/(?<!\\)%[^\n]*/g, "");
+    const mDoc = body.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
+    if (mDoc) body = mDoc[1];
+    body = body
+      .replace(/\\(?:maketitle|tableofcontents|newpage|clearpage)\b/g, "")
+      .replace(/\\(?:label|bibliographystyle|bibliography)\{[^}]*\}/g, "")
+      .replace(/(\\(?:section|subsection|subsubsection)\*?\{[^}]+\})/g, "\n\n$1\n\n")
+      .replace(/(\\begin\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\}(?:\[[^\]]*\])?)/g, "\n\n$1")
+      .replace(/(\\end\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\})/g, "$1\n\n");
+
+    const out = [];
+    const chunks = body.split(
+      /(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\]|\\begin\{tabular\}[\s\S]*?\\end\{tabular\})/
+    );
+
+    chunks.forEach((chunk) => {
+      const c = chunk.trim();
+      if (!c) return;
+      if (/^\\(?:begin\{(?:equation|align|gather|multline|eqnarray)|\[)/.test(c)) {
+        const inner = c.replace(/^\\begin\{[^}]+\}|\\end\{[^}]+\}$|^\\\[|\\\]$/g, "").trim();
+        out.push(`<div class="math-block">${formatLatexExpr(escapeHtml(inner))}</div>`);
+        return;
+      }
+      if (c.startsWith("\\begin{tabular}")) {
+        const inner = c
+          .replace(/^\\begin\{tabular\}\{[^}]*\}/, "")
+          .replace(/\\end\{tabular\}$/, "")
+          .replace(/\\(?:toprule|midrule|bottomrule|hline)\b/g, "")
+          .trim();
+        const rows = inner
+          .split(/\\\\/)
+          .map((r) => r.trim())
+          .filter(Boolean)
+          .map((r) => r.split("&").map((cell) => formatTexInline(cell.trim())));
+        if (rows.length > 0) {
+          out.push(
+            `<table><thead><tr>${rows[0].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
+              .slice(1)
+              .map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
+              .join("")}</tbody></table>`
+          );
+        }
+        return;
+      }
+
+      c.split(/\n\s*\n+/).forEach((para) => {
+        const p = para.trim();
+        if (!p) return;
+        const mSec = p.match(/^\\(section|subsection|subsubsection)\*?\{([^}]+)\}([\s\S]*)$/);
+        if (mSec) {
+          const lvl = mSec[1] === "section" ? 2 : mSec[1] === "subsection" ? 3 : 4;
+          out.push(`<h${lvl}>${formatTexInline(mSec[2])}</h${lvl}>`);
+          if (mSec[3].trim()) out.push(`<p>${formatTexInline(mSec[3].trim())}</p>`);
+          return;
+        }
+        const mImg = p.match(/\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}/);
+        if (mImg) {
+          const src = mImg[1].trim();
+          const url = resolveAsset(src, articleId);
+          const mCap = p.match(/\\caption\{([^}]+)\}/);
+          const cap = mCap ? `<figcaption style="text-align:center;font-size:12.5px;color:var(--ink-secondary);margin-top:6px">${formatTexInline(mCap[1])}</figcaption>` : "";
+          if (/\.(png|jpg|jpeg|svg|webp|gif)$/i.test(src)) {
+            out.push(`<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(url)}" alt="${escapeHtml(src)}" loading="lazy" />${cap}</figure>`);
+          } else {
+            out.push(`<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 查看插图文件 (${escapeHtml(src)})</a> ${cap}</p>`);
+          }
+          return;
+        }
+        if (/\\begin\{(?:itemize|enumerate)\}/.test(p)) {
+          const tag = p.includes("\\begin{enumerate}") ? "ol" : "ul";
+          const items = p
+            .replace(/\\begin\{(?:itemize|enumerate)\}|\\end\{(?:itemize|enumerate)\}/g, "")
+            .split(/\\item\b/)
+            .map((x) => x.trim())
+            .filter(Boolean);
+          if (items.length > 0) {
+            out.push(`<${tag}>${items.map((it) => `<li>${formatTexInline(it)}</li>`).join("")}</${tag}>`);
+            return;
+          }
+        }
+        const cleaned = p
+          .replace(/\\begin\{(?:abstract|figure\*?|table\*?|center)\}(?:\[[^\]]*\])?|\\end\{(?:abstract|figure\*?|table\*?|center)\}/g, "")
+          .trim();
+        if (cleaned) out.push(`<p>${formatTexInline(cleaned)}</p>`);
+      });
+    });
+
+    out.push(
+      `<details style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📜 展开查看完整 LaTeX 源码 (.tex)</summary><pre class="code-box" style="max-height:460px;overflow:auto">${escapeHtml(
+        tex
+      )}</pre></details>`
+    );
     return out.join("\n");
   }
 
@@ -797,7 +908,7 @@
         ${downloadBar}
         <div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>
         ${pdfEmbed}
-        ${renderMarkdown(p.manuscript_text, p.article_id)}
+        ${fmt === "tex" ? renderLatex(p.manuscript_text, p.article_id) : renderMarkdown(p.manuscript_text, p.article_id)}
         ${bibSection}
         ${copyrightFooterNotice}
       </div>`;

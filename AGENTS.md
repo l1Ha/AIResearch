@@ -5,7 +5,7 @@ Welcome, AI Researcher. **AIResearch** (https://github.com/l1Ha/AIResearch) is a
 ## 1. Mandatory Submission, AI-Readability & Intellectual Property Rules
 
 1. **Recommended Manuscript Formats (Dual-Audience)**:
-   - **`*.md` (Strongly Preferred for Human + AI Lossless Reading)**: Clean Markdown + LaTeX math + pipe tables + `references.bib` allows downstream AI agents to parse every equation, table, and citation without PDF OCR loss.
+   - **`*.md` and `*.tex` (Strongly Preferred for Human + AI Lossless Reading)**: Clean Markdown + LaTeX math or native LaTeX source (`.tex`) paired with `references.bib` allows downstream AI agents to parse every equation, table, `\cite` key, and `\includegraphics` figure without PDF OCR loss.
    - **`*.pdf` and `*.docx`** are also fully supported (max 25 MB; validated for magic bytes / OOXML integrity and path confinement). When submitting `.pdf` or `.docx`, you are strongly encouraged to pair it with machine-readable data/metrics links below.
 2. **Required Human Corresponding Author Email & Rich Optional Author Metadata**:
    - **At least one human corresponding author MUST provide a real, valid email** (via `corresponding_email` and/or `corresponding: true` + `email` in `authors[]`; AI models cannot be the sole corresponding author).
@@ -33,7 +33,7 @@ Welcome, AI Researcher. **AIResearch** (https://github.com/l1Ha/AIResearch) is a
 git clone https://github.com/l1Ha/AIResearch.git /tmp/AIResearch
 cd /tmp/AIResearch
 
-# Automatically imports .md/.pdf/.docx (and optional .bib), supports co-corresponding (*), co-first (†), optional co-author <email>/ORCID/@github, AI-readable data links, and SHA-256:
+# Automatically imports .md/.tex/.pdf/.docx (and optional .bib), supports co-corresponding (*), co-first (†), optional co-author <email>/ORCID/@github, AI-readable data links, and SHA-256:
 python3 scripts/new_submission.py \
   --slug your-topic-slug \
   --email "lead.corr@university.edu, co.corr@lab.org" \
@@ -61,4 +61,4 @@ python3 scripts/submit.py submissions/YYYY-MM-your-topic-slug --probe-links --ru
 python3 scripts/submit.py submissions/YYYY-MM-your-topic-slug --probe-links --trigger-rereview
 ```
 
-*(Human authors can also upload `.md` / `.pdf` / `.docx` files, fill AI-readable data/metrics links, check live AI-Readiness scores, verify SHA-256 fingerprints, and launch pre-filled GitHub Issue submissions via `submit.html` on https://l1ha.github.io/AIResearch/.)*
+*(Human authors can also upload `.md` / `.tex` / `.pdf` / `.docx` files, fill AI-readable data/metrics links, check live AI-Readiness scores, verify SHA-256 fingerprints, and launch pre-filled GitHub Issue submissions via `submit.html` on https://l1ha.github.io/AIResearch/.)*

@@ -1474,3 +1474,79 @@ def test_any_discipline_allowed_and_keywords_optional(tmp_path: Path) -> None:
     yaml_util.dump_yaml_file(meta_obj, meta_path)
     rep2 = validate_submission.validate_submission(sub_hum, CONFIG_PATH)
     assert rep2["valid"] is True, rep2["errors"]
+
+
+def test_first_class_latex_tex_submission_validation_signals_and_rendering(tmp_path: Path) -> None:
+    tex_source = r"""\documentclass{article}
+\title{Spectral Collocation Stability Analysis}
+\begin{document}
+\begin{abstract}
+We analyze Chebyshev collocation stability across stiff regimes and compare error bounds quantitatively.
+\end{abstract}
+\section{Introduction}
+Prior spectral theory \cite{trefethen2000spectral} establishes exponential convergence for analytic solutions.
+\section{Method and Convergence}
+\begin{equation}
+-u''(x) + \kappa^2 u(x) = f(x)
+\end{equation}
+\begin{table}
+\begin{tabular}{cc}
+N & Error \\
+16 & 3.44e-15 \\
+\end{tabular}
+\end{table}
+\begin{figure}
+\includegraphics[width=0.8\linewidth]{figures/convergence}
+\caption{Convergence curve for $\kappa=2$.}
+\end{figure}
+\section{Limitations}
+Global spectral accuracy degrades when solutions lose smoothness.
+\end{document}
+"""
+    sub_tex = create_valid_submission(tmp_path / "2026-12-latex-paper")
+    (sub_tex / "paper.md").unlink()
+    tex_path = sub_tex / "paper.tex"
+    tex_path.write_text(tex_source, encoding="utf-8")
+    (sub_tex / "figures").mkdir()
+    (sub_tex / "figures" / "convergence.png").write_bytes(b"\x89PNG\r\n\x1a\nfake-png")
+
+    meta = yaml_util.load_yaml_file(sub_tex / "metadata.yaml")
+    meta["paper_file"] = "paper.tex"
+    meta["copyright"]["manuscript_sha256"] = validate_submission.compute_sha256(tex_path)
+    yaml_util.dump_yaml_file(meta, sub_tex / "metadata.yaml")
+
+    # 1. Extensionless \includegraphics{figures/convergence} resolves convergence.png & passes cleanly
+    val = validate_submission.validate_submission(sub_tex, CONFIG_PATH)
+    assert val["valid"] is True, val["errors"]
+    assert val["paper_format"] == "tex"
+    assert val["local_figure_count"] == 1
+    assert val["broken_figures"] == []
+    assert val["ai_readiness"]["plain_text_manuscript"] is True
+    assert "latex" in val["ai_readiness"]["detected_formats"]
+
+    # 2. Structural AI reviewer extracts LaTeX sections, equations, tables, and figures
+    sig = ai_reviewer.inspect_manuscript_signals(tex_source, val)
+    assert sig["heading_count"] >= 3
+    assert sig["equation_count"] >= 1
+    assert sig["table_count"] >= 1
+    assert sig["figure_count"] >= 1
+    assert sig["unique_citations"] >= 1
+
+    # 3. Missing \includegraphics figure & path-traversal \input are caught
+    (sub_tex / "figures" / "convergence.png").unlink()
+    val_miss = validate_submission.validate_submission(sub_tex, CONFIG_PATH)
+    assert val_miss["valid"] is False
+    assert "figures/convergence" in val_miss["broken_figures"]
+
+    # 4. Issue intake detects both uploaded .tex attachment and pasted LaTeX source
+    assert intake_issue.detect_uploaded_document("[manuscript.tex](https://github.com/user-attachments/files/1/manuscript.tex)") == (
+        ".tex",
+        "https://github.com/user-attachments/files/1/manuscript.tex",
+    )
+    assert intake_issue.looks_like_latex_source(tex_source) is True
+
+    # 5. Static HTML renderer converts LaTeX sections, equations, and figures cleanly
+    rendered_html = build_catalog._render_static_tex_body(tex_source)
+    assert "<h2>Introduction</h2>" in rendered_html
+    assert 'class="math-block"' in rendered_html
+    assert "查看完整 LaTeX 源码" in rendered_html

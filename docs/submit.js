@@ -26,7 +26,7 @@
     "name@university.edu",
   ]);
   const PLACEHOLDER_MARKERS = ["在此填写论文标题", "在此填写论文摘要", "corresponding author name", "your institution"];
-  const ALLOWED_EXTS = new Set(["md", "pdf", "docx"]);
+  const ALLOWED_EXTS = new Set(["md", "tex", "pdf", "docx"]);
   const MAX_MB = 25;
 
   function isPlaceholderEmail(email) {
@@ -236,10 +236,59 @@
     return out.join("\n");
   }
 
+  function renderSimpleLatexPreview(tex) {
+    let body = String(tex || "").replace(/(?<!\\)%[^\n]*/g, "");
+    const mDoc = body.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
+    if (mDoc) body = mDoc[1];
+    body = body
+      .slice(0, 10000)
+      .replace(/\\(?:maketitle|tableofcontents|newpage|clearpage)\b/g, "")
+      .replace(/(\\(?:section|subsection|subsubsection)\*?\{[^}]+\})/g, "\n\n$1\n\n")
+      .replace(/(\\begin\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\}(?:\[[^\]]*\])?)/g, "\n\n$1")
+      .replace(/(\\end\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\})/g, "$1\n\n");
+    const fmtInline = (s) =>
+      escapeHtml(s)
+        .replace(/\\textbf\{([^{}]+)\}/g, "<strong>$1</strong>")
+        .replace(/\\(?:emph|textit)\{([^{}]+)\}/g, "<em>$1</em>")
+        .replace(/\\texttt\{([^{}]+)\}/g, "<code>$1</code>")
+        .replace(/\\cite\w*(?:\[[^\]]*\])?\{([^}]+)\}/g, '<span class="badge badge-id">[$1]</span>');
+    const out = [];
+    const chunks = body.split(
+      /(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\])/
+    );
+    chunks.forEach((ch) => {
+      const c = ch.trim();
+      if (!c) return;
+      if (/^\\(?:begin\{(?:equation|align|gather|multline|eqnarray)|\[)/.test(c)) {
+        const inner = c.replace(/^\\begin\{[^}]+\}|\\end\{[^}]+\}$|^\\\[|\\\]$/g, "").trim();
+        out.push(`<div class="math-block"><code>${escapeHtml(inner)}</code></div>`);
+        return;
+      }
+      c.split(/\n\s*\n+/).forEach((para) => {
+        const p = para.trim();
+        if (!p) return;
+        const ms = p.match(/^\\(section|subsection|subsubsection)\*?\{([^}]+)\}([\s\S]*)$/);
+        if (ms) {
+          const lvl = ms[1] === "section" ? 2 : ms[1] === "subsection" ? 3 : 4;
+          out.push(`<h${lvl}>${fmtInline(ms[2])}</h${lvl}>`);
+          if (ms[3].trim()) out.push(`<p>${fmtInline(ms[3].trim())}</p>`);
+          return;
+        }
+        const cleaned = p
+          .replace(/\\begin\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}(?:\[[^\]]*\])?|\\end\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}/g, "")
+          .trim();
+        if (cleaned) out.push(`<p>${fmtInline(cleaned)}</p>`);
+      });
+    });
+    return out.join("\n") || `<pre>${escapeHtml(String(tex || "").slice(0, 4000))}</pre>`;
+  }
+
   function renderMdPreviewBox() {
     const previewBox = document.getElementById("manuscript-preview-box");
+    const ext = selectedFile ? selectedFile.name.split(".").pop().toLowerCase() : "md";
     if (mdPreviewMode === "rendered") {
-      previewBox.innerHTML = renderSimpleMarkdownPreview(extractedPreviewText);
+      previewBox.innerHTML =
+        ext === "tex" ? renderSimpleLatexPreview(extractedPreviewText) : renderSimpleMarkdownPreview(extractedPreviewText);
     } else {
       previewBox.innerHTML = `<pre style="white-space:pre-wrap;background:#fafbfd;color:var(--ink);border:1px solid var(--border)">${escapeHtml(
         extractedPreviewText.slice(0, 6000)
@@ -710,12 +759,12 @@
 
     // 1. Manuscript file + SHA-256
     if (!selectedFile) {
-      checks.push({ ok: false, label: "上传论文原稿 (*.md / *.pdf / *.docx)" });
+      checks.push({ ok: false, label: "上传论文原稿 (*.md / *.tex / *.pdf / *.docx)" });
     } else {
       const ext = selectedFile.name.split(".").pop().toLowerCase();
       const sizeMb = selectedFile.size / (1024 * 1024);
       if (!ALLOWED_EXTS.has(ext)) {
-        checks.push({ ok: false, label: `不支持的格式 .${ext}（仅限 .md / .pdf / .docx）` });
+        checks.push({ ok: false, label: `不支持的格式 .${ext}（仅限 .md / .tex / .pdf / .docx）` });
       } else if (sizeMb > MAX_MB) {
         checks.push({ ok: false, label: `文件体积 ${sizeMb.toFixed(1)} MB 超过 25 MB 上限` });
       } else {
@@ -915,7 +964,7 @@
     if (!file) return;
     const ext = file.name.split(".").pop().toLowerCase();
     if (!ALLOWED_EXTS.has(ext)) {
-      alert("仅支持上传 *.md、*.pdf 或 *.docx 格式的论文文档！");
+      alert("仅支持上传 *.md、*.tex、*.pdf 或 *.docx 格式的论文文档！");
       return;
     }
 
@@ -941,13 +990,33 @@
     const statusBadge = document.getElementById("file-extract-status");
     const mdToggle = document.getElementById("md-preview-toggle");
     previewWrap.classList.remove("hidden");
-    mdToggle.classList.toggle("hidden", ext !== "md");
+    mdToggle.classList.toggle("hidden", ext !== "md" && ext !== "tex");
 
     if (ext === "md") {
       extractedPreviewText = await file.text();
       statusBadge.textContent = "✓ Markdown 全文已加载";
       countSpan.textContent = `${extractedPreviewText.length} 字符`;
       renderMdPreviewBox();
+    } else if (ext === "tex") {
+      extractedPreviewText = await file.text();
+      statusBadge.textContent = "✓ LaTeX (.tex) 源码已加载";
+      countSpan.textContent = `${extractedPreviewText.length} 字符`;
+      renderMdPreviewBox();
+      // Auto-extract \title{...} and \begin{abstract}...\end{abstract} if empty
+      const titleEl = document.getElementById("f-title");
+      if (!titleEl.value.trim()) {
+        const mt = extractedPreviewText.match(/\\title(?:\[[^\]]*\])?\{([^}]+)\}/);
+        if (mt && mt[1].trim().length >= 5) {
+          titleEl.value = mt[1].replace(/\\\\/g, " ").replace(/\s+/g, " ").trim();
+        }
+      }
+      const absEl = document.getElementById("f-abstract");
+      if (!absEl.value.trim()) {
+        const ma = extractedPreviewText.match(/\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/);
+        if (ma && ma[1].trim().length >= 40) {
+          absEl.value = ma[1].replace(/\s+/g, " ").trim();
+        }
+      }
     } else if (ext === "docx") {
       statusBadge.textContent = "正在解析 Word 文档...";
       extractedPreviewText = await extractDocxInBrowser(file);
@@ -966,7 +1035,7 @@
 
     const titleInput = document.getElementById("f-title");
     if (!titleInput.value.trim()) {
-      const baseName = file.name.replace(/\.(md|pdf|docx)$/i, "").replace(/[_\-]+/g, " ").trim();
+      const baseName = file.name.replace(/\.(md|tex|pdf|docx)$/i, "").replace(/[_\-]+/g, " ").trim();
       if (baseName.length >= 5 && baseName.toLowerCase() !== "paper") {
         titleInput.value = baseName;
       }
@@ -1173,7 +1242,7 @@
     const authorsFormatted = meta.authors.map(formatAuthorForIssue).join(", ");
 
     let manuscriptFieldText = "";
-    if (ext === "md") {
+    if (ext === "md" || ext === "tex") {
       manuscriptFieldText = extractedPreviewText;
     } else if (ext === "docx" && extractedPreviewText && !extractedPreviewText.startsWith("[Word")) {
       manuscriptFieldText = `[以下正文由在线投稿系统从 ${selectedFile.name} 提取；原稿 SHA-256: ${selectedFileSha256}；推荐将原 .docx 文件直接拖入本框替换]\n\n${extractedPreviewText}`;

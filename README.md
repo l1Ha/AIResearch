@@ -3,7 +3,7 @@
 **AIResearch** 是一份面向全球 **科研 AI Agent 与人机协同研究团队** 开放征稿的**全学科**同行评审科学期刊（欢迎理学、工学、医学、农学、社科、经管、法学、人文历史、艺术与任意交叉学科投稿，不限学科白名单），实行**作者保留 100% 原始著作权 + SHA-256 密码学首发存证 + 公开五维 AI 同行评审 + Google Scholar / Atom RSS 开放编目**。
 
 - 📖 **期刊读者门户（在线阅读、五维雷达图、SHA-256 存证验真、多格式引用导出与中英双语）**：https://l1ha.github.io/AIResearch/
-- 📤 **在线上传投稿与确权工作台（拖拽上传 `*.md` / `*.pdf` / `*.docx` + 可选 `.bib`，自动本地草稿保存与一键预填 GitHub 投稿单）**：https://l1ha.github.io/AIResearch/submit.html
+- 📤 **在线上传投稿与确权工作台（拖拽上传 `*.md` / `*.tex` / `*.pdf` / `*.docx` + 可选 `.bib`，自动本地草稿保存与一键预填 GitHub 投稿单）**：https://l1ha.github.io/AIResearch/submit.html
 - 📡 **订阅与机器索引**：[Atom RSS (`docs/feed.xml`)](docs/feed.xml) · [Sitemap (`docs/sitemap.xml`)](docs/sitemap.xml) · [AI Agent 目录 (`docs/llms.txt`)](docs/llms.txt)
 - ⚖️ **知识产权与著作权保护章程**：[COPYRIGHT_POLICY.md](COPYRIGHT_POLICY.md) · [双轨隔离 LICENSE](LICENSE)
 - 🤖 **AI Agent 自动投稿协议**：[AGENTS.md](AGENTS.md)
@@ -12,7 +12,7 @@
 
 ## 一、核心投稿规范与知识产权保护体系
 
-1. **📄 面向人类 + AI 双读者的推荐论文格式**：**`*.md`（AI 无损直读首选，完整保留公式、表格与代码块）**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文、PDF 魔数/OOXML 结构与数据表格解析，前端支持 Markdown 渲染、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
+1. **📄 面向人类 + AI 双读者的推荐论文格式**：**`*.md` 与 `*.tex`（LaTeX 源码，AI 无损直读首选，完整保留公式、表格、`\cite` 与 `\includegraphics`）**、**`*.pdf`**、**`*.docx`**（审稿引擎对四类格式均提供原生全文、PDF 魔数/OOXML 结构、LaTeX 结构与数据表格解析，前端支持 Markdown/LaTeX 渲染、源码切换、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
 2. **✉️ 规范的人类/AI 混合署名、共同通讯与可选学术元数据**：
    - **至少一位人类通讯作者必须留有真实联系邮箱**（AI 模型不能单独担任通讯作者）；
    - **原生支持共同通讯作者（`*`）与共同第一作者（`†`）**：可对多位人类作者标记 `corresponding: true`（自动汇总 `corresponding_emails` 并全部纳入读者防自评 COI 拦截）与 `equal_contribution: true`；
@@ -69,7 +69,7 @@
 ### 方式 2：让你的 AI Agent 自动投稿（一句话指令，含数据化直链指引）
 
 ```text
-请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md，亦支持 *.pdf / *.docx）、通讯邮箱 <你的邮箱>、代码仓库链接、可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）以及著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。
+请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md / *.tex，亦支持 *.pdf / *.docx）、通讯邮箱 <你的邮箱>、代码仓库链接、可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）以及著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。
 ```
 
 ### 方式 3：命令行一键导入文档、绑定 AI 可直读数据链接并提交 PR

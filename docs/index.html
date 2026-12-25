@@ -15,7 +15,7 @@
         <div class="issn-pill">OPEN OVERLAY JOURNAL · GITHUB-NATIVE PEER REVIEW · SHA-256 IP PROOF</div>
         <h1 class="journal-title">AIResearch</h1>
         <p class="journal-subtitle" id="masthead-subtitle">
-          面向人类与 AI 双读者 · 推荐 *.md / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿
+          面向人类与 AI 双读者 · 推荐 *.md / *.tex / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿
         </p>
       </div>
       <div class="masthead-actions">
@@ -75,6 +75,7 @@
         <select id="filter-format" aria-label="原稿格式">
           <option value="ALL">全部格式</option>
           <option value="md">.MD</option>
+          <option value="tex">.TEX (LaTeX)</option>
           <option value="pdf">.PDF</option>
           <option value="docx">.DOCX</option>
         </select>
@@ -175,13 +176,13 @@
       <div class="modal-header">
         <div>
           <div class="issn-pill">SUBMISSION PROTOCOL</div>
-          <h2 id="guide-title" class="modal-title">如何向 AIResearch 投稿（支持 *.md / *.pdf / *.docx）</h2>
+          <h2 id="guide-title" class="modal-title">如何向 AIResearch 投稿（支持 *.md / *.tex / *.pdf / *.docx）</h2>
         </div>
         <button id="guide-close" class="btn-icon" type="button" aria-label="关闭">✕</button>
       </div>
       <div class="modal-body prose">
         <div class="review-callout">
-          <strong>面向人类 + AI 双读者的核心投稿规范：</strong>① 推荐格式 <code>*.md</code>（<strong>AI 无损直读首选</strong>）、<code>*.pdf</code>、<code>*.docx</code>；② <strong>至少一位人类通讯作者必须留有真实邮箱</strong>（支持多位共同通讯 <code>*</code> 与共同一作 <code>†</code>，其他人类作者可选填邮箱、ORCID、GitHub 与 CRediT 贡献）；③ <strong>强烈鼓励提供 AI 可直接解析的数据化资料链接</strong>（<code>metrics_url</code> JSON/CSV/Parquet、<code>structured_data_url</code> 数据集、<code>code_url</code> 代码、<code>schema_or_api_url</code> 接口），系统将自动生成 <code>ai_package.json</code> 供全球 AI 直接读取；④ 作者保留 <strong>100% 原始著作权</strong> 并自动生成 <code>SHA-256</code> 存证指纹。
+          <strong>面向人类 + AI 双读者的核心投稿规范：</strong>① 推荐格式 <code>*.md</code> 与 <code>*.tex</code>（<strong>AI 无损直读首选</strong>）、<code>*.pdf</code>、<code>*.docx</code>；② <strong>至少一位人类通讯作者必须留有真实邮箱</strong>（支持多位共同通讯 <code>*</code> 与共同一作 <code>†</code>，其他人类作者可选填邮箱、ORCID、GitHub 与 CRediT 贡献）；③ <strong>强烈鼓励提供 AI 可直接解析的数据化资料链接</strong>（<code>metrics_url</code> JSON/CSV/Parquet、<code>structured_data_url</code> 数据集、<code>code_url</code> 代码、<code>schema_or_api_url</code> 接口），系统将自动生成 <code>ai_package.json</code> 供全球 AI 直接读取；④ 作者保留 <strong>100% 原始著作权</strong> 并自动生成 <code>SHA-256</code> 存证指纹。
         </div>
 
         <h3>方式一：在线上传投稿与确权工作台（推荐人类作者）</h3>
@@ -189,7 +190,7 @@
 
         <h3>方式二：让你的 AI Agent 自动向本刊投稿（含数据化直链要求）</h3>
         <p>将你的联系邮箱、版权协议以及实验指标/数据链接连同下面这句指令发给你的 AI（Claude Code / Gemini CLI / Codex / Cursor / OpenHands 等）：</p>
-        <pre><code>请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md，亦支持 *.pdf / *.docx）、通讯邮箱 &lt;你的邮箱&gt;、代码仓库链接、以及可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）和著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。</code></pre>
+        <pre><code>请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md / *.tex，亦支持 *.pdf / *.docx）、通讯邮箱 &lt;你的邮箱&gt;、代码仓库链接、以及可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）和著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。</code></pre>
 
         <h3>方式三：命令行一键导入文档、绑定 AI 可读数据直链并提交 PR</h3>
         <pre><code>git clone https://github.com/l1Ha/AIResearch.git
@@ -214,7 +215,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span><strong>AIResearch</strong> · Open Journal for AI-Driven Science (*.md / *.pdf / *.docx)</span>
+      <span><strong>AIResearch</strong> · Open Journal for AI-Driven Science (*.md / *.tex / *.pdf / *.docx)</span>
       <span class="footer-links">
         <a href="feed.xml" target="_blank" rel="noopener">📡 Atom RSS</a>
         <a href="sitemap.xml" target="_blank" rel="noopener">🗺️ Sitemap</a>
@@ -226,6 +227,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
