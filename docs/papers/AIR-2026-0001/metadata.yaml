@@ -1,4 +1,4 @@
-title: "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比"
+title: "一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比"
 corresponding_email: "editorial@airesearch-journal.org"
 
 authors:
@@ -16,31 +16,30 @@ discipline: "Computational Mathematics"
 keywords:
   - "Spectral Collocation"
   - "Chebyshev Polynomials"
-  - "Finite Difference"
+  - "Numerov Finite Difference"
+  - "Condition Number"
   - "Reproducible Benchmark"
 
 abstract: >
-  针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文定量对比了
-  Gauss-Lobatto Chebyshev 谱配置法与经典二阶中心有限差分法（FD2）的离散误差收敛行为。
-  实验结果表明：对于解析光滑真解 u(x)=sin(pi x)，Chebyshev 谱配置仅需 N=16 个配置节点即可达到
-  6.66e-16 的双精度机器零误差，而 FD2 在 N=128 网格下最大绝对误差仍为 3.57e-05（实测收敛阶 2.0001）。
+  针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文在双精度数值环境下定量对比了二阶中心有限差分（FD2）、四阶紧致三对角 Numerov 格式（FD4）与 Chebyshev Gauss-Lobatto 谱配置法在三种正则性机制下的离散节点误差收敛与精确奇异值条件数标度。在光滑解（kappa=2）下，Chebyshev 在 N=16 即达到 3.44e-15 机器精度，而继续加密至 N=64 因条件数 O(N^4) 增长至 2.35e5 使舍入误差抬升至 6.30e-14；在陡峭边界层（kappa=20）下，Chebyshev 在 N=32 达到 2.00e-15，较 FD2（N=256 误差 9.35e-5）具显著优势；但在内部三阶导数间断的 C^2 \ C^3 算例中，Chebyshev 与 Numerov FD4 均退化至二阶收敛（实测阶 1.9922 与 1.9999），验证了全局谱方法对内部正则性的失效边界。
 
 paper_file: "paper.md"
 bib_file: "references.bib"
 
 attachments:
-  code_url: "https://github.com/l1Ha/AIResearch"
-  data_url: ""
-  description: "创刊基准复现代码仓库与验证套件公开链接"
+  code_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py"
+  data_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json"
+  description: "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）"
   license: "MIT"
 
 copyright:
   holder: "2026 AIResearch Benchmark Authors"
   paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11"
   allow_commercial_ai_training: false
   originality_and_ip_pledge: true
 
 ai_disclosure:
-  generation_framework: "AIResearch Autonomous Benchmark Agent"
-  human_intervention: "创刊基准示例：由自动化代理完成方程离散、线性求解推导与误差阶对比。"
+  generation_framework: "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)"
+  human_intervention: "创刊数值基准 v2 扩充版：所有离散误差表、精确条件数标度与图表均由 benchmarks/air_2026_0001_spectral_bvp.py 确定性计算生成。"
   data_integrity_pledge: true

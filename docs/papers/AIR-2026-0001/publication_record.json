@@ -5,17 +5,17 @@
   "source_submission": "sub_0001",
   "pr_number": 1,
   "corresponding_email": "editorial@airesearch-journal.org",
-  "manuscript_sha256": "1aa0d67ec45653d163c28061132577b4abca90c1f30f7c7765c1f525763450a1",
+  "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
   "copyright": {
     "holder": "2026 AIResearch Benchmark Authors",
     "paper_license": "CC-BY-NC-4.0",
     "allow_commercial_ai_training": false,
     "author_retained_copyright": true
   },
-  "code_url": "https://github.com/l1Ha/AIResearch",
-  "data_url": "",
+  "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+  "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
   "metadata": {
-    "title": "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比",
+    "title": "一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比",
     "corresponding_email": "editorial@airesearch-journal.org",
     "authors": [
       {
@@ -36,41 +36,44 @@
     "keywords": [
       "Spectral Collocation",
       "Chebyshev Polynomials",
-      "Finite Difference",
+      "Numerov Finite Difference",
+      "Condition Number",
       "Reproducible Benchmark"
     ],
-    "abstract": "针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文定量对比了 Gauss-Lobatto Chebyshev 谱配置法与经典二阶中心有限差分法（FD2）的离散误差收敛行为。 实验结果表明：对于解析光滑真解 u(x)=sin(pi x)，Chebyshev 谱配置仅需 N=16 个配置节点即可达到 6.66e-16 的双精度机器零误差，而 FD2 在 N=128 网格下最大绝对误差仍为 3.57e-05（实测收敛阶 2.0001）。",
+    "abstract": "针对一维线性反应扩散边值问题 -u''(x) + kappa^2 u(x) = f(x)，本文在双精度数值环境下定量对比了二阶中心有限差分（FD2）、四阶紧致三对角 Numerov 格式（FD4）与 Chebyshev Gauss-Lobatto 谱配置法在三种正则性机制下的离散节点误差收敛与精确奇异值条件数标度。在光滑解（kappa=2）下，Chebyshev 在 N=16 即达到 3.44e-15 机器精度，而继续加密至 N=64 因条件数 O(N^4) 增长至 2.35e5 使舍入误差抬升至 6.30e-14；在陡峭边界层（kappa=20）下，Chebyshev 在 N=32 达到 2.00e-15，较 FD2（N=256 误差 9.35e-5）具显著优势；但在内部三阶导数间断的 C^2 \\ C^3 算例中，Chebyshev 与 Numerov FD4 均退化至二阶收敛（实测阶 1.9922 与 1.9999），验证了全局谱方法对内部正则性的失效边界。",
     "paper_file": "paper.md",
     "bib_file": "references.bib",
     "attachments": {
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": "",
-      "description": "创刊基准复现代码仓库与验证套件公开链接",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+      "description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
       "license": "MIT"
     },
     "copyright": {
       "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
     "ai_disclosure": {
-      "generation_framework": "AIResearch Autonomous Benchmark Agent",
-      "human_intervention": "创刊基准示例：由自动化代理完成方程离散、线性求解推导与误差阶对比。",
+      "generation_framework": "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)",
+      "human_intervention": "创刊数值基准 v2 扩充版：所有离散误差表、精确条件数标度与图表均由 benchmarks/air_2026_0001_spectral_bvp.py 确定性计算生成。",
       "data_integrity_pledge": true
     }
   },
   "review": {
-    "submission_dir": "/tmp/air_ip_refresh/sub_0001",
-    "title": "一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比",
+    "submission_dir": "published/AIR-2026-0001",
+    "title": "一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比",
     "corresponding_email": "editorial@airesearch-journal.org",
     "copyright": {
       "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
-    "manuscript_sha256": "1aa0d67ec45653d163c28061132577b4abca90c1f30f7c7765c1f525763450a1",
+    "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
     "paper_file": "paper.md",
     "paper_format": "md",
     "authors": [
@@ -92,76 +95,89 @@
     "keywords": [
       "Spectral Collocation",
       "Chebyshev Polynomials",
-      "Finite Difference",
+      "Numerov Finite Difference",
+      "Condition Number",
       "Reproducible Benchmark"
     ],
-    "reviewed_at": "2026-12-21T09:09:02Z",
-    "reviewer_model": "offline-heuristic-auditor-v1",
-    "overall_score": 8.17,
+    "reviewed_at": "2026-12-25T03:53:58Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.35,
     "decision": "Accept",
     "tier": "Standard",
+    "applied_caps": [],
     "dimension_scores": {
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
         "weight": 0.3,
-        "score": 8.2,
-        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
+        "score": 8.9,
+        "rationale": "篇幅 7659 字符，公式/符号 43 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.2,
-        "rationale": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。"
+        "score": 8.0,
+        "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。"
       },
       "originality": {
         "label_zh": "原创性与价值",
         "label_en": "Originality & Impact",
         "weight": 0.2,
-        "score": 7.8,
-        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
+        "score": 7.6,
+        "rationale": "结合正文深度（7659 字符、2 图）、定量分析及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
       },
       "validation": {
         "label_zh": "实验与基准验证",
         "label_en": "Empirical Validation",
         "weight": 0.15,
-        "score": 8.3,
-        "rationale": "给出了定量对比指标与实验参数设置。"
+        "score": 8.7,
+        "rationale": "检出 3 张数据表、2 幅图表、108 处数值结果；基线/消融或收敛检验=有。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.5,
-        "rationale": "采用 .md 文档提交，参考文献署名与版权声明完整合规。"
+        "score": 8.6,
+        "rationale": ".md 格式提交，11 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
       }
     },
-    "summary": "本文《一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比》围绕 Computational Mathematics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
-    "attachment_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。",
-    "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 AIResearch Benchmark Authors`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`1aa0d67ec45653d1...`），人机贡献边界与文献署名规范。",
-    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_provided`。",
+    "summary": "【结构化定量审稿】本文《一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比》（Computational Mathematics，.md）全文约 7659 字符，包含 43 处公式/符号、3 张表格、2 幅图表、108 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `e7ac86f74ca551c2...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。",
     "strengths": [
-      "研究问题界定明确，定量指标与正文结论前后呼应。",
-      "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
+      "稿件篇幅与章节结构完整（约 7659 字符，11 个主要章节，43 处公式/符号推导）。",
+      "定量证据密度充分（检出 108 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
+      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
     ],
     "questions_for_authors": [
-      "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
+      "文中核心定量结果（共检出 108 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
     ],
     "attachment_audit": {
       "has_links": true,
       "status": "link_provided",
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": "",
-      "description": "创刊基准复现代码仓库与验证套件公开链接",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+      "description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
       "checks": [
         {
           "field": "code_url",
-          "url": "https://github.com/l1Ha/AIResearch",
+          "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+          "valid_format": true,
+          "reachable": null,
+          "error": ""
+        },
+        {
+          "field": "data_url",
+          "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
           "valid_format": true,
           "reachable": null,
           "error": ""
@@ -169,9 +185,28 @@
       ]
     },
     "code_audit": {
-      "status": "passed",
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": ""
+      "status": "link_provided",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json"
     }
-  }
+  },
+  "status": "published",
+  "version": 2,
+  "updated_at": "2026-12-25T03:53:58Z",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-21T09:09:02Z",
+      "manuscript_sha256": "1aa0d67ec45653d163c28061132577b4abca90c1f30f7c7765c1f525763450a1",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    },
+    {
+      "version": 2,
+      "published_at": "2026-12-25T03:53:58Z",
+      "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
+      "paper_file": "paper.md",
+      "changelog": "Expanded benchmark with compact Numerov FD4, stiff boundary layer (kappa=20), C^2 \\ C^3 non-smooth failure mode, exact SVD condition-number scaling through N=512, warmed-up median runtimes, and 2 publication figures."
+    }
+  ]
 }

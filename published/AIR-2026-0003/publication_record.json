@@ -3,7 +3,7 @@
   "published_at": "2026-12-22T07:34:02Z",
   "published_date": "2026-12-22",
   "source_submission": "2026-12-tdwp-circular-orientation",
-  "pr_number": null,
+  "pr_number": 2,
   "corresponding_email": "lih_ao@outlook.com",
   "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
   "copyright": {
@@ -65,7 +65,7 @@
     }
   },
   "review": {
-    "submission_dir": "submissions/2026-12-tdwp-circular-orientation",
+    "submission_dir": "published/AIR-2026-0003",
     "title": "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究",
     "corresponding_email": "lih_ao@outlook.com",
     "copyright": {
@@ -75,7 +75,7 @@
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
-    "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+    "manuscript_sha256": "aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7",
     "paper_file": "paper.md",
     "paper_format": "md",
     "authors": [
@@ -103,62 +103,67 @@
       "photoionization",
       "GPU acceleration"
     ],
-    "reviewed_at": "2026-12-22T07:34:02Z",
-    "reviewer_model": "offline-heuristic-auditor-v1",
-    "overall_score": 8.32,
+    "reviewed_at": "2026-12-25T03:53:58Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.7,
     "decision": "Accept",
-    "tier": "Standard",
+    "tier": "Featured",
+    "applied_caps": [],
     "dimension_scores": {
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
         "weight": 0.3,
-        "score": 8.2,
-        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
+        "score": 8.9,
+        "rationale": "篇幅 12523 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.8,
-        "rationale": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。"
+        "score": 8.9,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。"
       },
       "originality": {
         "label_zh": "原创性与价值",
         "label_en": "Originality & Impact",
         "weight": 0.2,
-        "score": 7.8,
-        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
+        "score": 8.5,
+        "rationale": "结合正文深度（12523 字符、17 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
       },
       "validation": {
         "label_zh": "实验与基准验证",
         "label_en": "Empirical Validation",
         "weight": 0.15,
-        "score": 8.3,
-        "rationale": "给出了定量对比指标与实验参数设置。"
+        "score": 8.1,
+        "rationale": "检出 0 张数据表、17 幅图表、57 处数值结果；基线/消融或收敛检验=有。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.5,
-        "rationale": "采用 .md 文档提交，参考文献署名与版权声明完整合规。"
+        "score": 8.9,
+        "rationale": ".md 格式提交，23 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
       }
     },
-    "summary": "本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》围绕 Computational Physics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
-    "attachment_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。",
-    "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 LI Hao`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`a47cdbf01489e8fb...`），人机贡献边界与文献署名规范。",
-    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`），链接核验状态为 `link_verified`。",
+    "summary": "【结构化定量审稿】本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》（Computational Physics，.md）全文约 12523 字符，包含 1 处公式/符号、0 张表格、17 幅图表、57 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `aff7f387ef35bc99...`，检出引用/BibTeX 10 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。",
     "strengths": [
-      "研究问题界定明确，定量指标与正文结论前后呼应。",
-      "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
+      "稿件篇幅与章节结构完整（约 12523 字符，23 个主要章节，1 处公式/符号推导）。",
+      "定量证据密度充分（检出 57 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 10 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
+      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。"
     ],
     "questions_for_authors": [
-      "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
+      "文中核心定量结果（共检出 57 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/TDWP-Laser-Diatomic` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -169,11 +174,12 @@
       "checks": [
         {
           "url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
+          "final_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
           "reachable": true,
           "http_status": 200,
           "content_type": "text/html; charset=utf-8",
-          "elapsed_sec": 0.2848,
-          "preview": "Title: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub\nExcerpt: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FTDWP-Laser-Diatomic\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E\\u0026source=header-repo\\u0026source_repo=l1Ha%2FTDWP-Laser-Diatomic\",\"signup_enabled\":true,\"is_signup_controller\":false,\"show_search_and_nav\":true,\"hide_search\":false,\"private_mode_enabled\":false,\"should_use_dotcom_links\":true,\"auth_hydro_click\":\"{\\\"event_type\\\":\\\"authentication.click\\\",\\\"payload\\\":{\\\"location_in_page\\\":\\\"site header menu\\\",\\\"repository_id\\\"",
+          "elapsed_sec": 1.1849,
+          "preview": "Title: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub\nExcerpt: GitHub - l1Ha/TDWP-Laser-Diatomic · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FTDWP-Laser-Diatomic\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E\\u0026source=header-repo\\u0026source_repo=l1Ha%2FTDWP-Laser-Diatomic\",\"signup_enabled\":true,\"is_signup_controller\":false,\"show_search_and_nav\":true,\"hide_search\":false,\"private_mode_enabled\":false,\"should_use_dotcom_links\":true,\"auth_hydro_click\":\"{\\\"event_type\\\":\\\"authentication.click\\",
           "error": "",
           "field": "code_url",
           "valid_format": true
@@ -194,5 +200,6 @@
       "manuscript_sha256": "aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7",
       "supersedes_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
     }
-  ]
+  ],
+  "updated_at": "2026-12-25T03:53:59Z"
 }

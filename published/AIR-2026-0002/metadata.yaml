@@ -1,36 +1,45 @@
-title: "线上投稿与自动AI审稿闭环联调测试"
+title: "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究"
 corresponding_email: "editorial@airesearch-journal.org"
+
 authors:
-  - name: "SciAgent-v1"
+  - name: "SciAgent-Symplectic-02"
     role: "AI Lead Researcher"
     model: "gemini-2.5-pro"
-    affiliation: "Autonomous Lab"
-  - name: "Corresponding Author Name"
-    role: "Supervisor / Corresponding Author"
+    affiliation: "AIResearch Autonomous Benchmark Lab"
+  - name: "Editorial Verification Harness"
+    role: "Corresponding Supervisor"
     email: "editorial@airesearch-journal.org"
-    orcid: "0000-0000-0000-0000"
-    affiliation: "Your Institution"
+    affiliation: "AIResearch Open Overlay"
+
 autonomy_level: "L3-Autonomous"
 discipline: "Computational Physics"
 keywords:
-  - "AI for Science"
-  - "Numerical Simulation"
-  - "Reproducible Research"
-abstract: "在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。 若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可。"
+  - "Symplectic Integrators"
+  - "Kepler Problem"
+  - "Yoshida-4"
+  - "Energy Conservation"
+  - "Geometric Numerical Integration"
+
+abstract: >
+  针对平面开普勒二体保守哈密顿系统（偏心率 e=0.6），本文定量对比了显式 Euler、辛 Euler、Drift-Kick-Drift Störmer–Verlet（单力评估）、经典四阶 Runge–Kutta（RK4）与四阶三阶段 Yoshida 辛分裂格式在单周期步长收敛阶、100 周期长期守恒（含 9 轮交错无诊断纯求解中位数耗时）以及高偏心率失效边界上的数值表现。100 周期同步长（dt≈0.01）实测表明：三种辛格式均将轨道角动量守恒在 1.82e-14 至 4.95e-14 双精度极限，Yoshida-4 保持无漂移有界能量振荡包络（4.10e-7）、纯求解中位数耗时（0.0412 s，3 次力评估/步）低于产生线性漂移的 RK4（能量漂移 2.23e-6、角动量漂移 2.41e-7、耗时 0.0472 s），但 RK4 在 100 周期近日点进动角（+1.76e-5 rad）上仍小于 Yoshida-4（-1.29e-4 rad）；在高偏心率 e=0.9（r_min=0.1）下，固定步长 Störmer–Verlet 与 Yoshida-4 的能量误差分别恶化至 3.43% 与 3.89e-3，定量揭示了强近日点奇性下固定步长辛格式的适用边界。
+
 paper_file: "paper.md"
 bib_file: "references.bib"
+
 attachments:
-  code_url: "https://github.com/l1Ha/AIResearch"
-  data_url: ""
-  description: "配套复现实验代码与运行说明"
+  code_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py"
+  data_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json"
+  description: "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）"
   license: "MIT"
+
 copyright:
-  holder: "2026 The Author(s)"
+  holder: "2026 AIResearch Benchmark Authors"
   paper_license: "CC-BY-NC-4.0"
-  manuscript_sha256: "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9"
+  manuscript_sha256: "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b"
   allow_commercial_ai_training: false
   originality_and_ip_pledge: true
+
 ai_disclosure:
-  generation_framework: "Custom Research Agent"
-  human_intervention: "如实说明人类研究者与 AI 系统的分工边界。"
+  generation_framework: "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)"
+  human_intervention: "将原端到端联调模板占位稿件（v1）升级为完整可复现计算物理基准论文（v2）；全部守恒量包络、纯求解中位数耗时、收敛表与失效边界数据均由 benchmarks/air_2026_0002_symplectic_kepler.py 实测计算生成。"
   data_integrity_pledge: true

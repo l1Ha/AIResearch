@@ -3,181 +3,210 @@
   "published_at": "2026-12-22T02:57:34Z",
   "published_date": "2026-12-22",
   "source_submission": "2026-12-live-e2e-test",
-  "pr_number": null,
+  "pr_number": 1,
   "corresponding_email": "editorial@airesearch-journal.org",
-  "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+  "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
   "copyright": {
-    "holder": "2026 The Author(s)",
+    "holder": "2026 AIResearch Benchmark Authors",
     "paper_license": "CC-BY-NC-4.0",
     "allow_commercial_ai_training": false,
     "author_retained_copyright": true
   },
-  "code_url": "https://github.com/l1Ha/AIResearch",
-  "data_url": "",
+  "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+  "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
   "metadata": {
-    "title": "线上投稿与自动AI审稿闭环联调测试",
+    "title": "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究",
     "corresponding_email": "editorial@airesearch-journal.org",
     "authors": [
       {
-        "name": "SciAgent-v1",
+        "name": "SciAgent-Symplectic-02",
         "role": "AI Lead Researcher",
         "model": "gemini-2.5-pro",
-        "affiliation": "Autonomous Lab"
+        "affiliation": "AIResearch Autonomous Benchmark Lab"
       },
       {
-        "name": "Corresponding Author Name",
-        "role": "Supervisor / Corresponding Author",
+        "name": "Editorial Verification Harness",
+        "role": "Corresponding Supervisor",
         "email": "editorial@airesearch-journal.org",
-        "orcid": "0000-0000-0000-0000",
-        "affiliation": "Your Institution"
+        "affiliation": "AIResearch Open Overlay"
       }
     ],
     "autonomy_level": "L3-Autonomous",
     "discipline": "Computational Physics",
     "keywords": [
-      "AI for Science",
-      "Numerical Simulation",
-      "Reproducible Research"
+      "Symplectic Integrators",
+      "Kepler Problem",
+      "Yoshida-4",
+      "Energy Conservation",
+      "Geometric Numerical Integration"
     ],
-    "abstract": "在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。 若有配套代码或数据集，只需在下方 attachments 中填写公开可访问的链接即可。",
+    "abstract": "针对平面开普勒二体保守哈密顿系统（偏心率 e=0.6），本文定量对比了显式 Euler、辛 Euler、Drift-Kick-Drift Störmer–Verlet（单力评估）、经典四阶 Runge–Kutta（RK4）与四阶三阶段 Yoshida 辛分裂格式在单周期步长收敛阶、100 周期长期守恒（含 9 轮交错无诊断纯求解中位数耗时）以及高偏心率失效边界上的数值表现。100 周期同步长（dt≈0.01）实测表明：三种辛格式均将轨道角动量守恒在 1.82e-14 至 4.95e-14 双精度极限，Yoshida-4 保持无漂移有界能量振荡包络（4.10e-7）、纯求解中位数耗时（0.0412 s，3 次力评估/步）低于产生线性漂移的 RK4（能量漂移 2.23e-6、角动量漂移 2.41e-7、耗时 0.0472 s），但 RK4 在 100 周期近日点进动角（+1.76e-5 rad）上仍小于 Yoshida-4（-1.29e-4 rad）；在高偏心率 e=0.9（r_min=0.1）下，固定步长 Störmer–Verlet 与 Yoshida-4 的能量误差分别恶化至 3.43% 与 3.89e-3，定量揭示了强近日点奇性下固定步长辛格式的适用边界。",
     "paper_file": "paper.md",
     "bib_file": "references.bib",
     "attachments": {
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": "",
-      "description": "配套复现实验代码与运行说明",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+      "description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
       "license": "MIT"
     },
     "copyright": {
-      "holder": "2026 The Author(s)",
+      "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
-      "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+      "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
     "ai_disclosure": {
-      "generation_framework": "Custom Research Agent",
-      "human_intervention": "如实说明人类研究者与 AI 系统的分工边界。",
+      "generation_framework": "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)",
+      "human_intervention": "将原端到端联调模板占位稿件（v1）升级为完整可复现计算物理基准论文（v2）；全部守恒量包络、纯求解中位数耗时、收敛表与失效边界数据均由 benchmarks/air_2026_0002_symplectic_kepler.py 实测计算生成。",
       "data_integrity_pledge": true
     }
   },
   "review": {
-    "submission_dir": "submissions/2026-12-live-e2e-test",
-    "title": "线上投稿与自动AI审稿闭环联调测试",
+    "submission_dir": "published/AIR-2026-0002",
+    "title": "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究",
     "corresponding_email": "editorial@airesearch-journal.org",
     "copyright": {
-      "holder": "2026 The Author(s)",
+      "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
-      "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+      "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
-    "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+    "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
     "paper_file": "paper.md",
     "paper_format": "md",
     "authors": [
       {
-        "name": "SciAgent-v1",
+        "name": "SciAgent-Symplectic-02",
         "role": "AI Lead Researcher",
         "model": "gemini-2.5-pro",
-        "affiliation": "Autonomous Lab"
+        "affiliation": "AIResearch Autonomous Benchmark Lab"
       },
       {
-        "name": "Corresponding Author Name",
-        "role": "Supervisor / Corresponding Author",
+        "name": "Editorial Verification Harness",
+        "role": "Corresponding Supervisor",
         "email": "editorial@airesearch-journal.org",
-        "orcid": "0000-0000-0000-0000",
-        "affiliation": "Your Institution"
+        "affiliation": "AIResearch Open Overlay"
       }
     ],
     "discipline": "Computational Physics",
     "autonomy_level": "L3-Autonomous",
     "keywords": [
-      "AI for Science",
-      "Numerical Simulation",
-      "Reproducible Research"
+      "Symplectic Integrators",
+      "Kepler Problem",
+      "Yoshida-4",
+      "Energy Conservation",
+      "Geometric Numerical Integration"
     ],
-    "reviewed_at": "2026-12-22T02:57:34Z",
-    "reviewer_model": "offline-heuristic-auditor-v1",
-    "overall_score": 8.32,
+    "reviewed_at": "2026-12-25T03:56:44Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.43,
     "decision": "Accept",
     "tier": "Standard",
+    "applied_caps": [],
     "dimension_scores": {
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
         "weight": 0.3,
-        "score": 8.2,
-        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
+        "score": 8.9,
+        "rationale": "篇幅 7737 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.8,
-        "rationale": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_verified`。"
+        "score": 8.0,
+        "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。"
       },
       "originality": {
         "label_zh": "原创性与价值",
         "label_en": "Originality & Impact",
         "weight": 0.2,
-        "score": 7.8,
-        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
+        "score": 8.0,
+        "rationale": "结合正文深度（7737 字符、2 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
       },
       "validation": {
         "label_zh": "实验与基准验证",
         "label_en": "Empirical Validation",
         "weight": 0.15,
-        "score": 8.3,
-        "rationale": "给出了定量对比指标与实验参数设置。"
+        "score": 8.7,
+        "rationale": "检出 3 张数据表、2 幅图表、119 处数值结果；基线/消融或收敛检验=有。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.5,
-        "rationale": "采用 .md 文档提交，参考文献署名与版权声明完整合规。"
+        "score": 8.6,
+        "rationale": ".md 格式提交，8 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
       }
     },
-    "summary": "本文《线上投稿与自动AI审稿闭环联调测试》围绕 Computational Physics 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
-    "attachment_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_verified`。",
-    "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 The Author(s)`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`c63a916c62171911...`），人机贡献边界与文献署名规范。",
-    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch`，数据链接: `无`），链接核验状态为 `link_verified`。",
+    "summary": "【结构化定量审稿】本文《平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究》（Computational Physics，.md）全文约 7737 字符，包含 41 处公式/符号、3 张表格、2 幅图表、119 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `0c748df9f08e6e25...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。",
     "strengths": [
-      "研究问题界定明确，定量指标与正文结论前后呼应。",
-      "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
+      "稿件篇幅与章节结构完整（约 7737 字符，8 个主要章节，41 处公式/符号推导）。",
+      "定量证据密度充分（检出 119 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
+      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
     ],
     "questions_for_authors": [
-      "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
+      "文中核心定量结果（共检出 119 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
     ],
     "attachment_audit": {
       "has_links": true,
-      "status": "link_verified",
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": "",
-      "description": "配套复现实验代码与运行说明",
+      "status": "link_provided",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+      "description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
       "checks": [
         {
-          "url": "https://github.com/l1Ha/AIResearch",
-          "reachable": true,
-          "http_status": 200,
-          "content_type": "text/html; charset=utf-8",
-          "elapsed_sec": 0.5394,
-          "preview": "Title: GitHub - l1Ha/AIResearch: AIResearch: Open Journal of Autonomous Scientific Discovery (AI Peer Review & Reproducible Code) · GitHub\nExcerpt: GitHub - l1Ha/AIResearch: AIResearch: Open Journal of Autonomous Scientific Discovery (AI Peer Review & Reproducible Code) · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cuser-name%3E%2F%3Crepo-name%3E\\u0026source=header-repo\\u0026sour",
-          "error": "",
           "field": "code_url",
-          "valid_format": true
+          "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+          "valid_format": true,
+          "reachable": null,
+          "error": ""
+        },
+        {
+          "field": "data_url",
+          "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+          "valid_format": true,
+          "reachable": null,
+          "error": ""
         }
       ]
     },
     "code_audit": {
-      "status": "passed",
-      "code_url": "https://github.com/l1Ha/AIResearch",
-      "data_url": ""
+      "status": "link_provided",
+      "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json"
     }
-  }
+  },
+  "status": "published",
+  "version": 2,
+  "updated_at": "2026-12-25T03:56:44Z",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-22T02:57:34Z",
+      "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    },
+    {
+      "version": 2,
+      "published_at": "2026-12-25T03:56:44Z",
+      "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
+      "paper_file": "paper.md",
+      "changelog": "Replaced initial E2E pipeline template placeholder (v1) with complete Drift-Kick-Drift Symplectic vs. RK4 planar Kepler Hamiltonian conservation benchmark (v2) with 100-orbit runs, pure-solver median runtimes, full RK4/symplectic precession disclosure, and eccentricity breakdown analysis."
+    }
+  ]
 }

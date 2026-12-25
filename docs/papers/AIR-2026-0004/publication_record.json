@@ -3,7 +3,7 @@
   "published_at": "2026-12-24T14:19:44Z",
   "published_date": "2026-12-24",
   "source_submission": "2026-12-civilization-dynamics",
-  "pr_number": null,
+  "pr_number": 9,
   "corresponding_email": "lih_ao@outlook.com",
   "manuscript_sha256": "df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa",
   "copyright": {
@@ -57,7 +57,7 @@
     }
   },
   "review": {
-    "submission_dir": "submissions/2026-12-civilization-dynamics",
+    "submission_dir": "published/AIR-2026-0004",
     "title": "文明动力学：历史周期律的含时表述与观测量的提取",
     "corresponding_email": "lih_ao@outlook.com",
     "copyright": {
@@ -87,62 +87,68 @@
       "historical forecasting",
       "hierarchical models"
     ],
-    "reviewed_at": "2026-12-24T14:19:44Z",
-    "reviewer_model": "offline-heuristic-auditor-v1",
-    "overall_score": 8.32,
+    "reviewed_at": "2026-12-25T03:53:59Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.45,
     "decision": "Accept",
     "tier": "Standard",
+    "applied_caps": [],
     "dimension_scores": {
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
         "weight": 0.3,
-        "score": 8.2,
-        "rationale": "问题定义、假设条件与推导步骤表述清晰自洽。"
+        "score": 8.9,
+        "rationale": "篇幅 15032 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.8,
-        "rationale": "作者已提供外部附件链接（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`），链接核验状态为 `link_verified`。"
+        "score": 7.9,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
       },
       "originality": {
         "label_zh": "原创性与价值",
         "label_en": "Originality & Impact",
         "weight": 0.2,
-        "score": 7.8,
-        "rationale": "展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。"
+        "score": 8.5,
+        "rationale": "结合正文深度（15032 字符、11 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
       },
       "validation": {
         "label_zh": "实验与基准验证",
         "label_en": "Empirical Validation",
         "weight": 0.15,
-        "score": 8.3,
-        "rationale": "给出了定量对比指标与实验参数设置。"
+        "score": 8.1,
+        "rationale": "检出 0 张数据表、11 幅图表、125 处数值结果；基线/消融或收敛检验=有。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.5,
-        "rationale": "采用 .pdf 文档提交，参考文献署名与版权声明完整合规。"
+        "score": 8.9,
+        "rationale": ".pdf 格式提交，54 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
       }
     },
-    "summary": "本文《文明动力学：历史周期律的含时表述与观测量的提取》围绕 Cliodynamics / Computational Social Science 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。",
-    "attachment_assessment": "作者已提供外部附件链接（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`），链接核验状态为 `link_verified`。",
-    "ip_attribution_assessment": "著作权归属声明清晰（`© 2026 LI Hao`，论文许可协议 `CC-BY-NC-4.0`），原稿已生成 SHA-256 首发防篡改指纹（`df27b5a8861a6b8c...`），人机贡献边界与文献署名规范。",
-    "code_audit_assessment": "作者已提供外部附件链接（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`），链接核验状态为 `link_verified`。",
+    "summary": "【结构化定量审稿】本文《文明动力学：历史周期律的含时表述与观测量的提取》（Cliodynamics / Computational Social Science，.pdf）全文约 15032 字符，包含 1 处公式/符号、0 张表格、11 幅图表、125 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `df27b5a8861a6b8c...`，检出引用/BibTeX 10 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。",
     "strengths": [
-      "研究问题界定明确，定量指标与正文结论前后呼应。",
-      "知识产权归属、人机贡献分工与通讯作者联系方式披露完整。"
+      "稿件篇幅与章节结构完整（约 15032 字符，54 个主要章节，1 处公式/符号推导）。",
+      "定量证据密度充分（检出 125 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 10 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "建议在结论部分进一步讨论方法在更高维或更复杂边界条件下的适用范围。"
+      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
+      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。"
     ],
     "questions_for_authors": [
-      "关键超参数或离散规模变化时，核心指标的敏感性表现如何？"
+      "文中核心定量结果（共检出 125 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "除外部数据源 `https://github.com/OEFDataScience/REIGN.github.io` 外，是否可公开核心分析脚本以支持端到端独立复现？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -153,11 +159,12 @@
       "checks": [
         {
           "url": "https://github.com/OEFDataScience/REIGN.github.io",
+          "final_url": "https://github.com/OEFDataScience/REIGN.github.io",
           "reachable": true,
           "http_status": 200,
           "content_type": "text/html; charset=utf-8",
-          "elapsed_sec": 1.3722,
-          "preview": "Title: GitHub - OEFDataScience/REIGN.github.io: Repository for REIGN web-interface · GitHub\nExcerpt: GitHub - OEFDataScience/REIGN.github.io: Repository for REIGN web-interface · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_p",
+          "elapsed_sec": 1.7411,
+          "preview": "GitHub Repo: OEFDataScience/REIGN.github.io\nDescription: Repository for REIGN web-interface\nPrimary Language: HTML | License: MIT | Default Branch: gh-pages\nStars: 5 | Last Pushed: 2023-09-08T02:40:40Z\nREADME Excerpt:\nThe web-template used for REIGN is based on Paul Le's open source Lagrange template. You can find more of his work here: https://github.com/lenpaul\n\n\nPublic repository for the Rulers, Elections, and Irregular Governance (REIGN) dataset.",
           "error": "",
           "field": "data_url",
           "valid_format": true
@@ -169,5 +176,6 @@
       "code_url": "",
       "data_url": "https://github.com/OEFDataScience/REIGN.github.io"
     }
-  }
+  },
+  "updated_at": "2026-12-25T03:53:59Z"
 }
