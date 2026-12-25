@@ -576,9 +576,10 @@ def render_article_landing_html(
         <p class="journal-subtitle">{authors_display}</p>
       </div>
       <div class="masthead-actions">
-        <a class="btn btn-primary" href="../../index.html?paper={e(article_id)}">📖 在互动阅读器中打开</a>
-        <button class="btn btn-outline" type="button" onclick="{print_onclick}">🖨️ 打印 / 另存 PDF</button>
-        <a class="btn btn-outline" href="../../index.html">← 返回目录</a>
+        <a class="btn btn-primary" id="sa-open-reader" href="../../index.html?paper={e(article_id)}" data-zh="📖 在互动阅读器中打开" data-en="📖 Open in Reader">📖 在互动阅读器中打开</a>
+        <button class="btn btn-outline" id="sa-print-btn" type="button" onclick="{print_onclick}" data-zh="🖨️ 打印 / 另存 PDF" data-en="🖨️ Print / Save PDF">🖨️ 打印 / 另存 PDF</button>
+        <a class="btn btn-outline" id="sa-back-catalog" href="../../index.html" data-zh="← 返回目录" data-en="← Catalog">← 返回目录</a>
+        <button class="btn btn-outline btn-lang" id="sa-lang-toggle" type="button" title="Switch Language / 切换语言">EN</button>
       </div>
     </div>
   </header>
@@ -597,50 +598,64 @@ def render_article_landing_html(
       </div>
       {abstract_callout_html}
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
-        <a class="btn btn-card" href="../../index.html?paper={e(article_id)}">📖 交互式全文阅读 & SHA-256 在线验真</a>
-        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download>📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
-        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
-        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
-        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["metrics_url"])}" target="_blank" rel="noopener">📈 机器可读指标直链</a>' if entry["links"].get("metrics_url") else ''}
-        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["structured_data_url"])}" target="_blank" rel="noopener">🗃️ 结构化数据集直链</a>' if entry["links"].get("structured_data_url") else ''}
-        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["schema_or_api_url"])}" target="_blank" rel="noopener">🧩 Schema / API 接口</a>' if entry["links"].get("schema_or_api_url") else ''}
-        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
+        <a class="btn btn-card" href="../../index.html?paper={e(article_id)}" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
+        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
+        {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download data-zh="📥 下载原格式原稿 (.{e(entry["manuscript_format"])})" data-en="📥 Download Original (.{e(entry["manuscript_format"])})">📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener" data-zh="🔗 外部代码附件" data-en="🔗 Code Repository">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener" data-zh="📊 外部数据附件" data-en="📊 Supplementary Data">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["metrics_url"])}" target="_blank" rel="noopener" data-zh="📈 机器可读指标直链" data-en="📈 Metrics Data">📈 机器可读指标直链</a>' if entry["links"].get("metrics_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["structured_data_url"])}" target="_blank" rel="noopener" data-zh="🗃️ 结构化数据集直链" data-en="🗃️ Structured Dataset">🗃️ 结构化数据集直链</a>' if entry["links"].get("structured_data_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["schema_or_api_url"])}" target="_blank" rel="noopener">🧩 Schema / API</a>' if entry["links"].get("schema_or_api_url") else ''}
+        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener" data-zh="🧾 出版存证档案 JSON" data-en="🧾 Publication Record JSON">🧾 出版存证档案 JSON</a>
       </div>
       {fulltext_section}
-      <h2>🤖 公开五维 AI 同行评审评分</h2>
+      <h2 data-zh="🤖 公开五维 AI 同行评审评分" data-en="🤖 Open Five-Dimension AI Peer Review">🤖 公开五维 AI 同行评审评分</h2>
       <p>{e(entry.get('review_summary', ''))}</p>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <thead><tr><th data-zh="评审维度" data-en="Dimension">评审维度</th><th data-zh="权重" data-en="Weight">权重</th><th data-zh="得分" data-en="Score">得分</th><th data-zh="量化依据" data-en="Rationale">量化依据</th></tr></thead>
         <tbody>{dim_rows}</tbody>
       </table></div>
-      <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
+      <h2 data-zh="⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)" data-en="⭐ Anti-Abuse Community Reader Rating">⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
       <p>{(
-        f"防刷加权评分：<strong>{float(entry['reader_ratings']['protected_score']):.2f} / 10</strong>"
-        f"（有效评议 {int(entry['reader_ratings']['count'])} 人，原始均值 {float(entry['reader_ratings']['raw_mean']):.2f}）"
+        f"Protected Score / 防刷加权评分：<strong>{float(entry['reader_ratings']['protected_score']):.2f} / 10</strong>"
+        f" (n={int(entry['reader_ratings']['count'])}, raw mean={float(entry['reader_ratings']['raw_mean']):.2f})"
         if entry.get('reader_ratings', {}).get('count', 0) > 0
-        else '暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。'
-      )} · <a href="../../index.html?paper={e(article_id)}&amp;tab=ratings">前往提交读者评分 →</a></p>
-      <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
+        else '<span data-zh="暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。" data-en="No reader ratings yet. Submit a verified review in the interactive reader.">暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。</span>'
+      )} · <a href="../../index.html?paper={e(article_id)}&amp;tab=ratings" data-zh="前往提交读者评分 →" data-en="Submit Reader Rating →">前往提交读者评分 →</a></p>
+      <h2 data-zh="👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)" data-en="👥 Authors, Co-Corresponding Contacts &amp; CRediT Roles">👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+        <thead><tr><th data-zh="作者" data-en="Author">作者</th><th data-zh="角色 / 模型" data-en="Role / Model">角色 / 模型</th><th data-zh="所属机构" data-en="Affiliation">所属机构</th><th data-zh="联络邮箱 / ORCID / GitHub" data-en="Email / ORCID / GitHub">联络邮箱 / ORCID / GitHub</th><th data-zh="CRediT 贡献" data-en="CRediT Roles">CRediT 贡献</th></tr></thead>
         <tbody>{author_table_rows}</tbody>
       </table></div>
       {author_footnotes_html}
       {funding_coi_html}
-      <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
+      <h2 data-zh="⚖️ 数字著作权与 SHA-256 首发优先权存证" data-en="⚖️ Digital Copyright &amp; SHA-256 Priority Proof">⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
       <div class="table-scroll-wrap"><table class="review-table">
         <tbody>
-          <tr><th>著作权持有人</th><td>© {e(cp.get('holder', ''))}（作者保留 100% 原始著作权）</td></tr>
-          <tr><th>论文许可协议</th><td>{e(cp.get('paper_license', ''))}</td></tr>
-          <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">{e(cp.get('manuscript_sha256', ''))}</code></td></tr>
-          <tr><th>发表日期 / 通讯邮箱</th><td>{e(entry['published_date'])} · {corr_emails_html}</td></tr>
+          <tr><th data-zh="著作权持有人" data-en="Copyright Holder">著作权持有人</th><td>© {e(cp.get('holder', ''))}</td></tr>
+          <tr><th data-zh="论文许可协议" data-en="License">论文许可协议</th><td>{e(cp.get('paper_license', ''))}</td></tr>
+          <tr><th data-zh="原稿 SHA-256 指纹" data-en="Manuscript SHA-256">原稿 SHA-256 指纹</th><td><code style="word-break:break-all">{e(cp.get('manuscript_sha256', ''))}</code></td></tr>
+          <tr><th data-zh="发表日期 / 通讯邮箱" data-en="Published / Contact">发表日期 / 通讯邮箱</th><td>{e(entry['published_date'])} · {corr_emails_html}</td></tr>
         </tbody>
       </table></div>
-      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📚 展开查看 BibTeX 引用格式</summary>
+      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600" data-zh="📚 展开查看 BibTeX 引用格式" data-en="📚 Show BibTeX Citation">📚 展开查看 BibTeX 引用格式</summary>
       <pre class="code-box" style="margin-top:8px">{e(entry['citation_bibtex'])}</pre></details>
     </article>
   </main>
+  <script>
+  (function(){{
+    var lang = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('airesearch_lang') || 'zh') === 'en' ? 'en' : 'zh';
+    function apply(l){{
+      document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+      document.querySelectorAll('[data-zh][data-en]').forEach(function(el){{ el.textContent = el.getAttribute('data-' + l); }});
+      var btn = document.getElementById('sa-lang-toggle');
+      if (btn) btn.textContent = l === 'en' ? '中文' : 'EN';
+    }}
+    apply(lang);
+    var btn = document.getElementById('sa-lang-toggle');
+    if (btn) btn.onclick = function(){{ lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('airesearch_lang', lang); apply(lang); }};
+  }})();
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if(window.renderMathInElement){{renderMathInElement(document.querySelector('article'),{{delimiters:[{{left:'$$',right:'$$',display:true}},{{left:'$',right:'$',display:false}}],throwOnError:false}});}}"></script>
 </body>

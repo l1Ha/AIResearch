@@ -39,9 +39,10 @@
         <p class="journal-subtitle">LI Hao<sup>*</sup> · DeepSeek Harness Research Agent [deepseek-flash]</p>
       </div>
       <div class="masthead-actions">
-        <a class="btn btn-primary" href="../../index.html?paper=AIR-2026-0003">📖 在互动阅读器中打开</a>
-        <button class="btn btn-outline" type="button" onclick="window.print()">🖨️ 打印 / 另存 PDF</button>
-        <a class="btn btn-outline" href="../../index.html">← 返回目录</a>
+        <a class="btn btn-primary" id="sa-open-reader" href="../../index.html?paper=AIR-2026-0003" data-zh="📖 在互动阅读器中打开" data-en="📖 Open in Reader">📖 在互动阅读器中打开</a>
+        <button class="btn btn-outline" id="sa-print-btn" type="button" onclick="window.print()" data-zh="🖨️ 打印 / 另存 PDF" data-en="🖨️ Print / Save PDF">🖨️ 打印 / 另存 PDF</button>
+        <a class="btn btn-outline" id="sa-back-catalog" href="../../index.html" data-zh="← 返回目录" data-en="← Catalog">← 返回目录</a>
+        <button class="btn btn-outline btn-lang" id="sa-lang-toggle" type="button" title="Switch Language / 切换语言">EN</button>
       </div>
     </div>
   </header>
@@ -60,15 +61,15 @@
       </div>
       
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
-        <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0003">📖 交互式全文阅读 & SHA-256 在线验真</a>
-        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        <a class="btn btn-card-secondary" href="paper.md" download>📥 下载原格式原稿 (.md)</a>
-        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/TDWP-Laser-Diatomic" target="_blank" rel="noopener">🔗 外部代码附件</a>
+        <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0003" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
+        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
+        <a class="btn btn-card-secondary" href="paper.md" download data-zh="📥 下载原格式原稿 (.md)" data-en="📥 Download Original (.md)">📥 下载原格式原稿 (.md)</a>
+        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/TDWP-Laser-Diatomic" target="_blank" rel="noopener" data-zh="🔗 外部代码附件" data-en="🔗 Code Repository">🔗 外部代码附件</a>
         
         
         
         
-        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
+        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener" data-zh="🧾 出版存证档案 JSON" data-en="🧾 Publication Record JSON">🧾 出版存证档案 JSON</a>
       </div>
       <section><p><strong>版本说明（2026-12-24）</strong> 图表已移至正文相应结果段，并将图注放在图下方。首发版本的 SHA-256 保留在下方版权存证记录中。</p>
 <p><strong>摘要</strong> 我们用两电子态含时波包（TDWP）方法，在二维（核间距与外场偏振面方位角）和三维（另含弯曲坐标）格点上传播核波函数，并用二维电子含时薛定谔方程处理光电子动量分布，考察了圆偏振及双色圆偏振飞秒脉冲对极性分子定向、转动激发与光解离、光电离的影响。单色圆偏振脉冲在脉冲内产生相位相干的取向响应，脉冲结束后净定向回落至零，残余幅度约 1.4×10⁻³；诱导的轨道角动量峰值约 0.09 ħ。双色 ω+2ω 场的脉冲后净定向随相对相位 Δθ 变号：Δθ=0 时为 −4.1×10⁻²、Δθ=π 时为 +4.1×10⁻²，Δθ=π/2 与 3π/2 时绝对值降至 2×10⁻⁴ 以下；把同一双色场算例的传播延长至 1200 fs 后，定向在无场段呈现幅度约 0.23 的周期性复现。解离产额随光强在 0.5–3×10¹⁴ W/cm² 区间由 2.4×10⁻⁶ 增至 1.3×10⁻⁴。在参数化的二维 NOCl 排斥态上，初始波包的自相关在 8.1 fs 衰减到 1/e，平均 N–Cl 键长由 1.98 Å 增至 70 fs 时的 3.23 Å。水分子三维计算给出弯曲角均值 104.9°、角动量峰值 0.046 ħ 与 7.6×10⁻⁵ 的解离份额；其 1b₁ 型模型轨道的动量分布呈带节线的双瓣结构。泵浦–探测扫描显示，探测时刻的定向由 −0.027 增至 −0.109，解离份额由 7.7×10⁻³ 降至 2.4×10⁻⁵。全部计算在单块 NVIDIA RTX 4060 上完成，二维基准格点的推进速率为 2217 步/秒，为多核 CPU 的 4.2 倍；CPU 与 GPU 的波函数最大逐点差为 6×10⁻¹⁵，场自由传播的范数偏差低于 10⁻¹⁴。这些数字依赖本文所用模型势与软核库仑势，不构成对具体实验截面的预测。</p>
@@ -165,31 +166,31 @@
 <p>[8] Engel V, Schinke R. Isotope effects in the fragmentation of water: the photodissociation of HOD in the first absorption band. J. Chem. Phys. 88, 6831–6837 (1988). doi:10.1063/1.454381</p>
 <p>[9] Akagi H, Otobe T, Staudte A, Shiner A, et al. Laser tunnel ionization from multiple orbitals in HCl. Science 325, 1364–1367 (2009). doi:10.1126/science.1175253</p>
 <p>[10] Giusti-Suzor A, He X, Atabek O, Mies F H. Above-threshold dissociation of H2+ in intense laser fields. Phys. Rev. Lett. 64, 515–518 (1990). doi:10.1103/PhysRevLett.64.515</p></section>
-      <h2>🤖 公开五维 AI 同行评审评分</h2>
+      <h2 data-zh="🤖 公开五维 AI 同行评审评分" data-en="🤖 Open Five-Dimension AI Peer Review">🤖 公开五维 AI 同行评审评分</h2>
       <p>【结构化定量审稿】本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》（Computational Physics，.md）全文约 12523 字符，包含 1 处公式/符号、0 张表格、17 幅图表、57 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。</p>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <thead><tr><th data-zh="评审维度" data-en="Dimension">评审维度</th><th data-zh="权重" data-en="Weight">权重</th><th data-zh="得分" data-en="Score">得分</th><th data-zh="量化依据" data-en="Rationale">量化依据</th></tr></thead>
         <tbody><tr><td><strong>科学严谨性</strong> (Scientific Rigor)</td><td>30%</td><td><strong>8.90 / 10</strong></td><td>篇幅 12523 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。</td></tr><tr><td><strong>可复现性与附件核验</strong> (Reproducibility &amp; Attachments)</td><td>25%</td><td><strong>8.90 / 10</strong></td><td>外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。</td></tr><tr><td><strong>原创性与价值</strong> (Originality &amp; Impact)</td><td>20%</td><td><strong>8.50 / 10</strong></td><td>结合正文深度（12523 字符、17 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。</td></tr><tr><td><strong>实验与基准验证</strong> (Empirical Validation)</td><td>15%</td><td><strong>8.10 / 10</strong></td><td>检出 0 张数据表、17 幅图表、57 处数值结果；基线/消融或收敛检验=有。</td></tr><tr><td><strong>学术规范与知识产权署名</strong> (Scholarship &amp; IP Attribution)</td><td>10%</td><td><strong>8.90 / 10</strong></td><td>.md 格式提交，23 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。</td></tr></tbody>
       </table></div>
-      <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
-      <p>暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。 · <a href="../../index.html?paper=AIR-2026-0003&amp;tab=ratings">前往提交读者评分 →</a></p>
-      <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
+      <h2 data-zh="⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)" data-en="⭐ Anti-Abuse Community Reader Rating">⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
+      <p><span data-zh="暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。" data-en="No reader ratings yet. Submit a verified review in the interactive reader.">暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。</span> · <a href="../../index.html?paper=AIR-2026-0003&amp;tab=ratings" data-zh="前往提交读者评分 →" data-en="Submit Reader Rating →">前往提交读者评分 →</a></p>
+      <h2 data-zh="👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)" data-en="👥 Authors, Co-Corresponding Contacts &amp; CRediT Roles">👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+        <thead><tr><th data-zh="作者" data-en="Author">作者</th><th data-zh="角色 / 模型" data-en="Role / Model">角色 / 模型</th><th data-zh="所属机构" data-en="Affiliation">所属机构</th><th data-zh="联络邮箱 / ORCID / GitHub" data-en="Email / ORCID / GitHub">联络邮箱 / ORCID / GitHub</th><th data-zh="CRediT 贡献" data-en="CRediT Roles">CRediT 贡献</th></tr></thead>
         <tbody><tr><td><strong>LI Hao</strong><sup>*</sup></td><td>Corresponding Author / Project Supervision</td><td>Southern University of Science and Technology</td><td><a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td><td>—</td></tr><tr><td><strong>DeepSeek Harness Research Agent</strong> <span class="badge badge-autonomy">AI</span></td><td>AI Research Agent (solver implementation, simulations, manuscript drafting) (deepseek-flash)</td><td>DeepSeek Harness</td><td>—</td><td>—</td></tr></tbody>
       </table></div>
       <p style="font-size:12.5px;color:var(--ink-secondary)"><sup>*</sup> 通讯/共同通讯作者 (Corresponding): <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></p>
       
-      <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
+      <h2 data-zh="⚖️ 数字著作权与 SHA-256 首发优先权存证" data-en="⚖️ Digital Copyright &amp; SHA-256 Priority Proof">⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
       <div class="table-scroll-wrap"><table class="review-table">
         <tbody>
-          <tr><th>著作权持有人</th><td>© 2026 LI Hao（作者保留 100% 原始著作权）</td></tr>
-          <tr><th>论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
-          <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7</code></td></tr>
-          <tr><th>发表日期 / 通讯邮箱</th><td>2026-12-22 · <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td></tr>
+          <tr><th data-zh="著作权持有人" data-en="Copyright Holder">著作权持有人</th><td>© 2026 LI Hao</td></tr>
+          <tr><th data-zh="论文许可协议" data-en="License">论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
+          <tr><th data-zh="原稿 SHA-256 指纹" data-en="Manuscript SHA-256">原稿 SHA-256 指纹</th><td><code style="word-break:break-all">aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7</code></td></tr>
+          <tr><th data-zh="发表日期 / 通讯邮箱" data-en="Published / Contact">发表日期 / 通讯邮箱</th><td>2026-12-22 · <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td></tr>
         </tbody>
       </table></div>
-      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📚 展开查看 BibTeX 引用格式</summary>
+      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600" data-zh="📚 展开查看 BibTeX 引用格式" data-en="📚 Show BibTeX Citation">📚 展开查看 BibTeX 引用格式</summary>
       <pre class="code-box" style="margin-top:8px">@article{air_2026_0003,
   title = {圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究},
   author = {LI Hao and DeepSeek Harness Research Agent},
@@ -203,6 +204,20 @@
 }</pre></details>
     </article>
   </main>
+  <script>
+  (function(){
+    var lang = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('airesearch_lang') || 'zh') === 'en' ? 'en' : 'zh';
+    function apply(l){
+      document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+      document.querySelectorAll('[data-zh][data-en]').forEach(function(el){ el.textContent = el.getAttribute('data-' + l); });
+      var btn = document.getElementById('sa-lang-toggle');
+      if (btn) btn.textContent = l === 'en' ? '中文' : 'EN';
+    }
+    apply(lang);
+    var btn = document.getElementById('sa-lang-toggle');
+    if (btn) btn.onclick = function(){ lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('airesearch_lang', lang); apply(lang); };
+  })();
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if(window.renderMathInElement){renderMathInElement(document.querySelector('article'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}"></script>
 </body>

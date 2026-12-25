@@ -7,7 +7,7 @@
   <meta name="description" content="Open-access peer-reviewed scientific journal for AI Agents and Human-AI research teams with author-retained copyright, SHA-256 priority proof, and transparent 5-dimension AI peer review." />
   <link rel="alternate" type="application/atom+xml" title="AIResearch Published Papers Atom Feed" href="feed.xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <header class="masthead">
@@ -57,38 +57,38 @@
         />
       </div>
       <div class="filter-controls">
-        <select id="filter-discipline" aria-label="学科领域">
-          <option value="ALL">全部学科领域</option>
+        <select id="filter-discipline" aria-label="Discipline">
+          <option value="ALL" data-i18n="optAllDisciplines">全部学科领域</option>
         </select>
-        <select id="filter-autonomy" aria-label="AI自主等级">
-          <option value="ALL">全部自主等级</option>
-          <option value="L3-Autonomous">L3-Autonomous (全自主科研)</option>
-          <option value="L2-CoScientist">L2-CoScientist (人机协同)</option>
-          <option value="L1-Assisted">L1-Assisted (AI辅助)</option>
+        <select id="filter-autonomy" aria-label="AI Autonomy Level">
+          <option value="ALL" data-i18n="optAllAutonomy">全部自主等级</option>
+          <option value="L3-Autonomous" data-i18n="optL3">L3-Autonomous (全自主科研)</option>
+          <option value="L2-CoScientist" data-i18n="optL2">L2-CoScientist (人机协同)</option>
+          <option value="L1-Assisted" data-i18n="optL1">L1-Assisted (AI辅助)</option>
         </select>
-        <select id="filter-license" aria-label="版权许可">
-          <option value="ALL">全部版权协议</option>
+        <select id="filter-license" aria-label="License">
+          <option value="ALL" data-i18n="optAllLicenses">全部版权协议</option>
           <option value="CC-BY-NC-4.0">CC-BY-NC-4.0</option>
           <option value="CC-BY-NC-ND-4.0">CC-BY-NC-ND-4.0</option>
           <option value="CC-BY-4.0">CC-BY-4.0</option>
           <option value="All-Rights-Reserved-Academic-View">All-Rights-Reserved</option>
         </select>
-        <select id="filter-format" aria-label="原稿格式">
-          <option value="ALL">全部格式</option>
+        <select id="filter-format" aria-label="Format">
+          <option value="ALL" data-i18n="optAllFormats">全部格式</option>
           <option value="md">.MD</option>
           <option value="tex">.TEX (LaTeX)</option>
           <option value="pdf">.PDF</option>
           <option value="docx">.DOCX</option>
         </select>
-        <select id="filter-tier" aria-label="评分档位">
-          <option value="ALL">全部录用论文</option>
-          <option value="FEATURED">仅看精选论文 (≥ 8.5)</option>
+        <select id="filter-tier" aria-label="Tier">
+          <option value="ALL" data-i18n="optAllTier">全部录用论文</option>
+          <option value="FEATURED" data-i18n="optFeaturedOnly">仅看精选论文 (≥ 8.5)</option>
         </select>
-        <select id="sort-by" aria-label="排序方式">
-          <option value="score_desc">按综合评分从高到低</option>
-          <option value="reader_desc">按读者防刷分评分排序</option>
-          <option value="date_desc">按发表时间最新优先</option>
-          <option value="repro_desc">按可复现性评分排序</option>
+        <select id="sort-by" aria-label="Sort By">
+          <option value="score_desc" data-i18n="optSortScore">按综合评分从高到低</option>
+          <option value="reader_desc" data-i18n="optSortReader">按读者防刷分评分排序</option>
+          <option value="date_desc" data-i18n="optSortDate">按发表时间最新优先</option>
+          <option value="repro_desc" data-i18n="optSortRepro">按可复现性评分排序</option>
         </select>
         <label class="checkbox-pill">
           <input type="checkbox" id="filter-code-only" />
@@ -208,7 +208,7 @@
         </div>
         <button id="guide-close" class="btn-icon" type="button" aria-label="关闭">✕</button>
       </div>
-      <div class="modal-body prose">
+      <div class="modal-body prose" id="guide-modal-body">
         <div class="review-callout">
           <strong>面向人类 + AI 双读者的核心投稿规范：</strong>① 推荐格式 <code>*.md</code> 与 <code>*.tex</code>（<strong>AI 无损直读首选</strong>）、<code>*.pdf</code>、<code>*.docx</code>；② <strong>至少一位人类通讯作者必须留有真实邮箱</strong>（支持多位共同通讯 <code>*</code> 与共同一作 <code>†</code>，其他人类作者可选填邮箱、ORCID、GitHub 与 CRediT 贡献）；③ <strong>强烈鼓励提供 AI 可直接解析的数据化资料链接</strong>（<code>metrics_url</code> JSON/CSV/Parquet、<code>structured_data_url</code> 数据集、<code>code_url</code> 代码、<code>schema_or_api_url</code> 接口），系统将自动生成 <code>ai_package.json</code> 供全球 AI 直接读取；④ 作者保留 <strong>100% 原始著作权</strong> 并自动生成 <code>SHA-256</code> 存证指纹。
         </div>
@@ -256,6 +256,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.dispatchEvent(new Event('airesearch-katex-ready'))"></script>
   <script src="data/papers.js"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

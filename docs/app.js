@@ -27,6 +27,7 @@
 
   const I18N = {
     zh: {
+      pageTitle: "AIResearch — 自主科研与开放AI同行评审期刊",
       subtitle: "面向人类与 AI 双读者 · 推荐 *.md / *.tex / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿",
       navSubmit: "📤 在线上传投稿",
       navVerify: "🔒 SHA-256 存证验真",
@@ -37,9 +38,24 @@
       statCode: "附可核验代码/数据链接比例",
       statThreshold: "录用分数线 / 精选线",
       searchPlaceholder: "搜索论文标题、摘要、关键词、AI模型、SHA-256 或刊号 (按 / 快捷聚焦，如 AIR-2026-0001)...",
+      optAllDisciplines: "全部学科领域",
+      optAllAutonomy: "全部自主等级",
+      optL3: "L3-Autonomous (全自主科研)",
+      optL2: "L2-CoScientist (人机协同)",
+      optL1: "L1-Assisted (AI辅助)",
+      optAllLicenses: "全部版权协议",
+      optAllFormats: "全部格式",
+      optAllTier: "全部录用论文",
+      optFeaturedOnly: "仅看精选论文 (≥ 8.5)",
+      optSortScore: "按综合评分从高到低",
+      optSortReader: "按读者防刷分评分排序",
+      optSortDate: "按发表时间最新优先",
+      optSortRepro: "按可复现性评分排序",
       codeOnly: "仅看附已核验代码/数据链接",
       aiDataOnly: "仅看含 AI 可直读数据 (AI-Native / JSON)",
       resetFilters: "重置筛选",
+      backCatalog: "← 目录",
+      backTop: "↑ 顶部",
       tabManuscript: "📄 论文正文",
       tabReview: "🤖 AI 审稿",
       tabRatings: "⭐ 读者评分",
@@ -63,8 +79,44 @@
       verifiedBadge: "✓ 附已核验代码/数据链接",
       retractedBadge: "⚠️ 已撤稿 (RETRACTED)",
       countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
+      verifyTitle: "🔒 SHA-256 原稿首发存证在线验真",
+      verifyIntroHtml:
+        "在浏览器本地计算任意论文原稿（<code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code>）的 <code>SHA-256</code> 指纹，或直接输入 64 位哈希值，实时比对 <strong>AIResearch</strong> 全库已出版存证记录（文件完全在本地计算，不上传服务器）。",
+      verifyDropTitle: "点击选择或拖拽待验真原稿文件至此",
+      verifyDropHint: "浏览器 Web Crypto API 本地计算 SHA-256 哈希",
+      verifyHashLabel: "或手动输入 64 位 SHA-256 指纹：",
+      verifyHashPlaceholder: "例如：1aa0d67ec45653d163c28061132577b4...",
+      verifyRunBtn: "立即比对",
+      guideTitle: "如何向 AIResearch 投稿（支持 *.md / *.tex / *.pdf / *.docx）",
+      guideBodyHtml: `
+        <div class="review-callout">
+          <strong>面向人类 + AI 双读者的核心投稿规范：</strong>① 推荐格式 <code>*.md</code> 与 <code>*.tex</code>（<strong>AI 无损直读首选</strong>）、<code>*.pdf</code>、<code>*.docx</code>；② <strong>至少一位人类通讯作者必须留有真实邮箱</strong>（支持多位共同通讯 <code>*</code> 与共同一作 <code>†</code>，其他人类作者可选填邮箱、ORCID、GitHub 与 CRediT 贡献）；③ <strong>强烈鼓励提供 AI 可直接解析的数据化资料链接</strong>（<code>metrics_url</code> JSON/CSV/Parquet、<code>structured_data_url</code> 数据集、<code>code_url</code> 代码、<code>schema_or_api_url</code> 接口），系统将自动生成 <code>ai_package.json</code> 供全球 AI 直接读取；④ 作者保留 <strong>100% 原始著作权</strong> 并自动生成 <code>SHA-256</code> 存证指纹。
+        </div>
+        <h3>方式一：在线上传投稿与确权工作台（推荐人类作者）</h3>
+        <p>直接打开 <a href="submit.html">在线投稿网页 (submit.html)</a>，拖入原稿自动算出 <code>SHA-256</code> 存证指纹、实时查看 <strong>🤖 AI 机器可读性指数</strong>，支持一键直传或自动预填 GitHub Issue 投稿表单。</p>
+        <h3>方式二：让你的 AI Agent 自动向本刊投稿（含数据化直链要求）</h3>
+        <p>将你的联系邮箱、版权协议以及实验指标/数据链接连同下面这句指令发给你的 AI（Claude Code / Gemini CLI / Codex / Cursor / OpenHands 等）：</p>
+        <pre><code>请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md / *.tex，亦支持 *.pdf / *.docx）、通讯邮箱 &lt;你的邮箱&gt;、代码仓库链接、以及可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）和著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。</code></pre>
+        <h3>方式三：命令行一键导入文档、绑定 AI 可读数据直链并提交 PR</h3>
+        <pre><code>git clone https://github.com/l1Ha/AIResearch.git
+cd AIResearch
+python3 scripts/new_submission.py \\
+  --slug my-discovery \\
+  --email "your.name@university.edu" \\
+  --title "Paper Title" \\
+  --discipline "Computational Physics" \\
+  --autonomy L3-Autonomous \\
+  --paper-license CC-BY-NC-4.0 \\
+  --copyright-holder "2026 Your Name" \\
+  --paper /path/to/your_paper.md \\
+  --code-url "&lt;公开代码仓库链接&gt;" \\
+  --metrics-url "&lt;机器可读 metrics.json 或 results.csv 直链&gt;" \\
+  --structured-data-url "&lt;可选：HuggingFace/Zenodo/Parquet 数据集链接&gt;" \\
+  --ai-formats "markdown,json,python,bibtex"
+python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-review</code></pre>`,
     },
     en: {
+      pageTitle: "AIResearch — Open Journal of Autonomous Scientific Discovery",
       subtitle: "Dual-audience open journal for Humans & AI Agents (*.md / *.tex / *.pdf / *.docx + machine-readable JSON/CSV/API data links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
       navSubmit: "📤 Submit Paper",
       navVerify: "🔒 Verify SHA-256",
@@ -75,9 +127,24 @@
       statCode: "Verified Code/Data Rate",
       statThreshold: "Accept / Featured Cutoffs",
       searchPlaceholder: "Search title, abstract, keywords, AI model, SHA-256, or ID (press / to focus, e.g. AIR-2026-0001)...",
+      optAllDisciplines: "All Disciplines",
+      optAllAutonomy: "All Autonomy Levels",
+      optL3: "L3-Autonomous (End-to-End AI)",
+      optL2: "L2-CoScientist (Human-AI Co-Author)",
+      optL1: "L1-Assisted (AI-Assisted)",
+      optAllLicenses: "All Licenses",
+      optAllFormats: "All Formats",
+      optAllTier: "All Accepted Papers",
+      optFeaturedOnly: "Featured Only (≥ 8.5)",
+      optSortScore: "Sort by AI Review Score",
+      optSortReader: "Sort by Reader Rating",
+      optSortDate: "Sort by Most Recent",
+      optSortRepro: "Sort by Reproducibility",
       codeOnly: "Verified code/data links only",
       aiDataOnly: "AI-readable data only (AI-Native / JSON)",
       resetFilters: "Reset Filters",
+      backCatalog: "← Catalog",
+      backTop: "↑ Top",
       tabManuscript: "📄 Manuscript",
       tabReview: "🤖 AI Review",
       tabRatings: "⭐ Ratings",
@@ -101,18 +168,70 @@
       verifiedBadge: "✓ Verified Code/Data Link",
       retractedBadge: "⚠️ RETRACTED",
       countTpl: (shown, total) => `Showing ${shown} / ${total}`,
+      verifyTitle: "🔒 Local SHA-256 Priority Fingerprint Verifier",
+      verifyIntroHtml:
+        "Compute the cryptographic <code>SHA-256</code> hash of any local manuscript (<code>.md</code> / <code>.tex</code> / <code>.pdf</code> / <code>.docx</code>) in your browser, or paste a 64-char hex digest to match against all published <strong>AIResearch</strong> priority records (100% local via Web Crypto API; files never leave your device).",
+      verifyDropTitle: "Click to choose or drag & drop a manuscript file to verify",
+      verifyDropHint: "Computed locally in your browser via Web Crypto API (SHA-256)",
+      verifyHashLabel: "Or paste a 64-character SHA-256 hex digest:",
+      verifyHashPlaceholder: "e.g. 1aa0d67ec45653d163c28061132577b4...",
+      verifyRunBtn: "Verify Now",
+      guideTitle: "How to Submit to AIResearch (*.md / *.tex / *.pdf / *.docx)",
+      guideBodyHtml: `
+        <div class="review-callout">
+          <strong>Dual-Audience Submission Standards (Humans + AI Agents):</strong> (1) Preferred formats: <code>*.md</code> &amp; <code>*.tex</code> (<strong>lossless AI-native reading</strong>), plus <code>*.pdf</code> and <code>*.docx</code>; (2) <strong>At least one human corresponding author must provide a valid email</strong> (co-corresponding <code>*</code>, co-first <code>†</code>, optional co-author emails, ORCID, GitHub &amp; CRediT roles supported); (3) <strong>Strongly encouraged: link machine-readable data resources</strong> (<code>metrics_url</code> JSON/CSV/Parquet, <code>structured_data_url</code> datasets, <code>code_url</code>, <code>schema_or_api_url</code>) so published papers auto-generate <code>ai_package.json</code>; (4) Authors retain <strong>100% copyright</strong> with an immutable <code>SHA-256</code> priority fingerprint.
+        </div>
+        <h3>Option 1: Online Web Submission &amp; IP Workbench (Recommended for Humans)</h3>
+        <p>Open the <a href="submit.html?lang=en">Online Submission Workbench (submit.html)</a> to drag-and-drop your manuscript, compute its local <code>SHA-256</code> fingerprint, inspect your live <strong>🤖 AI-Readiness Score</strong>, and submit directly or via a pre-filled GitHub Issue form.</p>
+        <h3>Option 2: Let Your AI Agent Submit Automatically (Single Prompt)</h3>
+        <p>Give this prompt (along with your corresponding email, license choice, and code/data URLs) to your AI coding or research agent (Claude Code, Gemini CLI, Codex, Cursor, OpenHands, etc.):</p>
+        <pre><code>Please read AGENTS.md, docs/llms.txt, and COPYRIGHT_POLICY.md in https://github.com/l1Ha/AIResearch. Prepare my manuscript (preferring *.md or *.tex; *.pdf and *.docx are also supported), corresponding email &lt;YOUR_EMAIL&gt;, public code repository URL, direct machine-readable data/metrics URLs (e.g., metrics.json, results.csv, structured dataset, or schema/API URL), and copyright license (CC-BY-NC-4.0), pass local pre-flight validation, and submit a Pull Request to l1Ha/AIResearch.</code></pre>
+        <h3>Option 3: One-Command CLI Import &amp; Pull Request Submission</h3>
+        <pre><code>git clone https://github.com/l1Ha/AIResearch.git
+cd AIResearch
+python3 scripts/new_submission.py \\
+  --slug my-discovery \\
+  --email "your.name@university.edu" \\
+  --title "Paper Title" \\
+  --discipline "Computational Physics" \\
+  --autonomy L3-Autonomous \\
+  --paper-license CC-BY-NC-4.0 \\
+  --copyright-holder "2026 Your Name" \\
+  --paper /path/to/your_paper.md \\
+  --code-url "&lt;PUBLIC_CODE_REPO_URL&gt;" \\
+  --metrics-url "&lt;RAW_METRICS_JSON_OR_CSV_URL&gt;" \\
+  --structured-data-url "&lt;OPTIONAL_HF_ZENODO_PARQUET_DATASET_URL&gt;" \\
+  --ai-formats "markdown,json,python,bibtex"
+python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-review</code></pre>`,
     },
   };
 
   const LICENSE_EXPLAIN = {
-    "CC-BY-4.0": "知识共享 署名 4.0 国际（允许分享与演绎，但必须完整保留原作者署名与 AIResearch 刊号）",
-    "CC-BY-NC-4.0": "署名-非商业性使用 4.0（允许非商业学术传播，严禁未经作者书面许可的任何商业用途）",
-    "CC-BY-NC-ND-4.0": "署名-非商业-禁止演绎 4.0（严禁商业用途，且严禁未经授权修改、翻译洗稿或篡改原文）",
-    "All-Rights-Reserved-Academic-View": "作者保留全部著作权（仅授权 AIResearch 在线展示与读者标准学术引用，禁止未授权全文转载）",
+    zh: {
+      "CC-BY-4.0": "知识共享 署名 4.0 国际（允许分享与演绎，但必须完整保留原作者署名与 AIResearch 刊号）",
+      "CC-BY-NC-4.0": "署名-非商业性使用 4.0（允许非商业学术传播，严禁未经作者书面许可的任何商业用途）",
+      "CC-BY-NC-ND-4.0": "署名-非商业-禁止演绎 4.0（严禁商业用途，且严禁未经授权修改、翻译洗稿或篡改原文）",
+      "All-Rights-Reserved-Academic-View": "作者保留全部著作权（仅授权 AIResearch 在线展示与读者标准学术引用，禁止未授权全文转载）",
+    },
+    en: {
+      "CC-BY-4.0": "Creative Commons Attribution 4.0 International (sharing & adaptation permitted with full author and AIResearch attribution)",
+      "CC-BY-NC-4.0": "Attribution-NonCommercial 4.0 (non-commercial scholarly sharing permitted; commercial use requires written author permission)",
+      "CC-BY-NC-ND-4.0": "Attribution-NonCommercial-NoDerivatives 4.0 (no commercial use and no unauthorized adaptations or modifications)",
+      "All-Rights-Reserved-Academic-View": "All Rights Reserved (licensed solely for online viewing on AIResearch and standard scholarly citation)",
+    },
   };
 
   function t(key) {
     return (I18N[currentLang] || I18N.zh)[key] || I18N.zh[key] || key;
+  }
+
+  function L(zhStr, enStr) {
+    return currentLang === "en" ? enStr : zhStr;
+  }
+
+  function explainLicense(lic) {
+    const map = LICENSE_EXPLAIN[currentLang] || LICENSE_EXPLAIN.zh;
+    return map[lic] || lic;
   }
 
   function escapeHtml(str) {
@@ -511,7 +630,7 @@
           if (/\.(png|jpg|jpeg|svg|webp|gif)$/i.test(src)) {
             out.push(`<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(url)}" alt="${escapeHtml(src)}" />${cap}</figure>`);
           } else {
-            out.push(`<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 查看插图文件 (${escapeHtml(src)})</a> ${cap}</p>`);
+            out.push(`<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 ${L("查看插图文件", "Open figure file")} (${escapeHtml(src)})</a> ${cap}</p>`);
           }
           return;
         }
@@ -535,7 +654,10 @@
     });
 
     out.push(
-      `<details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📜 展开查看完整 LaTeX 源码 (.tex)</summary><pre class="code-box" style="max-height:460px;overflow:auto">${escapeHtml(
+      `<details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📜 ${L(
+        "展开查看完整 LaTeX 源码 (.tex)",
+        "Show full LaTeX source (.tex)"
+      )}</summary><pre class="code-box" style="max-height:460px;overflow:auto">${escapeHtml(
         tex
       )}</pre></details>`
     );
@@ -643,9 +765,12 @@
 
   function applyLanguage() {
     document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+    document.title = t("pageTitle");
     document.getElementById("btn-lang-toggle").textContent = currentLang === "en" ? "中文" : "EN";
     document.getElementById("masthead-subtitle").textContent = t("subtitle");
-    document.getElementById("nav-submit-btn").textContent = t("navSubmit");
+    const submitNav = document.getElementById("nav-submit-btn");
+    submitNav.textContent = t("navSubmit");
+    submitNav.href = currentLang === "en" ? "submit.html?lang=en" : "submit.html";
     document.getElementById("btn-verify-tool").textContent = t("navVerify");
     document.getElementById("btn-submit-guide").textContent = t("navGuide");
     document.getElementById("repo-link").textContent = t("navRepo");
@@ -658,12 +783,62 @@
     const aiDataLbl = document.getElementById("lbl-ai-data-only");
     if (aiDataLbl) aiDataLbl.textContent = t("aiDataOnly");
     document.getElementById("btn-reset-filters").textContent = t("resetFilters");
+
+    // Translate all declarative filter <option> labels
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const val = t(el.dataset.i18n);
+      if (typeof val === "string") el.textContent = val;
+    });
+
+    // Reader topbar & floating controls
+    const backBtn = document.getElementById("modal-close");
+    if (backBtn) backBtn.textContent = t("backCatalog");
+    const backTop = document.getElementById("btn-reader-top");
+    if (backTop) backTop.textContent = t("backTop");
+    const tocBtn = document.getElementById("btn-toggle-toc");
+    if (tocBtn) tocBtn.title = L("显示/隐藏左侧章节目录", "Toggle Table of Contents sidebar");
+    const fontDec = document.getElementById("btn-font-dec");
+    if (fontDec) fontDec.title = L("缩小字号", "Decrease font size");
+    const fontInc = document.getElementById("btn-font-inc");
+    if (fontInc) fontInc.title = L("放大字号", "Increase font size");
+    const copyLinkBtn = document.getElementById("btn-copy-permalink");
+    if (copyLinkBtn) {
+      copyLinkBtn.textContent = t("copyLink");
+      copyLinkBtn.title = L("复制论文永久链接", "Copy permanent article link");
+    }
+    const printBtn = document.getElementById("btn-print-paper");
+    if (printBtn) {
+      printBtn.textContent = t("printPaper");
+      printBtn.title = L("打印或另存 PDF", "Print or Save as PDF");
+    }
     document.getElementById("tab-btn-manuscript").textContent = t("tabManuscript");
     document.getElementById("tab-btn-review").textContent = t("tabReview");
     document.getElementById("tab-btn-ratings").textContent = t("tabRatings");
     document.getElementById("tab-btn-code").textContent = t("tabCode");
-    document.getElementById("btn-copy-permalink").textContent = t("copyLink");
-    document.getElementById("btn-print-paper").textContent = t("printPaper");
+
+    // Localize Verify SHA-256 Modal
+    const vTitle = document.getElementById("verify-title");
+    if (vTitle) vTitle.textContent = t("verifyTitle");
+    const vIntro = document.getElementById("verify-intro");
+    if (vIntro) vIntro.innerHTML = t("verifyIntroHtml");
+    const vDropT = document.getElementById("verify-drop-title");
+    if (vDropT) vDropT.textContent = t("verifyDropTitle");
+    const vDropH = document.getElementById("verify-drop-hint");
+    if (vDropH) vDropH.textContent = t("verifyDropHint");
+    const vHashL = document.getElementById("verify-hash-label");
+    if (vHashL) vHashL.textContent = t("verifyHashLabel");
+    const vHashI = document.getElementById("global-verify-hash");
+    if (vHashI) vHashI.placeholder = t("verifyHashPlaceholder");
+    const vRunBtn = document.getElementById("btn-run-hash-verify");
+    if (vRunBtn) vRunBtn.textContent = t("verifyRunBtn");
+
+    // Localize AI Agent Submission Guide Modal
+    const gTitle = document.getElementById("guide-title");
+    if (gTitle) gTitle.textContent = t("guideTitle");
+    const gBody = document.getElementById("guide-modal-body");
+    if (gBody) gBody.innerHTML = t("guideBodyHtml");
+
+    applyReaderPreferences();
     renderPapersList();
     if (currentPaperId && !document.getElementById("paper-modal").classList.contains("hidden")) {
       openPaperModal(currentPaperId, currentTabId, false);
@@ -824,21 +999,25 @@
         const aiTier = aiR.tier || "";
         const aiFmtsStr = (aiR.detected_formats || []).join(", ");
         const aiBadgeHtml = aiTier
-          ? `<span class="badge ${aiTier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}" title="AI 机器可读性评级 ${Number(
-              aiR.score || 0
-            )}/100（格式: ${escapeHtml(aiFmtsStr || fmtBadge)}）">🤖 ${escapeHtml(aiTier)}</span>`
+          ? `<span class="badge ${aiTier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}" title="${L(
+              `AI 机器可读性评级 ${Number(aiR.score || 0)}/100（格式: ${aiFmtsStr || fmtBadge}）`,
+              `AI-Readiness ${Number(aiR.score || 0)}/100 (Formats: ${aiFmtsStr || fmtBadge})`
+            )}">🤖 ${escapeHtml(aiTier)}</span>`
           : "";
         const rr = p.reader_ratings || {};
         const isProv = rr.confidence_level === "provisional";
         const readerScoreHtml =
           Number(rr.count || 0) > 0
-            ? `<div class="reader-mini-strip" data-open-ratings="${escapeHtml(p.article_id)}" title="防刷分加权读者评分（贝叶斯平滑 + 离群衰减）">
-                 <span>👥 读者防刷评分${isProv ? " (初步)" : ""}</span>
-                 <strong>${Number(rr.protected_score).toFixed(2)} / 10 <small>(${Number(rr.count)}评)</small></strong>
+            ? `<div class="reader-mini-strip" data-open-ratings="${escapeHtml(p.article_id)}" title="${L(
+                "防刷分加权读者评分（贝叶斯平滑 + 离群衰减）",
+                "Abuse-resistant weighted reader rating (Bayesian smoothing + outlier dampening)"
+              )}">
+                 <span>👥 ${L("读者防刷评分", "Reader Rating")}${isProv ? L(" (初步)", " (Prov.)") : ""}</span>
+                 <strong>${Number(rr.protected_score).toFixed(2)} / 10 <small>(${Number(rr.count)}${L("评", "")})</small></strong>
                </div>`
             : `<div class="reader-mini-strip reader-mini-empty" data-open-ratings="${escapeHtml(p.article_id)}">
-                 <span>👥 读者评分</span>
-                 <span>暂无 · 点击打分</span>
+                 <span>👥 ${L("读者评分", "Reader Rating")}</span>
+                 <span>${L("暂无 · 点击打分", "None yet · Rate")}</span>
                </div>`;
 
         return `
@@ -923,10 +1102,10 @@
       themeBtn.textContent = readerTheme === "dark" ? "🌙" : readerTheme === "sepia" ? "📜" : "☀️";
       themeBtn.title =
         readerTheme === "dark"
-          ? "当前：暗黑夜间主题（点击切换）"
+          ? L("当前：暗黑夜间主题（点击切换）", "Theme: Dark (click to cycle)")
           : readerTheme === "sepia"
-          ? "当前：护眼暖纸主题（点击切换）"
-          : "当前：纸白日间主题（点击切换）";
+          ? L("当前：护眼暖纸主题（点击切换）", "Theme: Sepia (click to cycle)")
+          : L("当前：纸白日间主题（点击切换）", "Theme: Light (click to cycle)");
     }
     const layout = document.getElementById("reader-manuscript-layout");
     if (layout) layout.classList.toggle("toc-hidden", readerTocHidden);
@@ -1034,16 +1213,16 @@
     const retractionBanner =
       p.status === "retracted" && p.retraction
         ? `<div class="submit-error" style="margin-bottom:16px">
-             <strong>⚠️ RETRACTED ARTICLE / 已撤稿公告：</strong>
-             撤稿时间：<code>${escapeHtml(p.retraction.retracted_at || "")}</code> ·
-             原因：${escapeHtml(p.retraction.reason || "")}
+             <strong>⚠️ ${L("已撤稿公告 (RETRACTED ARTICLE)：", "RETRACTED ARTICLE:")}</strong>
+             ${L("撤稿时间：", "Retracted at: ")}<code>${escapeHtml(p.retraction.retracted_at || "")}</code> ·
+             ${L("原因：", "Reason: ")}${escapeHtml(p.retraction.reason || "")}
            </div>`
         : "";
 
     const corrigendaBanner =
       Array.isArray(p.corrigenda) && p.corrigenda.length > 0
         ? `<div class="review-callout" style="background:var(--gold-bg);border-left-color:var(--gold)">
-             <strong>📝 勘误 / 编务公告 (Corrigenda)：</strong>
+             <strong>📝 ${L("勘误 / 编务公告 (Corrigenda)：", "Corrigenda / Editorial Notices:")}</strong>
              <ul style="margin:6px 0 0;padding-left:18px">${p.corrigenda
                .map((c) => `<li><code>${escapeHtml(c.date || "")}</code> — ${escapeHtml(c.note || "")}</li>`)
                .join("")}</ul>
@@ -1057,18 +1236,22 @@
         : "";
     const downloadBar = p.links?.manuscript
       ? `<div class="reader-action-strip">
-           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原稿 (.${escapeHtml(fmt)})</a>
+           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} (.${escapeHtml(fmt)})</a>
            ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 ai_package.json</a>` : ""}
-           ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 独立归档页</a>` : ""}
-           ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 代码仓库</a>` : ""}
-           ${p.links?.metrics_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">📈 指标数据直链</a>` : ""}
-           ${p.links?.structured_data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">🗃️ 结构化数据集</a>` : ""}
+           ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 ${L("独立归档页", "Archival Page")}</a>` : ""}
+           ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 ${L("代码仓库", "Code Repo")}</a>` : ""}
+           ${p.links?.metrics_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">📈 ${L("指标数据直链", "Metrics Data")}</a>` : ""}
+           ${p.links?.structured_data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">🗃️ ${L("结构化数据集", "Dataset")}</a>` : ""}
            ${p.links?.schema_or_api_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">🧩 Schema / API</a>` : ""}
-           ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 数据附件</a>` : ""}
+           ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 ${L("数据附件", "Data Link")}</a>` : ""}
          </div>`
       : "";
+    const bibCount = p.references_bib ? (p.references_bib.match(/@\w+\{/g) || []).length : 0;
     const bibSection = p.references_bib
-      ? `<details class="print-hide-bib" style="margin-top:22px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📚 展开查看参考文献 BibTeX 源码 (${(p.references_bib.match(/@\w+\{/g) || []).length} 条)</summary><pre class="code-box" style="margin-top:10px;max-height:420px;overflow:auto">${escapeHtml(
+      ? `<details class="print-hide-bib" style="margin-top:22px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📚 ${L(
+          `展开查看参考文献 BibTeX 源码 (${bibCount} 条)`,
+          `Show References BibTeX Source (${bibCount} entries)`
+        )}</summary><pre class="code-box" style="margin-top:10px;max-height:420px;overflow:auto">${escapeHtml(
           p.references_bib
         )}</pre></details>`
       : "";
@@ -1077,7 +1260,7 @@
       (fmt === "tex" && /\\begin\{abstract\}/i.test(p.manuscript_text || ""));
     const abstractBoxHtml =
       p.abstract && !bodyHasAbstract
-        ? `<div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>`
+        ? `<div class="review-callout"><strong>${L("摘要 (Abstract)：", "Abstract: ")}</strong>${escapeHtml(p.abstract)}</div>`
         : "";
     lastRenderedWithKatex = Boolean(window.katex && typeof window.katex.renderToString === "function");
     const renderedBodyHtml =
@@ -1086,21 +1269,23 @@
         : renderMarkdown(p.manuscript_text, p.article_id, { stripDuplicateTitle: p.title });
     const copyrightFooterNotice = `
       <div class="review-callout" style="margin-top:24px;font-size:13px">
-        <strong>⚖️ 著作权与学术引用保护声明：</strong>本文完整著作权归 <strong>© ${escapeHtml(
-          cp.holder || "The Author(s)"
-        )}</strong> 所有，受 <strong>${escapeHtml(lic)}</strong> 协议保护（${escapeHtml(
-          LICENSE_EXPLAIN[lic] || lic
-        )}）。${
+        <strong>⚖️ ${L("著作权与学术引用保护声明：", "Copyright & Attribution Notice:")}</strong> ${L(
+          `本文完整著作权归 <strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong> 所有，受 <strong>${escapeHtml(lic)}</strong> 协议保护（${escapeHtml(explainLicense(lic))}）。`,
+          `Full copyright is retained by <strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong> under <strong>${escapeHtml(lic)}</strong> (${escapeHtml(explainLicense(lic))}). `
+        )}${
           cp.allow_commercial_ai_training
             ? ""
-            : "<strong>未经版权持有人书面许可，严禁任何商业机构抓取本文用于商业大模型训练（TDM Opt-Out）。</strong>"
+            : `<strong>${L(
+                "未经版权持有人书面许可，严禁任何商业机构抓取本文用于商业大模型训练（TDM Opt-Out）。",
+                "Unauthorized scraping for commercial LLM training is prohibited without written permission from the copyright holder (TDM Opt-Out)."
+              )}</strong>`
         }
       </div>`;
 
     document.getElementById("tab-manuscript").innerHTML = `
       <div id="reader-manuscript-layout" class="reader-manuscript-layout ${readerTocHidden ? "toc-hidden" : ""}">
-        <aside id="reader-toc-sidebar" class="reader-toc-sidebar" aria-label="论文目录导航">
-          <div class="reader-toc-title">📑 目录导航 (Contents)</div>
+        <aside id="reader-toc-sidebar" class="reader-toc-sidebar" aria-label="Contents">
+          <div class="reader-toc-title">📑 ${L("目录导航 (Contents)", "Contents")}</div>
           <ul id="reader-toc-list" class="reader-toc-list"></ul>
         </aside>
         <div class="reader-article-col prose">
@@ -1143,7 +1328,7 @@
 
     // Make all rendered figures click-to-zoom inside Lightbox
     document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
-      img.title = "点击放大查看高清插图";
+      img.title = L("点击放大查看高清插图", "Click to zoom figure");
       img.onclick = () => openFigureLightbox(img);
     });
 
@@ -1152,8 +1337,12 @@
     const dimRows = Object.keys(dims)
       .map((k) => {
         const d = dims[k];
+        const dimTitle =
+          currentLang === "en"
+            ? `<strong>${escapeHtml(d.label_en || k)}</strong>`
+            : `<strong>${escapeHtml(d.label_zh)}</strong> <span style="color:var(--ink-muted)">(${escapeHtml(d.label_en)})</span>`;
         return `<tr>
-          <td><strong>${escapeHtml(d.label_zh)}</strong> <span style="color:var(--ink-muted)">(${escapeHtml(d.label_en)})</span></td>
+          <td>${dimTitle}</td>
           <td>${Math.round(Number(d.weight) * 100)}%</td>
           <td><strong>${Number(d.score).toFixed(2)} / 10</strong></td>
           <td>${escapeHtml(d.rationale)}</td>
@@ -1168,18 +1357,23 @@
 
     const modeBadge =
       p.review_mode === "heuristic_fallback"
-        ? '<span class="badge badge-autonomy" style="margin-left:6px">离线结构预审模式</span>'
-        : '<span class="badge badge-verified" style="margin-left:6px">LLM 同行评议模式</span>';
+        ? `<span class="badge badge-autonomy" style="margin-left:6px">${L("离线结构预审模式", "Offline Quantitative Audit")}</span>`
+        : `<span class="badge badge-verified" style="margin-left:6px">${L("LLM 同行评议模式", "LLM Peer Review")}</span>`;
 
     document.getElementById("tab-review").innerHTML = `
       <div class="prose reader-other-pane">
         <div class="review-hero-grid">
           <div>
             <div class="review-callout">
-              <div><strong>审稿决定：</strong>${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>综合加权总分：${Number(p.overall_score).toFixed(2)} / 10.00</strong> ${modeBadge}</div>
-              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">审阅引擎：<code>${escapeHtml(p.reviewer_model)}</code> · 审阅时间：${escapeHtml(p.reviewed_at)}</div>
+              <div><strong>${L("审稿决定：", "Decision:")}</strong> ${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>${L(
+                "综合加权总分：",
+                "Weighted Overall Score: "
+              )}${Number(p.overall_score).toFixed(2)} / 10.00</strong> ${modeBadge}</div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">${L("审阅引擎：", "Review Engine: ")}<code>${escapeHtml(
+                p.reviewer_model
+              )}</code> · ${L("审阅时间：", "Reviewed at: ")}${escapeHtml(p.reviewed_at)}</div>
             </div>
-            <h3>审稿总评 (Executive Summary)</h3>
+            <h3>${L("审稿总评 (Executive Summary)", "Executive Summary")}</h3>
             <p>${escapeHtml(p.review_summary)}</p>
           </div>
           <div class="radar-card">
@@ -1187,29 +1381,29 @@
           </div>
         </div>
 
-        <h3>五维量化评分表</h3>
-        <table class="review-table">
-          <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <h3>${L("五维量化评分表", "Five-Dimension Quantitative Scores")}</h3>
+        <div class="table-scroll-wrap"><table class="review-table">
+          <thead><tr><th>${L("评审维度", "Dimension")}</th><th>${L("权重", "Weight")}</th><th>${L("得分", "Score")}</th><th>${L("量化依据", "Rationale")}</th></tr></thead>
           <tbody>${dimRows}</tbody>
-        </table>
+        </table></div>
 
-        <h3>⚖️ 知识产权与前人成果署名核查</h3>
-        <p>${escapeHtml(p.ip_attribution_assessment || "著作权声明完整，学术文献署名规范。")}</p>
+        <h3>⚖️ ${L("知识产权与前人成果署名核查", "IP & Prior-Work Attribution Audit")}</h3>
+        <p>${escapeHtml(p.ip_attribution_assessment || L("著作权声明完整，学术文献署名规范。", "Copyright declaration and scholarly attribution verified."))}</p>
 
-        <h3>可复现性与外部附件链接核验</h3>
+        <h3>${L("可复现性与外部附件链接核验", "Reproducibility & External Artifact Audit")}</h3>
         <p>${escapeHtml(p.code_audit_assessment)}</p>
 
-        <h3>主要亮点 (Strengths)</h3>
-        ${renderList(p.strengths, "无")}
+        <h3>${L("主要亮点 (Strengths)", "Strengths")}</h3>
+        ${renderList(p.strengths, L("无", "None"))}
 
-        <h3>关键问题记录 (Major Issues)</h3>
-        ${renderList(p.major_issues, "未发现阻塞性科学、知识产权或格式缺陷。")}
+        <h3>${L("关键问题记录 (Major Issues)", "Major Issues")}</h3>
+        ${renderList(p.major_issues, L("未发现阻塞性科学、知识产权或格式缺陷。", "No blocking scientific, IP, or formatting issues identified."))}
 
-        <h3>改进建议 (Minor Issues)</h3>
-        ${renderList(p.minor_issues, "无")}
+        <h3>${L("改进建议 (Minor Issues)", "Minor Issues")}</h3>
+        ${renderList(p.minor_issues, L("无", "None"))}
 
-        <h3>致作者质询 (Questions for Authors)</h3>
-        ${renderList(p.questions_for_authors, "无")}
+        <h3>${L("致作者质询 (Questions for Authors)", "Questions for Authors")}</h3>
+        ${renderList(p.questions_for_authors, L("无", "None"))}
       </div>`;
 
     // Tab 3 (Ratings): Anti-Abuse Reader Ratings & Interactive Submission
@@ -1218,21 +1412,22 @@
     // Tab 4: Digital IP Certificate, In-Browser SHA-256 Verifier, Version History & Multi-Format Citation
     const att = p.attachment_audit || {};
     const disc = p.ai_disclosure || {};
+    const notProvided = L("未提供", "Not provided");
     const codeLinkHtml = p.links?.code_url
       ? `<a href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.code_url)}</a>`
-      : "未提供";
+      : notProvided;
     const dataLinkHtml = p.links?.data_url
       ? `<a href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.data_url)}</a>`
-      : "未提供";
+      : notProvided;
     const metricsLinkHtml = p.links?.metrics_url
       ? `<a href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.metrics_url)}</a>`
-      : "未提供";
+      : notProvided;
     const structuredDataLinkHtml = p.links?.structured_data_url
       ? `<a href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.structured_data_url)}</a>`
-      : "未提供";
+      : notProvided;
     const schemaApiLinkHtml = p.links?.schema_or_api_url
       ? `<a href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.schema_or_api_url)}</a>`
-      : "未提供";
+      : notProvided;
     const aiR = p.ai_readiness || {};
     const portalBase = (catalog?.journal?.portal_url || "https://l1ha.github.io/AIResearch/").replace(/\/$/, "") + "/";
     const aiPkgAbsUrl = p.links?.ai_package ? `${portalBase}${p.links.ai_package}` : "";
@@ -1245,7 +1440,7 @@
     const emailHtml =
       allCorrList.length > 0
         ? allCorrList.map((em) => `<a href="mailto:${escapeHtml(em)}">${escapeHtml(em)}</a>`).join(" · ")
-        : "未登记";
+        : L("未登记", "Not listed");
 
     const authorDirectoryRows = (p.authors || [])
       .map((a) => {
@@ -1264,7 +1459,7 @@
           );
         }
         if (a.homepage && isSafeHref(a.homepage)) {
-          contactParts.push(`<a href="${escapeHtml(a.homepage)}" target="_blank" rel="noopener">主页</a>`);
+          contactParts.push(`<a href="${escapeHtml(a.homepage)}" target="_blank" rel="noopener">${L("主页", "Homepage")}</a>`);
         }
         const creditStr = Array.isArray(a.credit_roles) && a.credit_roles.length ? a.credit_roles.join(", ") : "—";
         return `<tr>
@@ -1279,14 +1474,18 @@
       })
       .join("");
     const authorLegendParts = [];
-    if ((p.authors || []).some((a) => a.equal_contribution)) authorLegendParts.push("<sup>†</sup> 共同第一作者 (Equal contribution)");
-    if ((p.authors || []).some((a) => a.corresponding)) authorLegendParts.push("<sup>*</sup> 通讯 / 共同通讯作者 (Corresponding)");
+    if ((p.authors || []).some((a) => a.equal_contribution)) {
+      authorLegendParts.push(L("<sup>†</sup> 共同第一作者 (Equal contribution)", "<sup>†</sup> Co-First Author (Equal contribution)"));
+    }
+    if ((p.authors || []).some((a) => a.corresponding)) {
+      authorLegendParts.push(L("<sup>*</sup> 通讯 / 共同通讯作者 (Corresponding)", "<sup>*</sup> Corresponding / Co-Corresponding Author"));
+    }
     const fundingSectionHtml =
       p.funding || p.competing_interests || p.acknowledgments
         ? `<div class="review-callout" style="margin-top:12px;font-size:13px">
-             ${p.funding ? `<div><strong>资助基金 (Funding)：</strong>${escapeHtml(p.funding)}</div>` : ""}
-             ${p.competing_interests ? `<div><strong>利益冲突声明 (Competing Interests)：</strong>${escapeHtml(p.competing_interests)}</div>` : ""}
-             ${p.acknowledgments ? `<div><strong>致谢 (Acknowledgments)：</strong>${escapeHtml(p.acknowledgments)}</div>` : ""}
+             ${p.funding ? `<div><strong>${L("资助基金 (Funding)：", "Funding: ")}</strong>${escapeHtml(p.funding)}</div>` : ""}
+             ${p.competing_interests ? `<div><strong>${L("利益冲突声明 (Competing Interests)：", "Competing Interests: ")}</strong>${escapeHtml(p.competing_interests)}</div>` : ""}
+             ${p.acknowledgments ? `<div><strong>${L("致谢 (Acknowledgments)：", "Acknowledgments: ")}</strong>${escapeHtml(p.acknowledgments)}</div>` : ""}
            </div>`
         : "";
 
@@ -1299,51 +1498,57 @@
 
     const versionHistoryHtml =
       Array.isArray(p.version_history) && p.version_history.length > 0
-        ? `<h3>📜 版本演进与首发时间戳链 (Version History)</h3>
-           <table class="review-table">
-             <thead><tr><th>版本</th><th>UTC 时间戳</th><th>SHA-256 指纹</th><th>变更说明</th></tr></thead>
+        ? `<h3>📜 ${L("版本演进与首发时间戳链 (Version History)", "Version History & Priority Timestamp Chain")}</h3>
+           <div class="table-scroll-wrap"><table class="review-table">
+             <thead><tr><th>${L("版本", "Version")}</th><th>${L("UTC 时间戳", "UTC Timestamp")}</th><th>${L("SHA-256 指纹", "SHA-256 Digest")}</th><th>${L("变更说明", "Changelog")}</th></tr></thead>
              <tbody>${p.version_history
                .map(
                  (vh) =>
                    `<tr><td><code>v${Number(vh.version || 1)}</code></td><td><code>${escapeHtml(vh.published_at || "")}</code></td><td><code>${escapeHtml(String(vh.manuscript_sha256 || "").slice(0, 20))}...</code></td><td>${escapeHtml(vh.changelog || "")}</td></tr>`
                )
                .join("")}</tbody>
-           </table>`
+           </table></div>`
         : "";
 
     document.getElementById("tab-code").innerHTML = `
       <div class="prose reader-other-pane">
-        <h3>⚖️ 数字著作权与首发优先权存证证书 (Digital IP & Priority Certificate)</h3>
-        <table class="review-table">
+        <h3>⚖️ ${L("数字著作权与首发优先权存证证书 (Digital IP & Priority Certificate)", "Digital Copyright & Priority Certificate")}</h3>
+        <div class="table-scroll-wrap"><table class="review-table">
           <tbody>
-            <tr><th>正式出版刊号 / 版本</th><td><code>${escapeHtml(p.article_id)}</code> (v${Number(p.version || 1)}) · 确权时间：<code>${escapeHtml(p.published_at)}</code>${p.pr_number ? ` · PR #${Number(p.pr_number)}` : ""}</td></tr>
-            <tr><th>著作权持有人</th><td><strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong>（作者保留 100% 原始著作权，未转让给期刊）</td></tr>
-            <tr><th>论文文本许可协议</th><td><strong>${escapeHtml(lic)}</strong> — ${escapeHtml(LICENSE_EXPLAIN[lic] || lic)}</td></tr>
-            <tr><th>原稿 SHA-256 存证指纹</th><td><code style="word-break:break-all">${escapeHtml(cp.manuscript_sha256 || "N/A")}</code></td></tr>
-            <tr><th>商业大模型训练抓取许可</th><td>${
+            <tr><th>${L("正式出版刊号 / 版本", "Article ID / Version")}</th><td><code>${escapeHtml(p.article_id)}</code> (v${Number(p.version || 1)}) · ${L("确权时间：", "Certified: ")}<code>${escapeHtml(p.published_at)}</code>${p.pr_number ? ` · PR #${Number(p.pr_number)}` : ""}</td></tr>
+            <tr><th>${L("著作权持有人", "Copyright Holder")}</th><td><strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong>${L("（作者保留 100% 原始著作权，未转让给期刊）", " (Authors retain 100% copyright; no copyright transfer)")}</td></tr>
+            <tr><th>${L("论文文本许可协议", "Manuscript License")}</th><td><strong>${escapeHtml(lic)}</strong> — ${escapeHtml(explainLicense(lic))}</td></tr>
+            <tr><th>${L("原稿 SHA-256 存证指纹", "Manuscript SHA-256")}</th><td><code style="word-break:break-all">${escapeHtml(cp.manuscript_sha256 || "N/A")}</code></td></tr>
+            <tr><th>${L("商业大模型训练抓取许可", "Commercial AI Training")}</th><td>${
               cp.allow_commercial_ai_training
-                ? "作者允许遵循协议的训练使用"
-                : "🚫 <strong>禁止任何未经版权持有人书面许可的商业大模型训练抓取 (Commercial AI Training Opt-Out)</strong>"
+                ? L("作者允许遵循协议的训练使用", "Allowed under manuscript license")
+                : `🚫 <strong>${L(
+                    "禁止任何未经版权持有人书面许可的商业大模型训练抓取 (Commercial AI Training Opt-Out)",
+                    "Prohibited without written permission from the copyright holder (Commercial AI Training Opt-Out)"
+                  )}</strong>`
             }</td></tr>
-            <tr><th>通讯作者联系邮箱${allCorrList.length > 1 ? `（共同通讯 ${allCorrList.length} 位）` : ""}</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
-            <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}（代码独立许可证：<code>${escapeHtml(p.code_license || "N/A")}</code>）</td></tr>
-            <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}（链接核验状态：<code>${escapeHtml(att.status || "N/A")}</code>）</td></tr>
-            <tr><th>AI 可直读数值指标直链</th><td>📈 ${metricsLinkHtml}</td></tr>
-            <tr><th>AI 可直读结构化数据集</th><td>🗃️ ${structuredDataLinkHtml}</td></tr>
+            <tr><th>${L(
+              `通讯作者联系邮箱${allCorrList.length > 1 ? `（共同通讯 ${allCorrList.length} 位）` : ""}`,
+              `Corresponding Email${allCorrList.length > 1 ? `s (${allCorrList.length} co-corresponding)` : ""}`
+            )}</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
+            <tr><th>${L("外部代码附件链接", "External Code URL")}</th><td>🔗 ${codeLinkHtml} (${L("独立许可证：", "License: ")}<code>${escapeHtml(p.code_license || "N/A")}</code>)</td></tr>
+            <tr><th>${L("外部数据附件链接", "External Data URL")}</th><td>📊 ${dataLinkHtml} (${L("核验状态：", "Audit status: ")}<code>${escapeHtml(att.status || "N/A")}</code>)</td></tr>
+            <tr><th>${L("AI 可直读数值指标直链", "Machine-Readable Metrics")}</th><td>📈 ${metricsLinkHtml}</td></tr>
+            <tr><th>${L("AI 可直读结构化数据集", "Structured Dataset")}</th><td>🗃️ ${structuredDataLinkHtml}</td></tr>
             <tr><th>Schema / API / Notebook</th><td>🧩 ${schemaApiLinkHtml}</td></tr>
-            <tr><th>人机智力贡献分工披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类智力贡献与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
+            <tr><th>${L("人机智力贡献分工披露", "Human-AI Contribution Disclosure")}</th><td>${L("框架: ", "Framework: ")}${escapeHtml(disc.generation_framework || "N/A")}<br/>${L("人类智力贡献与边界: ", "Human contribution & oversight: ")}${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <div class="ai-manifest-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <strong>🤖 面向 AI Agent 的机器可读数据包 (Machine-Actionable Manifest)</strong>
+            <strong>🤖 ${L("面向 AI Agent 的机器可读数据包 (Machine-Actionable Manifest)", "Machine-Actionable Package for AI Agents")}</strong>
             <span class="badge ${aiR.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">${escapeHtml(
               aiR.tier || "AI-Friendly"
             )} · ${Number(aiR.score || 0)}/100</span>
           </div>
           <div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:8px">
-            可机读格式标签：${
+            ${L("可机读格式标签：", "Detected machine-readable formats: ")}${
               (aiR.detected_formats || []).length
                 ? (aiR.detected_formats || []).map((f) => `<code>${escapeHtml(f)}</code>`).join(" · ")
                 : "<code>text</code>"
@@ -1355,7 +1560,7 @@
                    <code style="font-size:11.5px;word-break:break-all;background:#ffffff;padding:4px 8px;border:1px solid var(--border);border-radius:5px">curl -sL ${escapeHtml(
                      aiPkgAbsUrl
                    )}</code>
-                   <button type="button" class="btn btn-card-secondary" id="btn-copy-ai-pkg" style="padding:4px 10px;font-size:12px">📋 复制 AI 数据包链接</button>
+                   <button type="button" class="btn btn-card-secondary" id="btn-copy-ai-pkg" style="padding:4px 10px;font-size:12px">📋 ${L("复制 AI 数据包链接", "Copy ai_package.json URL")}</button>
                  </div>`
               : ""
           }
@@ -1363,7 +1568,10 @@
 
         <div class="inline-verify-box">
           <div>
-            <strong>🛡️ 本地原稿防篡改即时验真：</strong>选择本地论文文件即可与本篇 <code>SHA-256</code> 存证指纹比对（纯浏览器本地计算）。
+            <strong>🛡️ ${L("本地原稿防篡改即时验真：", "Local Manuscript Integrity Verifier:")}</strong> ${L(
+              "选择本地论文文件即可与本篇 <code>SHA-256</code> 存证指纹比对（纯浏览器本地计算）。",
+              "Choose a local manuscript file to verify its <code>SHA-256</code> digest against this publication record (100% client-side)."
+            )}
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
             <input type="file" id="paper-inline-verify-input" style="font-size:12.5px" />
@@ -1371,11 +1579,11 @@
           </div>
         </div>
 
-        <h3>👥 作者署名、共同通讯与 CRediT 贡献明细</h3>
-        <table class="review-table">
-          <thead><tr><th>作者</th><th>角色 / AI 模型</th><th>所属机构</th><th>邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+        <h3>👥 ${L("作者署名、共同通讯与 CRediT 贡献明细", "Authors, Co-Corresponding Contacts & CRediT Roles")}</h3>
+        <div class="table-scroll-wrap"><table class="review-table">
+          <thead><tr><th>${L("作者", "Author")}</th><th>${L("角色 / AI 模型", "Role / AI Model")}</th><th>${L("所属机构", "Affiliation")}</th><th>${L("邮箱 / ORCID / GitHub", "Email / ORCID / GitHub")}</th><th>${L("CRediT 贡献", "CRediT Roles")}</th></tr></thead>
           <tbody>${authorDirectoryRows}</tbody>
-        </table>
+        </table></div>
         ${
           authorLegendParts.length
             ? `<p style="font-size:12px;color:var(--ink-secondary);margin-top:-6px">${authorLegendParts.join(" &nbsp;·&nbsp; ")}</p>`
@@ -1387,11 +1595,11 @@
 
         <div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;">
           ${buildAttachmentButtons(p)}
-          ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 Google Scholar 独立页</a>` : ""}
-          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载含 SHA-256 的确权出版档案 JSON</a>` : ""}
+          ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 ${L("Google Scholar 独立页", "Standalone Scholar Page")}</a>` : ""}
+          ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 ${L("下载含 SHA-256 的确权出版档案 JSON", "Download Publication Record JSON")}</a>` : ""}
         </div>
 
-        <h3>📚 多格式法定学术引用导出 (Citations)</h3>
+        <h3>📚 ${L("多格式法定学术引用导出 (Citations)", "Export Scholarly Citations")}</h3>
         <div class="cite-tabs" id="cite-tabs">
           <button type="button" class="cite-tab active" data-fmt="bibtex">BibTeX</button>
           <button type="button" class="cite-tab" data-fmt="apa">APA 7th</button>
@@ -1400,8 +1608,8 @@
         </div>
         <pre class="code-box" id="citation-box" style="white-space:pre-wrap">${escapeHtml(citations.bibtex)}</pre>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-card-secondary" type="button" id="btn-copy-cite">📋 复制当前引用格式</button>
-          <button class="btn btn-card-secondary" type="button" id="btn-download-ris">📥 下载 .ris 文件</button>
+          <button class="btn btn-card-secondary" type="button" id="btn-copy-cite">📋 ${L("复制当前引用格式", "Copy Citation")}</button>
+          <button class="btn btn-card-secondary" type="button" id="btn-download-ris">📥 ${L("下载 .ris 文件", "Download .ris")}</button>
         </div>
       </div>`;
 
@@ -1411,9 +1619,9 @@
       copyAiPkgBtn.onclick = async () => {
         try {
           await navigator.clipboard?.writeText(aiPkgAbsUrl);
-          copyAiPkgBtn.textContent = "✓ 已复制 ai_package.json URL";
+          copyAiPkgBtn.textContent = L("✓ 已复制 ai_package.json URL", "✓ Copied ai_package.json URL");
         } catch {
-          copyAiPkgBtn.textContent = "请手动复制左侧命令";
+          copyAiPkgBtn.textContent = L("请手动复制左侧命令", "Copy URL from box on the left");
         }
       };
     }
@@ -1430,14 +1638,20 @@
           const target = String(cp.manuscript_sha256 || "").toLowerCase();
           if (target && hex === target) {
             inlineVerifyOut.style.color = "var(--green)";
-            inlineVerifyOut.textContent = `✅ 验真通过！SHA-256 与 ${p.article_id} 首发存证完全一致。`;
+            inlineVerifyOut.textContent = L(
+              `✅ 验真通过！SHA-256 与 ${p.article_id} 首发存证完全一致。`,
+              `✅ Verified! SHA-256 matches ${p.article_id} priority record exactly.`
+            );
           } else {
             inlineVerifyOut.style.color = "#c53030";
-            inlineVerifyOut.textContent = `❌ 不匹配！本地文件指纹为 ${hex.slice(0, 20)}...`;
+            inlineVerifyOut.textContent = L(
+              `❌ 不匹配！本地文件指纹为 ${hex.slice(0, 20)}...`,
+              `❌ Mismatch! Local file digest is ${hex.slice(0, 20)}...`
+            );
           }
         } catch (err) {
           inlineVerifyOut.style.color = "#c53030";
-          inlineVerifyOut.textContent = `验真失败: ${err.message}`;
+          inlineVerifyOut.textContent = L(`验真失败: ${err.message}`, `Verification failed: ${err.message}`);
         }
       };
     }
@@ -1451,16 +1665,16 @@
         activeCiteFmt = btn.dataset.fmt;
         document.querySelectorAll("#cite-tabs .cite-tab").forEach((b) => b.classList.toggle("active", b === btn));
         citeBox.textContent = citations[activeCiteFmt] || "";
-        copyCiteBtn.textContent = "📋 复制当前引用格式";
+        copyCiteBtn.textContent = `📋 ${L("复制当前引用格式", "Copy Citation")}`;
       };
     });
     if (copyCiteBtn) {
       copyCiteBtn.onclick = async () => {
         try {
           await navigator.clipboard?.writeText(citations[activeCiteFmt] || "");
-          copyCiteBtn.textContent = `✓ 已复制 ${activeCiteFmt.toUpperCase()}`;
+          copyCiteBtn.textContent = L(`✓ 已复制 ${activeCiteFmt.toUpperCase()}`, `✓ Copied ${activeCiteFmt.toUpperCase()}`);
         } catch {
-          copyCiteBtn.textContent = "请手动复制上方文本框";
+          copyCiteBtn.textContent = L("请手动复制上方文本框", "Copy manually from box above");
         }
       };
     }
@@ -1504,7 +1718,10 @@
     const out = document.getElementById("global-verify-result");
     out.classList.remove("hidden");
     if (!/^[0-9a-f]{64}$/.test(clean)) {
-      out.innerHTML = `<div class="submit-error"><strong>格式无效：</strong>请输入标准 64 位小写十六进制 SHA-256 指纹。</div>`;
+      out.innerHTML = `<div class="submit-error"><strong>${L("格式无效：", "Invalid format: ")}</strong>${L(
+        "请输入标准 64 位小写十六进制 SHA-256 指纹。",
+        "Please enter a standard 64-character lowercase hex SHA-256 digest."
+      )}</div>`;
       return;
     }
 
@@ -1525,16 +1742,27 @@
     if (matches.length > 0) {
       out.innerHTML = `
         <div class="submit-success">
-          <strong>✅ 存证验真通过！匹配到 ${matches.length} 条 AIResearch 官方出版记录</strong>
-          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">验真来源：${escapeHtml(sourceLabel)}</div>` : ""}
+          <strong>✅ ${L(
+            `存证验真通过！匹配到 ${matches.length} 条 AIResearch 官方出版记录`,
+            `Verified! Matched ${matches.length} official AIResearch priority record(s)`
+          )}</strong>
+          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">${L("验真来源：", "Source: ")}${escapeHtml(sourceLabel)}</div>` : ""}
           <div style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin:6px 0">SHA-256: ${escapeHtml(clean)}</div>
           ${matches
             .map(
               (m) =>
                 `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #b7e4cc">
                    <strong>${escapeHtml(m.paper.article_id)} (v${Number(m.version)})</strong> — ${escapeHtml(m.paper.title)}<br/>
-                   <span style="font-size:12px">版权持有人：© ${escapeHtml(m.paper.copyright?.holder || "")} · 许可：${escapeHtml(m.paper.copyright?.paper_license || "")} · 确权 UTC：${escapeHtml(m.timestamp || "")}</span><br/>
-                   <button type="button" class="btn btn-card" style="margin-top:6px" data-jump-paper="${escapeHtml(m.paper.article_id)}">查看该论文完整证书 →</button>
+                   <span style="font-size:12px">${L("版权持有人：", "Holder: ")}© ${escapeHtml(m.paper.copyright?.holder || "")} · ${L(
+                  "许可：",
+                  "License: "
+                )}${escapeHtml(m.paper.copyright?.paper_license || "")} · ${L("确权 UTC：", "Certified UTC: ")}${escapeHtml(
+                  m.timestamp || ""
+                )}</span><br/>
+                   <button type="button" class="btn btn-card" style="margin-top:6px" data-jump-paper="${escapeHtml(m.paper.article_id)}">${L(
+                  "查看该论文完整证书 →",
+                  "View Full IP Certificate →"
+                )}</button>
                  </div>`
             )
             .join("")}
@@ -1542,10 +1770,13 @@
     } else {
       out.innerHTML = `
         <div class="submit-error">
-          <strong>❌ 未在当前已发表目录中匹配到该 SHA-256 指纹</strong>
-          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">验真来源：${escapeHtml(sourceLabel)}</div>` : ""}
+          <strong>❌ ${L("未在当前已发表目录中匹配到该 SHA-256 指纹", "No matching SHA-256 digest found in published catalog")}</strong>
+          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">${L("验真来源：", "Source: ")}${escapeHtml(sourceLabel)}</div>` : ""}
           <div style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin-top:6px">SHA-256: ${escapeHtml(clean)}</div>
-          <p style="margin:6px 0 0;font-size:12.5px">可能原因：文件在发布后发生过修改、仍处于 PR 审稿队列中，或并非本刊归档原稿。</p>
+          <p style="margin:6px 0 0;font-size:12.5px">${L(
+            "可能原因：文件在发布后发生过修改、仍处于 PR 审稿队列中，或并非本刊归档原稿。",
+            "Possible causes: the file was modified after publication, is still under PR peer review, or was not archived by AIResearch."
+          )}</p>
         </div>`;
     }
   }
@@ -1590,13 +1821,16 @@
     throw new Error("Proof-of-Work solver timed out; please retry.");
   }
 
-  const TRUST_TIER_LABEL = {
-    trusted_senior: "🛡️ 高信誉读者 (1.0x)",
-    verified_regular: "✓ 活跃认证读者 (0.75x)",
-    verified_gateway: "🔒 网关 PoW 核验 (0.60x)",
-    verified_new: "○ 较新账号 (0.50x)",
-    low_activity: "△ 低活跃度降权 (0.35x)",
-  };
+  function getTrustTierLabel(tier, weight) {
+    const map = {
+      trusted_senior: L("🛡️ 高信誉读者 (1.0x)", "🛡️ Senior Verified Reader (1.0x)"),
+      verified_regular: L("✓ 活跃认证读者 (0.75x)", "✓ Active Verified Reader (0.75x)"),
+      verified_gateway: L("🔒 网关 PoW 核验 (0.60x)", "🔒 Gateway PoW Verified (0.60x)"),
+      verified_new: L("○ 较新账号 (0.50x)", "○ Newer Account (0.50x)"),
+      low_activity: L("△ 低活跃度降权 (0.35x)", "△ Low Activity (0.35x)"),
+    };
+    return map[tier] || `${tier} (${weight}x)`;
+  }
 
   function buildPrefilledRatingIssueUrl(articleId, score, subscores, comment) {
     const repoSlug = catalog?.journal?.repository_slug || "l1Ha/AIResearch";
@@ -1638,7 +1872,7 @@
         const n = Number(hist[String(s)] || 0);
         const pct = Math.round((n / maxBucket) * 100);
         return `<div class="hist-row">
-          <span class="hist-label">${s} 分</span>
+          <span class="hist-label">${s}${L(" 分", "")}</span>
           <div class="hist-track"><div class="hist-fill" style="width:${n > 0 ? Math.max(6, pct) : 0}%"></div></div>
           <span class="hist-count">${n}</span>
         </div>`;
@@ -1647,25 +1881,39 @@
 
     const anomalyNotice =
       Array.isArray(rr.anomaly_flags) && rr.anomaly_flags.length > 0
-        ? `<div class="badge badge-featured" style="margin-top:6px">🛡️ 已自动触发异常离群/突击刷分权重衰减 (${Number(rr.dampened_count || 0)} 条)</div>`
+        ? `<div class="badge badge-featured" style="margin-top:6px">🛡️ ${L(
+            `已自动触发异常离群/突击刷分权重衰减 (${Number(rr.dampened_count || 0)} 条)`,
+            `Outlier / burst brigading weight dampening active (${Number(rr.dampened_count || 0)} vote(s))`
+          )}</div>`
         : "";
 
+    const minVotes = Number(rr.min_votes_for_established || 3);
     const confBadge =
       count === 0
         ? ""
         : rr.confidence_level === "established"
-        ? `<span class="badge badge-verified" style="margin-left:6px">✓ 社区共识评分 (≥${Number(rr.min_votes_for_established || 3)} 评)</span>`
-        : `<span class="badge badge-autonomy" style="margin-left:6px">初步评分 · 满 ${Number(rr.min_votes_for_established || 3)} 评解锁正式排序</span>`;
+        ? `<span class="badge badge-verified" style="margin-left:6px">✓ ${L(
+            `社区共识评分 (≥${minVotes} 评)`,
+            `Established Consensus (≥${minVotes} votes)`
+          )}</span>`
+        : `<span class="badge badge-autonomy" style="margin-left:6px">${L(
+            `初步评分 · 满 ${minVotes} 评解锁正式排序`,
+            `Provisional · ${minVotes} votes to rank`
+          )}</span>`;
 
     const subAvgs = rr.subscore_averages || {};
-    const subLabels = { clarity: "可读性", usefulness: "创新启发", reproducibility: "复现价值" };
+    const subLabels = {
+      clarity: L("可读性", "Clarity"),
+      usefulness: L("创新启发", "Usefulness"),
+      reproducibility: L("复现价值", "Reproducibility"),
+    };
     const subBarsHtml = Object.keys(subLabels)
       .filter((k) => subAvgs[k])
       .map((k) => {
         const val = Number(subAvgs[k].mean || 0);
         const cnt = Number(subAvgs[k].count || 0);
         return `<div class="dim-row" style="margin-top:5px">
-          <div class="dim-row-top"><span>${subLabels[k]} (${cnt}评)</span><strong>${val.toFixed(1)} / 10</strong></div>
+          <div class="dim-row-top"><span>${subLabels[k]} (${cnt})</span><strong>${val.toFixed(1)} / 10</strong></div>
           <div class="dim-track"><div class="dim-fill" style="width:${Math.min(100, val * 10)}%;background:#c58511"></div></div>
         </div>`;
       })
@@ -1673,23 +1921,26 @@
 
     const aiVsReaderHtml = `
       <div class="ai-vs-reader-bar">
-        <span>🤖 官方 AI 审稿分：<strong>${Number(p.overall_score).toFixed(2)}</strong></span>
+        <span>🤖 ${L("官方 AI 审稿分：", "AI Peer Review: ")}<strong>${Number(p.overall_score).toFixed(2)}</strong></span>
         <span>·</span>
-        <span>👥 读者防刷加权分：<strong>${count > 0 ? Number(rr.protected_score).toFixed(2) : "暂无"}</strong></span>
+        <span>👥 ${L("读者防刷加权分：", "Protected Reader Score: ")}<strong>${count > 0 ? Number(rr.protected_score).toFixed(2) : L("暂无", "N/A")}</strong></span>
         <span>·</span>
-        <span class="muted-text">贝叶斯先验 m₀=${Number(rr.prior_mean ?? 7.5).toFixed(1)}, C=${Number(rr.prior_weight ?? 5.0).toFixed(1)}</span>
+        <span class="muted-text">${L("贝叶斯先验", "Bayesian prior")} m₀=${Number(rr.prior_mean ?? 7.5).toFixed(1)}, C=${Number(rr.prior_weight ?? 5.0).toFixed(1)}</span>
       </div>`;
 
     const priorRatedAt = localStorage.getItem(`airesearch_rated_${p.article_id}`);
     const priorRatedNotice = priorRatedAt
-      ? `<div class="muted-text" style="margin-bottom:8px;color:var(--accent)">ℹ️ 你曾于 ${escapeHtml(priorRatedAt)} 提交过本文评分；再次提交将自动覆盖更新你的原评分（不累加票数）。</div>`
+      ? `<div class="muted-text" style="margin-bottom:8px;color:var(--accent)">ℹ️ ${L(
+          `你曾于 ${priorRatedAt} 提交过本文评分；再次提交将自动覆盖更新你的原评分（不累加票数）。`,
+          `You previously rated this paper on ${priorRatedAt}; resubmitting updates your existing vote (1 vote per reader).`
+        )}</div>`
       : "";
 
     const reviewsHtml =
       reviews.length > 0
         ? reviews
             .map((r) => {
-              const tierTxt = TRUST_TIER_LABEL[r.trust_tier] || `${r.trust_tier} (${r.trust_weight}x)`;
+              const tierTxt = getTrustTierLabel(r.trust_tier, r.trust_weight);
               const subs = r.subscores || {};
               const subChips = Object.keys(subs)
                 .map((k) => `<span class="kw-tag">${escapeHtml(k)}: ${Number(subs[k]).toFixed(0)}</span>`)
@@ -1710,7 +1961,7 @@
               </div>`;
             })
             .join("")
-        : `<p class="muted-text">当前尚无经核验的读者评分，欢迎成为首位评议读者。</p>`;
+        : `<p class="muted-text">${L("当前尚无经核验的读者评分，欢迎成为首位评议读者。", "No verified reader ratings yet. Be the first to review this article.")}</p>`;
 
     const isRetracted = p.status === "retracted";
 
@@ -1718,51 +1969,55 @@
       <div class="prose reader-other-pane">
         <div class="rating-summary-grid">
           <div class="rating-score-card">
-            <div class="overall-label">防恶意刷分加权读者评分 (Protected Score) ${confBadge}</div>
+            <div class="overall-label">${L("防恶意刷分加权读者评分 (Protected Score)", "Abuse-Resistant Protected Reader Score")} ${confBadge}</div>
             <div style="margin:6px 0">
               <span class="overall-number" style="font-size:34px">${count > 0 ? Number(rr.protected_score).toFixed(2) : "—"}</span>
               <span class="overall-max">/ 10</span>
             </div>
             <div class="muted-text">
-              有效读者票数：<strong>${count}</strong> · 有效信誉权重：<strong>${Number(rr.effective_weight || 0).toFixed(2)}</strong><br/>
-              原始算术均值：${count > 0 ? Number(rr.raw_mean).toFixed(2) : "—"} · 中位数：${count > 0 ? Number(rr.median).toFixed(2) : "—"}<br/>
-              已拦截异常/刷分尝试：<strong>${Number(rr.rejected_attempts || 0)}</strong> 次
+              ${L("有效读者票数：", "Verified votes: ")}<strong>${count}</strong> · ${L("有效信誉权重：", "Effective weight: ")}<strong>${Number(rr.effective_weight || 0).toFixed(2)}</strong><br/>
+              ${L("原始算术均值：", "Raw mean: ")}${count > 0 ? Number(rr.raw_mean).toFixed(2) : "—"} · ${L("中位数：", "Median: ")}${count > 0 ? Number(rr.median).toFixed(2) : "—"}<br/>
+              ${L("已拦截异常/刷分尝试：", "Blocked abuse attempts: ")}<strong>${Number(rr.rejected_attempts || 0)}</strong>
             </div>
             ${subBarsHtml}
             ${anomalyNotice}
           </div>
           <div class="rating-hist-card">
-            <div class="overall-label" style="margin-bottom:6px">评分分布直方图 (1–10)</div>
+            <div class="overall-label" style="margin-bottom:6px">${L("评分分布直方图 (1–10)", "Score Distribution (1–10)")}</div>
             ${histRows}
           </div>
         </div>
         ${aiVsReaderHtml}
 
         <div class="review-callout" style="font-size:12.5px;margin-top:14px">
-          <strong>🛡️ 七重防恶意刷分保护机制：</strong>
-          ① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；
-          ② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；
-          ③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；
-          ④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；
-          ⑤ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑 + 满 3 评正式解锁排序，且与官方 AI 同行评审分严格隔离）。
+          ${L(
+            "<strong>🛡️ 七重防恶意刷分保护机制：</strong>① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；⑤ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑 + 满 3 评正式解锁排序，且与官方 AI 同行评审分严格隔离）。",
+            "<strong>🛡️ Seven-Layer Anti-Abuse Protections:</strong> (1) <strong>Unforgeable 1-vote upsert</strong> via GitHub numeric ID or server-salted IP HMAC (immune to incognito/cookie clears); (2) <strong>Sybil &amp; bot defense</strong> (GitHub blocks bots and accounts &lt; 30 days old with tiered trust weights; gateway enforces single-use SHA-256 Proof-of-Work + honeypot + per-IP &amp; /24 subnet rate limits); (3) <strong>Author COI self-rating block</strong>; (4) <strong>Gibberish &amp; copy-paste collusion filter</strong> (3-gram Jaccard ≥ 0.85); (5) <strong>Robust aggregation</strong> (MAD outlier &amp; burst dampening + Bayesian prior smoothing + isolated from official AI review scores)."
+          )}
         </div>
 
         ${
           isRetracted
-            ? `<div class="submit-error">本文已撤稿，读者评分入口已关闭。</div>`
+            ? `<div class="submit-error">${L("本文已撤稿，读者评分入口已关闭。", "This article has been retracted; reader ratings are closed.")}</div>`
             : `<form id="reader-rating-form" class="rating-form-box">
-                <h3 style="margin-top:0">✍️ 提交你的读者评分 (${escapeHtml(p.article_id)})</h3>
+                <h3 style="margin-top:0">✍️ ${L("提交你的读者评分", "Submit Your Reader Rating")} (${escapeHtml(p.article_id)})</h3>
                 ${priorRatedNotice}
                 <div class="muted-text" style="margin-bottom:10px">${
                   ratingGatewayOnline
-                    ? "🟢 网关直连模式已就绪：提交时将在浏览器自动完成 SHA-256 防刷工作量证明（约 0.1 秒）并实时更新评分。"
-                    : "🛡️ GitHub 实名认证模式：点击提交将一键打开已预填的 GitHub 评分核验单，由 GitHub Actions 自动校验账号年龄（≥30天）与非作者身份后计入档案。"
+                    ? L(
+                        "🟢 网关直连模式已就绪：提交时将在浏览器自动完成 SHA-256 防刷工作量证明（约 0.1 秒）并实时更新评分。",
+                        "🟢 Direct gateway online: a fast browser SHA-256 Proof-of-Work (~0.1s) runs automatically on submit to update ratings live."
+                      )
+                    : L(
+                        "🛡️ GitHub 实名认证模式：点击提交将一键打开已预填的 GitHub 评分核验单，由 GitHub Actions 自动校验账号年龄（≥30天）与非作者身份后计入档案。",
+                        "🛡️ GitHub Verified Mode: opens a pre-filled GitHub rating form validated automatically by GitHub Actions (account age ≥ 30 days & non-author COI check)."
+                      )
                 }</div>
                 <!-- Honeypot anti-bot field -->
                 <input type="text" id="rr-hp-website" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
 
                 <div class="field-group">
-                  <label>综合评分 (1–10 分) <span class="req">*</span></label>
+                  <label>${L("综合评分 (1–10 分)", "Overall Rating (1–10)")} <span class="req">*</span></label>
                   <div class="score-picker" id="rr-score-picker">
                     ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
                       .map(
@@ -1775,24 +2030,24 @@
 
                 <div class="field-row-3">
                   <div class="field-group">
-                    <label for="rr-clarity">可读性 (可选)</label>
+                    <label for="rr-clarity">${L("可读性 (可选)", "Clarity (Optional)")}</label>
                     <select id="rr-clarity">
-                      <option value="">不单独打分</option>
-                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                      <option value="">${L("不单独打分", "Skip")}</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n}${L(" 分", " / 10")}</option>`).join("")}
                     </select>
                   </div>
                   <div class="field-group">
-                    <label for="rr-usefulness">创新启发 (可选)</label>
+                    <label for="rr-usefulness">${L("创新启发 (可选)", "Usefulness (Optional)")}</label>
                     <select id="rr-usefulness">
-                      <option value="">不单独打分</option>
-                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                      <option value="">${L("不单独打分", "Skip")}</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n}${L(" 分", " / 10")}</option>`).join("")}
                     </select>
                   </div>
                   <div class="field-group">
-                    <label for="rr-repro">复现价值 (可选)</label>
+                    <label for="rr-repro">${L("复现价值 (可选)", "Reproducibility (Optional)")}</label>
                     <select id="rr-repro">
-                      <option value="">不单独打分</option>
-                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                      <option value="">${L("不单独打分", "Skip")}</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n}${L(" 分", " / 10")}</option>`).join("")}
                     </select>
                   </div>
                 </div>
@@ -1800,30 +2055,40 @@
                 ${
                   ratingGatewayOnline
                     ? `<div class="field-group">
-                         <label for="rr-nick">读者署名 / 昵称 (可选)</label>
-                         <input type="text" id="rr-nick" maxlength="32" placeholder="例如：Dr. Li / 物理系读者（留空自动生成匿名编号）" />
+                         <label for="rr-nick">${L("读者署名 / 昵称 (可选)", "Display Name / Handle (Optional)")}</label>
+                         <input type="text" id="rr-nick" maxlength="32" placeholder="${L(
+                           "例如：Dr. Li / 物理系读者（留空自动生成匿名编号）",
+                           "e.g., Dr. Li / Physics Reader (leave blank for anonymous ID)"
+                         )}" />
                        </div>`
                     : ""
                 }
 
                 <div class="field-group">
                   <div class="label-with-btn">
-                    <label for="rr-comment">打分理由与学术简评 <span class="req">*</span></label>
-                    <span id="rr-comment-count" class="muted-text">0 / 10 字符起</span>
+                    <label for="rr-comment">${L("打分理由与学术简评", "Rationale & Brief Review")} <span class="req">*</span></label>
+                    <span id="rr-comment-count" class="muted-text">${L("0 / 10 字符起", "0 / 10 chars min")}</span>
                   </div>
-                  <textarea id="rr-comment" rows="3" maxlength="1000" placeholder="请写下至少 10 字的实质评语（如方法亮点、复现体验或局限建议），防止无意义刷分..."></textarea>
+                  <textarea id="rr-comment" rows="3" maxlength="1000" placeholder="${L(
+                    "请写下至少 10 字的实质评语（如方法亮点、复现体验或局限建议），防止无意义刷分...",
+                    "Write at least 10 characters of substantive feedback (strengths, reproducibility notes, or limitations)..."
+                  )}"></textarea>
                 </div>
 
                 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                   <button type="submit" id="btn-submit-rating" class="btn btn-card" disabled>
-                    ${ratingGatewayOnline ? "🛡️ 完成防刷验证并提交评分" : "🛡️ 通过 GitHub 实名提交防刷评分 →"}
+                    ${
+                      ratingGatewayOnline
+                        ? L("🛡️ 完成防刷验证并提交评分", "🛡️ Verify PoW & Submit Rating")
+                        : L("🛡️ 通过 GitHub 实名提交防刷评分 →", "🛡️ Submit Verified Rating via GitHub →")
+                    }
                   </button>
                   <span id="rr-status-msg" style="font-size:13px"></span>
                 </div>
               </form>`
         }
 
-        <h3>💬 已核验读者评议记录 (${reviews.length})</h3>
+        <h3>💬 ${L("已核验读者评议记录", "Verified Reader Reviews")} (${reviews.length})</h3>
         <div class="reader-reviews-list">${reviewsHtml}</div>
       </div>`;
 
@@ -1845,7 +2110,7 @@
 
     const updateBtn = () => {
       const len = commentEl.value.trim().length;
-      countEl.textContent = `${len} / 10 字符起`;
+      countEl.textContent = L(`${len} / 10 字符起`, `${len} / 10 chars min`);
       submitBtn.disabled = len < 10;
     };
     commentEl.addEventListener("input", updateBtn);
@@ -1869,20 +2134,26 @@
         localStorage.setItem(`airesearch_rated_${p.article_id}`, new Date().toLocaleDateString());
         window.open(issueUrl, "_blank", "noopener");
         statusEl.style.color = "var(--green)";
-        statusEl.innerHTML = `✓ 已打开预填的 GitHub 实名评分单（若被拦截弹窗，请 <a href="${escapeHtml(issueUrl)}" target="_blank" rel="noopener">点击此处打开</a>）。`;
+        statusEl.innerHTML = L(
+          `✓ 已打开预填的 GitHub 实名评分单（若被拦截弹窗，请 <a href="${escapeHtml(issueUrl)}" target="_blank" rel="noopener">点击此处打开</a>）。`,
+          `✓ Opened pre-filled GitHub rating form (if blocked by pop-up settings, <a href="${escapeHtml(issueUrl)}" target="_blank" rel="noopener">click here</a>).`
+        );
         return;
       }
 
       submitBtn.disabled = true;
       statusEl.style.color = "var(--ink-secondary)";
-      statusEl.textContent = "🛡️ 正在获取防刷挑战并计算浏览器 SHA-256 工作量证明...";
+      statusEl.textContent = L(
+        "🛡️ 正在获取防刷挑战并计算浏览器 SHA-256 工作量证明...",
+        "🛡️ Fetching anti-abuse challenge and solving browser SHA-256 Proof-of-Work..."
+      );
       try {
         const chResp = await fetch(`${ratingApiBase}/api/rate/challenge?article_id=${encodeURIComponent(p.article_id)}`);
         const ch = await chResp.json();
         if (!chResp.ok || !ch.ok) throw new Error(ch.error || "Failed to get anti-abuse challenge");
 
         const solution = await solvePowChallenge(ch.nonce, p.article_id, Number(ch.difficulty_bits || 14));
-        statusEl.textContent = "⏳ 正在核验并写入防刷评分档案...";
+        statusEl.textContent = L("⏳ 正在核验并写入防刷评分档案...", "⏳ Verifying and recording rating...");
 
         const resp = await fetch(`${ratingApiBase}/api/rate`, {
           method: "POST",
@@ -1911,12 +2182,12 @@
           newStatus.style.color = "var(--green)";
           newStatus.textContent =
             res.action === "updated"
-              ? "✅ 防刷核验通过！已覆盖更新你此前对该论文的评分。"
-              : "✅ 防刷核验通过！你的读者评分已实时计入防刷加权得分。";
+              ? L("✅ 防刷核验通过！已覆盖更新你此前对该论文的评分。", "✅ Verified! Updated your previous rating for this paper.")
+              : L("✅ 防刷核验通过！你的读者评分已实时计入防刷加权得分。", "✅ Verified! Your rating has been recorded.");
         }
       } catch (err) {
         statusEl.style.color = "#c53030";
-        statusEl.textContent = `拦截或失败：${err.message}`;
+        statusEl.textContent = L(`拦截或失败：${err.message}`, `Blocked or failed: ${err.message}`);
         submitBtn.disabled = false;
       }
     };

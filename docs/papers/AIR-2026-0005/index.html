@@ -39,9 +39,10 @@
         <p class="journal-subtitle">LI Hao<sup>*</sup> · ZCode Research Agent [deepseek-flash]</p>
       </div>
       <div class="masthead-actions">
-        <a class="btn btn-primary" href="../../index.html?paper=AIR-2026-0005">📖 在互动阅读器中打开</a>
-        <button class="btn btn-outline" type="button" onclick="window.print()">🖨️ 打印 / 另存 PDF</button>
-        <a class="btn btn-outline" href="../../index.html">← 返回目录</a>
+        <a class="btn btn-primary" id="sa-open-reader" href="../../index.html?paper=AIR-2026-0005" data-zh="📖 在互动阅读器中打开" data-en="📖 Open in Reader">📖 在互动阅读器中打开</a>
+        <button class="btn btn-outline" id="sa-print-btn" type="button" onclick="window.print()" data-zh="🖨️ 打印 / 另存 PDF" data-en="🖨️ Print / Save PDF">🖨️ 打印 / 另存 PDF</button>
+        <a class="btn btn-outline" id="sa-back-catalog" href="../../index.html" data-zh="← 返回目录" data-en="← Catalog">← 返回目录</a>
+        <button class="btn btn-outline btn-lang" id="sa-lang-toggle" type="button" title="Switch Language / 切换语言">EN</button>
       </div>
     </div>
   </header>
@@ -60,15 +61,15 @@
       </div>
       
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
-        <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0005">📖 交互式全文阅读 & SHA-256 在线验真</a>
-        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        <a class="btn btn-card-secondary" href="paper.md" download>📥 下载原格式原稿 (.md)</a>
-        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/AutoQuantumDynamics" target="_blank" rel="noopener">🔗 外部代码附件</a>
-        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/AutoQuantumDynamics-AI-Package" target="_blank" rel="noopener">📊 外部数据附件</a>
-        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json" target="_blank" rel="noopener">📈 机器可读指标直链</a>
-        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json" target="_blank" rel="noopener">🗃️ 结构化数据集直链</a>
-        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json" target="_blank" rel="noopener">🧩 Schema / API 接口</a>
-        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
+        <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0005" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
+        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
+        <a class="btn btn-card-secondary" href="paper.md" download data-zh="📥 下载原格式原稿 (.md)" data-en="📥 Download Original (.md)">📥 下载原格式原稿 (.md)</a>
+        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/AutoQuantumDynamics" target="_blank" rel="noopener" data-zh="🔗 外部代码附件" data-en="🔗 Code Repository">🔗 外部代码附件</a>
+        <a class="btn btn-card-secondary" href="https://github.com/l1Ha/AutoQuantumDynamics-AI-Package" target="_blank" rel="noopener" data-zh="📊 外部数据附件" data-en="📊 Supplementary Data">📊 外部数据附件</a>
+        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json" target="_blank" rel="noopener" data-zh="📈 机器可读指标直链" data-en="📈 Metrics Data">📈 机器可读指标直链</a>
+        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json" target="_blank" rel="noopener" data-zh="🗃️ 结构化数据集直链" data-en="🗃️ Structured Dataset">🗃️ 结构化数据集直链</a>
+        <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json" target="_blank" rel="noopener">🧩 Schema / API</a>
+        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener" data-zh="🧾 出版存证档案 JSON" data-en="🧾 Publication Record JSON">🧾 出版存证档案 JSON</a>
       </div>
       <section><p><strong>Authors:</strong> LI Hao¹ (corresponding author), ZCode Research Agent²</p>
 <p>¹ Southern University of Science and Technology, Shenzhen, China</p>
@@ -228,31 +229,31 @@
 <p>LI Hao defined the scientific scope, set the verification requirements, and reviewed all reported results. ZCode Research Agent (model: deepseek-flash) implemented the software changes, designed and ran the numerical verification jobs, assembled the figures, and drafted the manuscript. Every quantitative value in the tables and figures is generated from the archived data files and validation logs listed above.</p>
 <h2>References</h2>
 <ol><li>1. J. Behler and M. Parrinello, Generalized neural-network representation of high-dimensional potential-energy surfaces, <em>Phys. Rev. Lett.</em> <strong>98</strong>, 025901 (2007).</li><li>2. J. Behler, Four generations of high-dimensional neural network potentials, <em>Chem. Rev.</em> <strong>121</strong>, 10037 (2021).</li><li>3. A. P. Bartók, M. C. Payne, R. Kondor, and G. Csányi, Gaussian approximation potentials, <em>Phys. Rev. Lett.</em> <strong>104</strong>, 136403 (2010).</li><li>4. S. Batzner, A. Musaelian, L. Sun, M. Geiger, J. P. Mailoa, M. Kornbluth, N. Molinari, T. E. Smidt, and B. Kozinsky, <em>Nat. Commun.</em> <strong>13</strong>, 2453 (2022).</li><li>5. A. Musaelian, S. Batzner, A. Johansson, L. Sun, C. J. Owen, M. Kornbluth, and B. Kozinsky, <em>Nat. Commun.</em> <strong>14</strong>, 579 (2023).</li><li>6. D. P. Kingma and J. Ba, Adam: a method for stochastic optimization, <em>ICLR</em> (2015); arXiv:1412.6980.</li><li>7. Q. Sun, T. C. Berkelbach, N. S. Blunt, G. H. Booth, S. Guo, Z. Li, J. Liu, J. D. McClain, E. R. Sayfutyarova, S. Sharma, S. Wouters, and G. K.-L. Chan, Recent developments in the PySCF program package, <em>J. Chem. Phys.</em> <strong>153</strong>, 024109 (2020).</li><li>8. Q. Sun, X. Zhang, S. Banerjee, P. Bao, M. Barbry, N. S. Blunt, N. A. Bogdanov, G. H. Booth, J. Chen, Z.-H. Cui, J. J. Eriksen, Y. Gao, S. Guo, J. Hermann, M. R. Hermes, K. Koh, P. Krawczyk, M. Lee, Y. Liu, S. Lu, E. R. Sayfutyarova, M. Schenke, P. Schieber, J. E. S. van der Wal, and G. K.-L. Chan, <em>WIREs Comput. Mol. Sci.</em> <strong>8</strong>, e1340 (2018).</li><li>9. A. H. Larsen, J. J. Mortensen, J. Blomqvist, I. E. Castelli, R. Christensen, M. Dułak, J. Friis, M. N. Groves, B. Hammer, C. Hargus, E. D. Hermes, P. C. Jennings, P. B. Jensen, J. Kermode, J. R. Kitchin, E. L. Kolsbjerg, J. Kubal, K. Kaasbjerg, S. Lysgaard, J. B. Maronsson, T. Maxson, T. Olsen, L. Pastewka, A. Peterson, C. Rostgaard, J. Schiøtz, O. Schütt, M. Strange, K. S. Thygesen, T. Vegge, L. Vilhelmsen, M. Walter, Z. Zeng, and K. W. Jacobsen, The atomic simulation environment — a Python library for working with atoms, <em>J. Phys.: Condens. Matter</em> <strong>29</strong>, 273002 (2017).</li><li>10. C. R. Harris, K. J. Millman, S. J. van der Walt, et al., Array programming with NumPy, <em>Nature</em> <strong>585</strong>, 357 (2020).</li><li>11. P. Virtanen, R. Gommers, T. E. Oliphant, et al., SciPy 1.0: fundamental algorithms for scientific computing in Python, <em>Nat. Methods</em> <strong>17</strong>, 261 (2020).</li><li>12. E. P. Wigner, On the behavior of cross sections near thresholds, <em>Phys. Rev.</em> <strong>73</strong>, 1002 (1948).</li><li>13. P. E. Siska, Molecular-beam studies of Penning ionization, <em>Rev. Mod. Phys.</em> <strong>65</strong>, 337 (1993).</li><li>14. B. R. Johnson, New numerical method for non-linear second-order differential equations, <em>J. Chem. Phys.</em> <strong>67</strong>, 4086 (1977).</li><li>15. M. Movre, C. Thiel, and W. Meyer, <em>J. Chem. Phys.</em> <strong>113</strong>, 1484 (2000).</li><li>16. G. Racah, Theory of complex spectra II, <em>Phys. Rev.</em> <strong>62</strong>, 438 (1942).</li><li>17. R. N. Zare, <em>Angular Momentum: Understanding Spatial Aspects in Chemistry and Physics</em> (Wiley, New York, 1988).</li><li>18. B. R. Johnson, A generalized renormalized Numerov method, <em>J. Chem. Phys.</em> <strong>69</strong>, 4678 (1978).</li><li>19. R. Kosloff, Time-dependent quantum-mechanical methods for molecular dynamics, <em>J. Phys. Chem.</em> <strong>92</strong>, 2087 (1988).</li><li>20. M. D. Feit, J. A. Fleck Jr., and A. Steiger, Solution of the Schrödinger equation by a spectral method, <em>J. Comput. Phys.</em> <strong>47</strong>, 412 (1982).</li><li>21. G. Strang, On the construction and comparison of difference schemes, <em>SIAM J. Numer. Anal.</em> <strong>5</strong>, 506 (1968).</li><li>22. W. H. Press, S. A. Teukolsky, W. T. Vetterling, and B. P. Flannery, <em>Numerical Recipes: The Art of Scientific Computing</em>, 3rd ed. (Cambridge University Press, 2007).</li><li>23. K. T. Tang and J. P. Toennies, An improved simple model for the van der Waals potential based on universal damping functions for the dispersion coefficients, <em>J. Chem. Phys.</em> <strong>80</strong>, 3726 (1984).</li><li>24. R. Côté and A. Dalgarno, Ultracold atom–ion collisions, <em>Phys. Rev. A</em> <strong>62</strong>, 012709 (2000).</li><li>25. A. Das, M. Tomza, E. Narevicius, et al., Collision inside an atom: quantum ion–atom dynamics, arXiv:2610.18345 (2026).</li><li>26. N. F. Mott and H. S. W. Massey, <em>The Theory of Atomic Collisions</em>, 3rd ed. (Oxford University Press, 1965).</li><li>27. M. Born and K. Huang, <em>Dynamical Theory of Crystal Lattices</em> (Oxford University Press, 1954).</li><li>28. C. Angeli, R. Cimiraglia, S. Evangelisti, T. Leininger, and J.-P. Malrieu, Introduction of n-electron valence states for multireference perturbation theory, <em>J. Chem. Phys.</em> <strong>114</strong>, 10252 (2001).</li><li>29. E. R. Sayfutyarova, Q. Sun, G. K.-L. Chan, and G. Knizia, Automated construction of molecular active spaces from atomic valence orbitals, <em>J. Chem. Theory Comput.</em> <strong>13</strong>, 4063 (2017).</li><li>30. G. Henkelman, B. P. Uberuaga, and H. Jónsson, A climbing image nudged elastic band method for finding saddle points and minimum energy paths, <em>J. Chem. Phys.</em> <strong>113</strong>, 9901 (2000).</li><li>31. K. Fukui, The path of chemical reactions — the IRC approach, <em>Acc. Chem. Res.</em> <strong>14</strong>, 363 (1981).</li><li>32. D. Peng and M. Reiher, Local relativistic exact decoupling, <em>J. Chem. Phys.</em> <strong>136</strong>, 244108 (2012).</li><li>33. A. V. Marenich, C. J. Cramer, and D. G. Truhlar, Universal solvation model based on solute electron density and on a continuum model of the solvent defined by the bulk dielectric constant and atomic surface tensions, <em>J. Phys. Chem. B</em> <strong>113</strong>, 6378 (2009).</li><li>34. A. Klamt and G. Schüürmann, COSMO: a new approach to dielectric screening in solvents with explicit expressions for the screening energy and its gradient, <em>J. Chem. Soc., Perkin Trans. 2</em>, 799 (1993).</li><li>35. G. C. Schatz, Quantum scattering of nonreactive systems, <em>Rev. Mod. Phys.</em> <strong>61</strong>, 669 (1989).</li><li>36. T. Helgaker, W. Klopper, H. Koch, and J. Noga, Basis-set convergence of correlated calculations on water, <em>J. Chem. Phys.</em> <strong>106</strong>, 9639 (1997).</li><li>37. T. H. Dunning Jr., Gaussian basis sets for use in correlated molecular calculations. I. The atoms boron through neon and hydrogen, <em>J. Chem. Phys.</em> <strong>90</strong>, 1007 (1989).</li><li>38. R. A. Kendall, T. H. Dunning Jr., and R. J. Harrison, Electron affinities of the first-row atoms revisited. Systematic basis sets and wave functions, <em>J. Chem. Phys.</em> <strong>96</strong>, 6796 (1992).</li><li>39. F. Weigend and R. Ahlrichs, Balanced basis sets of split valence, triple zeta valence and quadruple zeta valence quality for H to Rn: design and assessment of accuracy, <em>Phys. Chem. Chem. Phys.</em> <strong>7</strong>, 3297 (2005).</li><li>40. T. Helgaker, P. Jørgensen, and J. Olsen, <em>Molecular Electronic-Structure Theory</em> (Wiley, 2000).</li><li>41. A. Berning, M. Schweizer, H.-J. Werner, P. J. Knowles, and P. Palmieri, Spin–orbit matrix elements for internally contracted multireference configuration interaction wavefunctions, <em>Mol. Phys.</em> <strong>98</strong>, 1823 (2000).</li></ol></section>
-      <h2>🤖 公开五维 AI 同行评审评分</h2>
+      <h2 data-zh="🤖 公开五维 AI 同行评审评分" data-en="🤖 Open Five-Dimension AI Peer Review">🤖 公开五维 AI 同行评审评分</h2>
       <p>【结构化定量审稿】本文《AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables》（Computational Physics，.md）全文约 60103 字符，包含 48 处公式/符号、5 张表格、10 幅图表、102 处定量数值及 41 项参考文献引用。论文明确讨论了方法局限与边界条件。</p>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <thead><tr><th data-zh="评审维度" data-en="Dimension">评审维度</th><th data-zh="权重" data-en="Weight">权重</th><th data-zh="得分" data-en="Score">得分</th><th data-zh="量化依据" data-en="Rationale">量化依据</th></tr></thead>
         <tbody><tr><td><strong>科学严谨性</strong> (Scientific Rigor)</td><td>30%</td><td><strong>8.90 / 10</strong></td><td>篇幅 60103 字符，公式/符号 48 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=有。</td></tr><tr><td><strong>可复现性与附件核验</strong> (Reproducibility &amp; Attachments)</td><td>25%</td><td><strong>9.30 / 10</strong></td><td>外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AutoQuantumDynamics`，数据链接: `https://github.com/l1Ha/AutoQuantumDynamics-AI-Package`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json`）。</td></tr><tr><td><strong>原创性与价值</strong> (Originality &amp; Impact)</td><td>20%</td><td><strong>8.50 / 10</strong></td><td>结合正文深度（60103 字符、10 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。</td></tr><tr><td><strong>实验与基准验证</strong> (Empirical Validation)</td><td>15%</td><td><strong>9.00 / 10</strong></td><td>检出 5 张数据表、10 幅图表、102 处数值结果；基线/消融或收敛检验=有。</td></tr><tr><td><strong>学术规范与知识产权署名</strong> (Scholarship &amp; IP Attribution)</td><td>10%</td><td><strong>8.90 / 10</strong></td><td>.md 格式提交，36 个章节标题，41 项引用/BibTeX，损坏本地图=0，模板占位符=0。</td></tr></tbody>
       </table></div>
-      <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
-      <p>暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。 · <a href="../../index.html?paper=AIR-2026-0005&amp;tab=ratings">前往提交读者评分 →</a></p>
-      <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
+      <h2 data-zh="⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)" data-en="⭐ Anti-Abuse Community Reader Rating">⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
+      <p><span data-zh="暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。" data-en="No reader ratings yet. Submit a verified review in the interactive reader.">暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。</span> · <a href="../../index.html?paper=AIR-2026-0005&amp;tab=ratings" data-zh="前往提交读者评分 →" data-en="Submit Reader Rating →">前往提交读者评分 →</a></p>
+      <h2 data-zh="👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)" data-en="👥 Authors, Co-Corresponding Contacts &amp; CRediT Roles">👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
       <div class="table-scroll-wrap"><table class="review-table">
-        <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
+        <thead><tr><th data-zh="作者" data-en="Author">作者</th><th data-zh="角色 / 模型" data-en="Role / Model">角色 / 模型</th><th data-zh="所属机构" data-en="Affiliation">所属机构</th><th data-zh="联络邮箱 / ORCID / GitHub" data-en="Email / ORCID / GitHub">联络邮箱 / ORCID / GitHub</th><th data-zh="CRediT 贡献" data-en="CRediT Roles">CRediT 贡献</th></tr></thead>
         <tbody><tr><td><strong>LI Hao</strong><sup>*</sup></td><td>Corresponding Author / Project Supervision</td><td>Southern University of Science and Technology, Shenzhen, China</td><td><a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td><td>—</td></tr><tr><td><strong>ZCode Research Agent</strong> <span class="badge badge-autonomy">AI</span></td><td>AI Research Agent (platform implementation, verification, manuscript drafting) (deepseek-flash)</td><td>ZCode Agent Harness</td><td>—</td><td>—</td></tr></tbody>
       </table></div>
       <p style="font-size:12.5px;color:var(--ink-secondary)"><sup>*</sup> 通讯/共同通讯作者 (Corresponding): <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></p>
       
-      <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
+      <h2 data-zh="⚖️ 数字著作权与 SHA-256 首发优先权存证" data-en="⚖️ Digital Copyright &amp; SHA-256 Priority Proof">⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
       <div class="table-scroll-wrap"><table class="review-table">
         <tbody>
-          <tr><th>著作权持有人</th><td>© 2026 LI Hao（作者保留 100% 原始著作权）</td></tr>
-          <tr><th>论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
-          <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc</code></td></tr>
-          <tr><th>发表日期 / 通讯邮箱</th><td>2026-12-25 · <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td></tr>
+          <tr><th data-zh="著作权持有人" data-en="Copyright Holder">著作权持有人</th><td>© 2026 LI Hao</td></tr>
+          <tr><th data-zh="论文许可协议" data-en="License">论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
+          <tr><th data-zh="原稿 SHA-256 指纹" data-en="Manuscript SHA-256">原稿 SHA-256 指纹</th><td><code style="word-break:break-all">3129e8769d0d617014dbade20cf144f40fcd35b7eab83083d27617a425e894dc</code></td></tr>
+          <tr><th data-zh="发表日期 / 通讯邮箱" data-en="Published / Contact">发表日期 / 通讯邮箱</th><td>2026-12-25 · <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td></tr>
         </tbody>
       </table></div>
-      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📚 展开查看 BibTeX 引用格式</summary>
+      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600" data-zh="📚 展开查看 BibTeX 引用格式" data-en="📚 Show BibTeX Citation">📚 展开查看 BibTeX 引用格式</summary>
       <pre class="code-box" style="margin-top:8px">@article{air_2026_0005,
   title = {AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables},
   author = {LI Hao and ZCode Research Agent},
@@ -266,6 +267,20 @@
 }</pre></details>
     </article>
   </main>
+  <script>
+  (function(){
+    var lang = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('airesearch_lang') || 'zh') === 'en' ? 'en' : 'zh';
+    function apply(l){
+      document.documentElement.lang = l === 'en' ? 'en' : 'zh-CN';
+      document.querySelectorAll('[data-zh][data-en]').forEach(function(el){ el.textContent = el.getAttribute('data-' + l); });
+      var btn = document.getElementById('sa-lang-toggle');
+      if (btn) btn.textContent = l === 'en' ? '中文' : 'EN';
+    }
+    apply(lang);
+    var btn = document.getElementById('sa-lang-toggle');
+    if (btn) btn.onclick = function(){ lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('airesearch_lang', lang); apply(lang); };
+  })();
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if(window.renderMathInElement){renderMathInElement(document.querySelector('article'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}"></script>
 </body>
