@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Editorial governance CLI for AIResearch: retraction, reinstatement, corrigendum,
+and cryptographic SHA-256 manuscript integrity verification (COPYRIGHT_POLICY.md Section 5)."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from yaml_util import load_yaml_file as load_yaml
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _load_record(published_root: Path, article_id: str) -> tuple[Path, dict[str, Any]]:
+    rec_path = published_root / article_id / "publication_record.json"
+    if not rec_path.is_file():
+        raise FileNotFoundError(f"Published article not found: {article_id} ({rec_path})")
+    return rec_path, json.loads(rec_path.read_text(encoding="utf-8"))
+
+
+def _save_record(rec_path: Path, record: dict[str, Any]) -> None:
+    rec_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def retract_article(
+    published_root: Path,
+    article_id: str,
+    reason: str,
+    dispute_issue: int | None = None,
+    editor: str = "AIResearch Editorial Board",
+) -> dict[str, Any]:
+    rec_path, rec = _load_record(published_root, article_id)
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rec["status"] = "retracted"
+    rec["updated_at"] = now_iso
+    rec["retraction"] = {
+        "retracted_at": now_iso,
+        "reason": reason.strip(),
+        "dispute_issue": dispute_issue,
+        "decided_by": editor,
+    }
+    _save_record(rec_path, rec)
+    return rec
+
+
+def reinstate_article(
+    published_root: Path,
+    article_id: str,
+    reason: str,
+    editor: str = "AIResearch Editorial Board",
+) -> dict[str, Any]:
+    rec_path, rec = _load_record(published_root, article_id)
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rec["status"] = "published"
+    rec["updated_at"] = now_iso
+    rec["retraction"] = None
+    corrigenda = list(rec.get("corrigenda") or [])
+    corrigenda.append(
+        {
+            "date": now_iso,
+            "type": "reinstatement",
+            "note": reason.strip(),
+            "recorded_by": editor,
+        }
+    )
+    rec["corrigenda"] = corrigenda
+    _save_record(rec_path, rec)
+    return rec
+
+
+def add_corrigendum(
+    published_root: Path,
+    article_id: str,
+    note: str,
+    editor: str = "AIResearch Editorial Board",
+) -> dict[str, Any]:
+    rec_path, rec = _load_record(published_root, article_id)
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rec["updated_at"] = now_iso
+    corrigenda = list(rec.get("corrigenda") or [])
+    corrigenda.append(
+        {
+            "date": now_iso,
+            "type": "corrigendum",
+            "note": note.strip(),
+            "recorded_by": editor,
+        }
+    )
+    rec["corrigenda"] = corrigenda
+    _save_record(rec_path, rec)
+    return rec
+
+
+def verify_article(
+    published_root: Path,
+    article_id: str,
+    candidate_file: Path | None = None,
+) -> dict[str, Any]:
+    rec_path, rec = _load_record(published_root, article_id)
+    art_dir = rec_path.parent
+    recorded_sha = str(rec.get("manuscript_sha256") or "").strip().lower()
+    paper_rel = str((rec.get("metadata") or {}).get("paper_file", "paper.md")).strip()
+    archived_path = art_dir / paper_rel
+    archived_sha = compute_sha256(archived_path) if archived_path.is_file() else ""
+
+    archive_intact = bool(recorded_sha and archived_sha and recorded_sha == archived_sha)
+    candidate_sha = ""
+    candidate_match: bool | None = None
+    matched_version: int | None = None
+
+    if candidate_file is not None:
+        if not candidate_file.is_file():
+            raise FileNotFoundError(f"Candidate file not found: {candidate_file}")
+        candidate_sha = compute_sha256(candidate_file)
+        if candidate_sha == recorded_sha:
+            candidate_match = True
+            matched_version = int(rec.get("version", 1))
+        else:
+            for item in rec.get("version_history") or []:
+                if str(item.get("manuscript_sha256", "")).lower() == candidate_sha:
+                    candidate_match = True
+                    matched_version = int(item.get("version", 1))
+                    break
+            if candidate_match is None:
+                candidate_match = False
+
+    return {
+        "article_id": article_id,
+        "status": rec.get("status", "published"),
+        "version": int(rec.get("version", 1)),
+        "recorded_sha256": recorded_sha,
+        "archived_file": str(archived_path),
+        "archived_sha256": archived_sha,
+        "archive_intact": archive_intact,
+        "candidate_file": str(candidate_file) if candidate_file else None,
+        "candidate_sha256": candidate_sha or None,
+        "candidate_match": candidate_match,
+        "matched_version": matched_version,
+        "verified": archive_intact and (candidate_match is not False),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="AIResearch editorial governance & SHA-256 verification CLI.")
+    parser.add_argument("--config", type=Path, default=Path("config/journal_config.yaml"))
+    parser.add_argument("--docs-dir", type=Path, default=Path("docs"))
+    parser.add_argument("--rebuild-catalog", action="store_true", help="Rebuild docs/ catalog after editorial action")
+
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_ret = sub.add_parser("retract", help="Retract a published paper (IP dispute or scientific misconduct)")
+    p_ret.add_argument("article_id")
+    p_ret.add_argument("--reason", required=True)
+    p_ret.add_argument("--dispute-issue", type=int, default=None)
+    p_ret.add_argument("--editor", default="AIResearch Editorial Board")
+
+    p_rein = sub.add_parser("reinstate", help="Reinstate a previously retracted paper")
+    p_rein.add_argument("article_id")
+    p_rein.add_argument("--reason", required=True)
+    p_rein.add_argument("--editor", default="AIResearch Editorial Board")
+
+    p_corr = sub.add_parser("corrigendum", help="Append an official corrigendum/erratum notice")
+    p_corr.add_argument("article_id")
+    p_corr.add_argument("--note", required=True)
+    p_corr.add_argument("--editor", default="AIResearch Editorial Board")
+
+    p_ver = sub.add_parser("verify", help="Verify SHA-256 cryptographic priority proof for a published paper")
+    p_ver.add_argument("article_id")
+    p_ver.add_argument("--file", type=Path, default=None, help="Optional local file to compare against published SHA-256")
+
+    args = parser.parse_args()
+    cfg = load_yaml(args.config)
+    published_root = Path(cfg["submission"]["published_dir"])
+
+    if args.command == "retract":
+        rec = retract_article(published_root, args.article_id, args.reason, args.dispute_issue, args.editor)
+        print(f"[Editorial] Retracted {args.article_id}: {rec['retraction']['reason']}")
+    elif args.command == "reinstate":
+        reinstate_article(published_root, args.article_id, args.reason, args.editor)
+        print(f"[Editorial] Reinstated {args.article_id}")
+    elif args.command == "corrigendum":
+        add_corrigendum(published_root, args.article_id, args.note, args.editor)
+        print(f"[Editorial] Added corrigendum to {args.article_id}")
+    elif args.command == "verify":
+        res = verify_article(published_root, args.article_id, args.file)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res["verified"] else 1
+
+    if args.rebuild_catalog:
+        from build_catalog import build_catalog
+
+        build_catalog(args.config, args.docs_dir)
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

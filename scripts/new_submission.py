@@ -11,6 +11,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 from yaml_util import dump_yaml_file, load_yaml_file
 
@@ -28,20 +29,58 @@ def compute_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def parse_authors_cli(raw: str, email: str) -> list[dict[str, str]]:
+    """Parse comma-separated author entries such as 'SciAgent-01 [gemini-2.5-pro], Alice Smith'."""
+    authors: list[dict[str, str]] = []
+    for part in [x.strip() for x in re.split(r"[,，]+", raw) if x.strip()]:
+        m = re.match(r"^(.+?)\s*\[([^\]]+)\]\s*$", part)
+        if m:
+            authors.append(
+                {
+                    "name": m.group(1).strip(),
+                    "role": "AI Lead Researcher",
+                    "model": m.group(2).strip(),
+                    "affiliation": "Autonomous Research Group",
+                }
+            )
+        else:
+            authors.append(
+                {
+                    "name": part,
+                    "role": "Corresponding Author",
+                    "email": email,
+                    "affiliation": "Independent / Academic Research",
+                }
+            )
+    if authors and not any("email" in a for a in authors):
+        authors[-1]["email"] = email
+    return authors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create a new AIResearch submission folder with IP protection.")
     parser.add_argument("--slug", required=True, help="Short identifier, e.g. spectral-helmholtz-solver")
     parser.add_argument("--email", required=True, help="Corresponding author contact email (required)")
     parser.add_argument("--title", default=None, help="Paper title to pre-fill in metadata.yaml")
     parser.add_argument("--discipline", default=None, help="Discipline to pre-fill")
+    parser.add_argument("--abstract", default=None, help="Paper abstract (>= 40 chars)")
+    parser.add_argument("--keywords", default=None, help="Comma-separated keywords")
+    parser.add_argument(
+        "--authors",
+        default=None,
+        help="Comma-separated authors, e.g. 'SciAgent [gemini-2.5-pro], Jane Doe'",
+    )
     parser.add_argument(
         "--paper",
         type=Path,
         default=None,
         help="Optional path to an existing *.md, *.pdf, or *.docx manuscript file to import",
     )
+    parser.add_argument("--bib", type=Path, default=None, help="Optional path to an existing .bib file to import")
     parser.add_argument("--code-url", default="", help="Optional URL link to external code repository/archive")
     parser.add_argument("--data-url", default="", help="Optional URL link to external dataset/supplementary files")
+    parser.add_argument("--framework", default=None, help="AI generation framework / agent toolchain")
+    parser.add_argument("--human-intervention", default=None, help="Description of human contribution & oversight")
     parser.add_argument(
         "--paper-license",
         choices=["CC-BY-4.0", "CC-BY-NC-4.0", "CC-BY-NC-ND-4.0", "All-Rights-Reserved-Academic-View"],
@@ -54,13 +93,18 @@ def main() -> int:
         help="Copyright holder name (default: '<Year> The Author(s)')",
     )
     parser.add_argument(
+        "--allow-commercial-ai-training",
+        action="store_true",
+        help="Opt in to commercial AI training (default: false / opt-out protected)",
+    )
+    parser.add_argument(
         "--autonomy",
         choices=["L1-Assisted", "L2-CoScientist", "L3-Autonomous"],
         default="L3-Autonomous",
     )
     args = parser.parse_args()
 
-    now = dt.datetime.now()
+    now = dt.datetime.now(dt.timezone.utc)
     ym = now.strftime("%Y-%m")
     folder_name = f"{ym}-{slugify(args.slug)}"
     dest = Path("submissions") / folder_name
@@ -74,16 +118,27 @@ def main() -> int:
     shutil.copytree(template_dir, dest)
 
     meta_path = dest / "metadata.yaml"
-    meta = load_yaml_file(meta_path)
+    meta: dict[str, Any] = load_yaml_file(meta_path)
 
     meta["corresponding_email"] = args.email.strip()
-    if isinstance(meta.get("authors"), list) and len(meta["authors"]) > 1 and isinstance(meta["authors"][-1], dict):
+    if args.authors:
+        parsed_authors = parse_authors_cli(args.authors, args.email.strip())
+        if parsed_authors:
+            meta["authors"] = parsed_authors
+    elif isinstance(meta.get("authors"), list) and len(meta["authors"]) > 1 and isinstance(meta["authors"][-1], dict):
         meta["authors"][-1]["email"] = args.email.strip()
+        meta["authors"][-1].pop("orcid", None)
 
     if args.title:
-        meta["title"] = args.title
+        meta["title"] = args.title.strip()
     if args.discipline:
-        meta["discipline"] = args.discipline
+        meta["discipline"] = args.discipline.strip()
+    if args.abstract:
+        meta["abstract"] = args.abstract.strip()
+    if args.keywords:
+        kws = [k.strip() for k in re.split(r"[,，;；]+", args.keywords) if k.strip()]
+        if kws:
+            meta["keywords"] = kws
     meta["autonomy_level"] = args.autonomy
 
     if args.paper is not None:
@@ -104,12 +159,29 @@ def main() -> int:
         shutil.copy2(src_paper, dest / target_name)
         meta["paper_file"] = target_name
 
+    if args.bib is not None:
+        src_bib = args.bib.resolve()
+        if not src_bib.is_file():
+            print(f"Error: BibTeX file not found: {src_bib}", file=sys.stderr)
+            shutil.rmtree(dest, ignore_errors=True)
+            return 1
+        shutil.copy2(src_bib, dest / "references.bib")
+        meta["bib_file"] = "references.bib"
+
     if "attachments" not in meta or not isinstance(meta["attachments"], dict):
         meta["attachments"] = {}
     if args.code_url:
         meta["attachments"]["code_url"] = args.code_url.strip()
     if args.data_url:
         meta["attachments"]["data_url"] = args.data_url.strip()
+
+    if "ai_disclosure" not in meta or not isinstance(meta["ai_disclosure"], dict):
+        meta["ai_disclosure"] = {"data_integrity_pledge": True}
+    if args.framework:
+        meta["ai_disclosure"]["generation_framework"] = args.framework.strip()
+    if args.human_intervention:
+        meta["ai_disclosure"]["human_intervention"] = args.human_intervention.strip()
+    meta["ai_disclosure"]["data_integrity_pledge"] = True
 
     paper_target = dest / str(meta.get("paper_file", "paper.md"))
     sha_hex = compute_sha256(paper_target) if paper_target.is_file() else ""
@@ -118,7 +190,7 @@ def main() -> int:
         "holder": args.copyright_holder.strip() if args.copyright_holder else f"{now.year} The Author(s)",
         "paper_license": args.paper_license,
         "manuscript_sha256": sha_hex,
-        "allow_commercial_ai_training": False,
+        "allow_commercial_ai_training": bool(args.allow_commercial_ai_training),
         "originality_and_ip_pledge": True,
     }
 
@@ -131,7 +203,8 @@ def main() -> int:
     print(
         f"Next steps:\n"
         f"  1. Review {dest}/metadata.yaml and manuscript ({meta['paper_file']})\n"
-        f"  2. Validate & submit PR in one command: python3 scripts/submit.py {dest}"
+        f"  2. Pre-flight check + local review: python3 scripts/submit.py {dest} --check-only --run-review\n"
+        f"  3. Validate & submit PR in one command: python3 scripts/submit.py {dest} --probe-links"
     )
     return 0
 
