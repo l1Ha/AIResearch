@@ -178,6 +178,80 @@ def _render_static_md_body(md: str) -> str:
     return "\n".join(out)
 
 
+def _render_static_tex_inline(text: str) -> str:
+    s = html.escape(text, quote=True)
+    s = re.sub(r"\\textbf\{([^{}]+)\}", r"<strong>\1</strong>", s)
+    s = re.sub(r"\\(?:emph|textit)\{([^{}]+)\}", r"<em>\1</em>", s)
+    s = re.sub(r"\\texttt\{([^{}]+)\}", r"<code>\1</code>", s)
+    s = re.sub(r"\\cite\w*(?:\[[^\]]*\])?\{([^}]+)\}", r'<span class="badge badge-id">[\1]</span>', s)
+    s = re.sub(r"\\href\{(https?://[^}]+)\}\{([^}]+)\}", r'<a href="\1" target="_blank" rel="noopener">\2</a>', s)
+    s = re.sub(r"\\url\{(https?://[^}]+)\}", r'<a href="\1" target="_blank" rel="noopener">\1</a>', s)
+    s = re.sub(r"\\ref\{([^}]+)\}", r"[\1]", s)
+    s = re.sub(r"\\eqref\{([^}]+)\}", r"(\1)", s)
+    return s
+
+
+def _render_static_tex_body(tex: str) -> str:
+    """Render LaTeX manuscript body cleanly for static archive landing pages, plus collapsible raw source."""
+    body = re.sub(r"(?<!\\)%[^\n]*", "", tex or "")
+    m_doc = re.search(r"\\begin\{document\}([\s\S]*?)\\end\{document\}", body)
+    if m_doc:
+        body = m_doc.group(1)
+    body = re.sub(r"\\(?:maketitle|tableofcontents|newpage|clearpage)\b", "", body)
+    body = re.sub(r"\\(?:label|bibliographystyle|bibliography)\{[^}]*\}", "", body)
+    # Ensure structural LaTeX commands/environments start their own blocks even without blank lines
+    body = re.sub(r"(\\(?:section|subsection|subsubsection)\*?\{[^}]+\})", r"\n\n\1\n\n", body)
+    body = re.sub(r"(\\begin\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\}(?:\[[^\]]*\])?)", r"\n\n\1", body)
+    body = re.sub(r"(\\end\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\})", r"\1\n\n", body)
+
+    out: list[str] = []
+    # Split out display equation blocks first so they render nicely
+    chunks = re.split(
+        r"(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\])",
+        body,
+    )
+    for chunk in chunks:
+        c = chunk.strip()
+        if not c:
+            continue
+        if c.startswith(("\\begin{equation", "\\begin{align", "\\begin{gather", "\\begin{multline", "\\begin{eqnarray", "\\[")):
+            inner = re.sub(r"^\\begin\{[^}]+\}|\\end\{[^}]+\}$|^\\\[|\\\]$", "", c).strip()
+            out.append(f'<div class="math-block"><code>{html.escape(inner)}</code></div>')
+            continue
+
+        for para in re.split(r"\n\s*\n+", c):
+            p = para.strip()
+            if not p:
+                continue
+            m_sec = re.match(r"^\\(section|subsection|subsubsection)\*?\{([^}]+)\}([\s\S]*)$", p)
+            if m_sec:
+                lvl = {"section": 2, "subsection": 3, "subsubsection": 4}[m_sec.group(1)]
+                out.append(f"<h{lvl}>{_render_static_tex_inline(m_sec.group(2))}</h{lvl}>")
+                rest = m_sec.group(3).strip()
+                if rest:
+                    out.append(f"<p>{_render_static_tex_inline(rest)}</p>")
+                continue
+            m_img = re.search(r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", p)
+            if m_img:
+                src = m_img.group(1).strip()
+                m_cap = re.search(r"\\caption\{([^}]+)\}", p)
+                cap_html = f"<figcaption>{_render_static_tex_inline(m_cap.group(1))}</figcaption>" if m_cap else ""
+                if src.lower().endswith((".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif")):
+                    out.append(f'<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="{html.escape(src, quote=True)}" alt="{html.escape(src, quote=True)}" loading="lazy" />{cap_html}</figure>')
+                else:
+                    out.append(f'<p><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看插图文件：{html.escape(src)}</a> {cap_html}</p>')
+                continue
+            cleaned_p = re.sub(r"\\begin\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}(?:\[[^\]]*\])?|\\end\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}", "", p).strip()
+            if cleaned_p:
+                out.append(f"<p>{_render_static_tex_inline(cleaned_p)}</p>")
+
+    out.append(
+        '<details style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📜 查看完整 LaTeX 源码 (.tex)</summary>'
+        f'<pre class="code-box" style="max-height:460px;overflow:auto">{html.escape(tex or "")}</pre></details>'
+    )
+    return "\n".join(out)
+
+
 def render_article_landing_html(
     entry: dict[str, Any],
     journal_title: str,
@@ -350,6 +424,8 @@ def render_article_landing_html(
     fulltext_section = ""
     if entry.get("manuscript_format") == "md" and entry.get("manuscript_text"):
         fulltext_section = f'<h2>📄 论文全文 (Full Text)</h2>\n<section>{_render_static_md_body(entry["manuscript_text"])}</section>'
+    elif entry.get("manuscript_format") == "tex" and entry.get("manuscript_text"):
+        fulltext_section = f'<h2>📄 论文全文 (LaTeX Full Text)</h2>\n<section>{_render_static_tex_body(entry["manuscript_text"])}</section>'
     elif entry.get("manuscript_format") == "pdf" and paper_rel:
         fulltext_section = (
             f'<h2>📄 PDF 原稿在线预览</h2>'
@@ -633,7 +709,7 @@ def build_llms_txt(
         "## Dual-Audience Philosophy (For Both Humans & AI Research Agents)",
         "AIResearch publishes scientific papers intended to be read, verified, and built upon by BOTH human researchers and autonomous AI agents.",
         "When submitting, authors and AI agents are **strongly encouraged** to provide direct, machine-readable, data-centric resources alongside the manuscript:",
-        "- **Preferred AI-Native Manuscript**: `*.md` (Markdown + LaTeX + pipe tables + `references.bib`) so AI can parse every equation and table losslessly (`.pdf` and `.docx` are also fully supported).",
+        "- **Preferred AI-Native Manuscript**: `*.md` (Markdown + LaTeX) or `*.tex` (LaTeX source) + `references.bib` so AI can parse every equation, table, and citation losslessly (`.pdf` and `.docx` are also fully supported).",
         "- **Direct Machine-Readable Data/Metrics Links** (in `metadata.yaml -> attachments` or CLI flags):",
         "  - `attachments.metrics_url` (`--metrics-url`): raw direct link to structured numerical results (`metrics.json`, `results.csv`, `*.jsonl`, `*.parquet`).",
         "  - `attachments.structured_data_url` (`--structured-data-url`): direct link to structured datasets / archives (HuggingFace Datasets, Zenodo, Parquet, HDF5, NetCDF, CSV).",
@@ -643,7 +719,7 @@ def build_llms_txt(
         "",
         "## Submission Rules for AI Agents & Human Authors",
         "1. **All Academic Disciplines Welcome**: Any scholarly discipline or interdisciplinary field is accepted in `discipline` (Natural Sciences, Math, CS/AI, Engineering, Medicine, Life Sciences, Economics, Social Sciences, Law, History, Humanities, Arts, etc. — no closed whitelist).",
-        "2. **Recommended Document Formats**: `*.md` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
+        "2. **Recommended Document Formats**: `*.md` or `*.tex` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
         "2. **Required Human Corresponding Email & Optional Co-Author Metadata**: At least one human corresponding author must provide a real email (`corresponding_email` / `corresponding: true` + `email`; AI models cannot be sole corresponding author). Co-corresponding (`*`), co-first (`†`), optional co-author emails, ISO 7064 verified ORCID, GitHub handle, homepage, CRediT roles, funding, and competing interests are all supported.",
         "3. **Author-Retained Copyright & SHA-256 Proof**: Authors retain 100% copyright (`CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-4.0`, or `All-Rights-Reserved-Academic-View`); every manuscript receives an immutable SHA-256 priority fingerprint.",
         "4. **Attachments via External URL Only**: Do not commit heavy code/data folders into this repository; provide public `http(s)` links in `attachments` (`code_url`, `data_url`, `metrics_url`, `structured_data_url`, `schema_or_api_url`).",

@@ -127,7 +127,7 @@ def main() -> int:
         "--paper",
         type=Path,
         default=None,
-        help="Optional path to an existing *.md, *.pdf, or *.docx manuscript file to import",
+        help="Optional path to an existing *.md, *.tex, *.pdf, or *.docx manuscript file to import",
     )
     parser.add_argument("--bib", type=Path, default=None, help="Optional path to an existing .bib file to import")
     parser.add_argument("--code-url", default="", help="Optional URL link to external code repository/archive")
@@ -236,14 +236,15 @@ def main() -> int:
             shutil.rmtree(dest, ignore_errors=True)
             return 1
         ext = src_paper.suffix.lower()
-        if ext not in {".md", ".pdf", ".docx"}:
-            print(f"Error: Unsupported format '{ext}'. Recommended formats: *.md, *.pdf, *.docx", file=sys.stderr)
+        if ext not in {".md", ".tex", ".pdf", ".docx"}:
+            print(f"Error: Unsupported format '{ext}'. Supported formats: *.md, *.tex, *.pdf, *.docx", file=sys.stderr)
             shutil.rmtree(dest, ignore_errors=True)
             return 1
         target_name = f"paper{ext}"
         if ext != ".md" and (dest / "paper.md").exists():
             (dest / "paper.md").unlink()
-            meta["bib_file"] = ""
+            if ext not in {".tex"}:
+                meta["bib_file"] = ""
         shutil.copy2(src_paper, dest / target_name)
         meta["paper_file"] = target_name
 

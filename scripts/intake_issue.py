@@ -35,6 +35,7 @@ SECTION_MAP = {
     "关键词 (Optional: Keywords，逗号分隔)": "keywords",
     "摘要 (Abstract)": "abstract",
     "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)": "manuscript_content",
+    "论文文档或正文 (支持拖拽上传 *.md / *.tex / *.pdf / *.docx，或直接粘贴 Markdown / LaTeX 正文)": "manuscript_content",
     "代码或复现附件链接 (Optional: Code / Script Attachment URL)": "code_url",
     "补充数据链接 (Optional: Supplementary Data URL)": "data_url",
     "AI 机器可读数值指标直链 (Encouraged: JSON / CSV / Parquet Metrics URL)": "metrics_url",
@@ -216,27 +217,32 @@ def parse_authors(raw: str, github_sender: str, corr_emails: str | list[str]) ->
 
 
 def detect_uploaded_document(content: str) -> tuple[str, str] | None:
-    """Detect an uploaded .pdf/.docx/.md file link in the issue textarea (even with brief accompanying notes)."""
+    """Detect an uploaded .pdf/.docx/.md/.tex file link in the issue textarea (even with brief accompanying notes)."""
     s = content.strip()
     if not s:
         return None
 
-    m_md = re.search(r"\[([^\]]+\.(?:pdf|docx|md))\]\((https?://[^\s)]+)\)", s, flags=re.IGNORECASE)
+    m_md = re.search(r"\[([^\]]+\.(?:pdf|docx|md|tex))\]\((https?://[^\s)]+)\)", s, flags=re.IGNORECASE)
     if m_md:
         remainder = (s[: m_md.start()] + s[m_md.end() :]).strip()
-        # Only treat as uploaded file attachment if the rest isn't already a full Markdown paper
-        if len(remainder) <= 800 and "## " not in remainder:
+        # Only treat as uploaded file attachment if the rest isn't already a full manuscript
+        if len(remainder) <= 800 and "## " not in remainder and "\\begin{document}" not in remainder:
             ext = Path(m_md.group(1)).suffix.lower()
             return ext, m_md.group(2)
 
-    m_bare = re.search(r"(https?://\S+\.(?:pdf|docx|md)(?:\?\S*)?)", s, flags=re.IGNORECASE)
+    m_bare = re.search(r"(https?://\S+\.(?:pdf|docx|md|tex)(?:\?\S*)?)", s, flags=re.IGNORECASE)
     if m_bare:
         remainder = (s[: m_bare.start()] + s[m_bare.end() :]).strip()
-        if len(remainder) <= 800 and "## " not in remainder:
+        if len(remainder) <= 800 and "## " not in remainder and "\\begin{document}" not in remainder:
             ext = Path(m_bare.group(1).split("?")[0]).suffix.lower()
             return ext, m_bare.group(1)
 
     return None
+
+
+def looks_like_latex_source(text: str) -> bool:
+    s = text.strip()
+    return bool(re.search(r"\\documentclass\b|\\begin\{document\}", s))
 
 
 def _stream_download(req: urllib.request.Request, dest: Path, max_bytes: int = MAX_DOWNLOAD_BYTES) -> None:
@@ -310,11 +316,15 @@ def main() -> int:
         paper_file = f"paper{ext}"
         download_file(doc_url, sub_dir / paper_file)
     else:
-        paper_file = "paper.md"
         manuscript = strip_code_fence(raw_manuscript)
-        if len(manuscript) < 200:
-            manuscript = f"# {title}\n\n{manuscript}\n"
-        (sub_dir / paper_file).write_text(manuscript + "\n", encoding="utf-8")
+        if looks_like_latex_source(manuscript):
+            paper_file = "paper.tex"
+            (sub_dir / paper_file).write_text(manuscript + "\n", encoding="utf-8")
+        else:
+            paper_file = "paper.md"
+            if len(manuscript) < 200:
+                manuscript = f"# {title}\n\n{manuscript}\n"
+            (sub_dir / paper_file).write_text(manuscript + "\n", encoding="utf-8")
 
     sha_hex = compute_sha256(sub_dir / paper_file)
 

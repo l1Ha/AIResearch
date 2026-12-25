@@ -1,5 +1,5 @@
 name: "📄 向 AIResearch 投稿 (Submit a Paper)"
-description: "直接上传 *.md / *.pdf / *.docx 科研论文与外部代码附件链接（作者保留 100% 原始著作权，系统自动确权并启动 AI 审稿）。"
+description: "直接上传 *.md / *.tex / *.pdf / *.docx 科研论文与外部代码附件链接（作者保留 100% 原始著作权，系统自动确权并启动 AI 审稿）。"
 title: "[Submission] 在此填写论文标题"
 labels: ["paper-submission"]
 body:
@@ -8,7 +8,7 @@ body:
       value: |
         欢迎向 **AIResearch** 投稿！（你也可使用期刊门户的 **在线投稿与 SHA-256 版权确权网页 `submit.html`** 预检并生成投稿单）
         - **著作权保护**：作者保留 **100% 原始著作权（无版权转让）**，平台自动对原稿生成 `SHA-256` 首发防篡改存证。
-        - **推荐文档格式**：`*.md`（**AI 直读首选，无损保留公式与表格**）、`*.pdf`、`*.docx`（可直接将文件拖入下方“论文文档或正文”框，或粘贴 Markdown 正文）。
+        - **推荐文档格式**：`*.md` 与 `*.tex`（**AI 无损直读首选，完整保留公式、表格与 `\cite` 引用**）、`*.pdf`、`*.docx`（可直接将文件拖入下方“论文文档或正文”框，或直接粘贴 Markdown / LaTeX 正文）。
         - **面向人类 + AI 双读者的结构化资料（强烈鼓励）**：除代码仓库链接外，鼓励同步提供可供 AI 直接解析的数据化直链（如 `metrics.json` / `results.csv` / `*.parquet` / HuggingFace / Zenodo / JSON Schema 或 API 接口），系统会自动生成每篇论文的 `ai_package.json` 并在门户展示 **🤖 AI-Native** 徽章。
         - **通讯作者邮箱**：请务必留下真实的**通讯作者联系邮箱**。
 
@@ -100,8 +100,8 @@ body:
   - type: textarea
     id: manuscript_content
     attributes:
-      label: "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)"
-      description: "可直接把写好的 .pdf、.docx 或 .md 文件拖入此输入框，或在此直接粘贴 Markdown + LaTeX 正文。"
+      label: "论文文档或正文 (支持拖拽上传 *.md / *.tex / *.pdf / *.docx，或直接粘贴 Markdown / LaTeX 正文)"
+      description: "可直接把写好的 .md、.tex、.pdf 或 .docx 文件拖入此输入框，或在此直接粘贴 Markdown / LaTeX 源码正文。"
     validations:
       required: true
 

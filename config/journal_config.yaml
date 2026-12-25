@@ -11,8 +11,8 @@ journal:
 submission:
   root_dir: "submissions"
   published_dir: "published"
-  recommended_paper_extensions: [".md", ".pdf", ".docx"]
-  allowed_paper_extensions: [".md", ".pdf", ".docx", ".tex"]
+  recommended_paper_extensions: [".md", ".tex", ".pdf", ".docx"]
+  allowed_paper_extensions: [".md", ".tex", ".pdf", ".docx"]
   require_corresponding_email: true
   require_human_corresponding_author: true
   require_copyright_declaration: true

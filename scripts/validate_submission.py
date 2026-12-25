@@ -333,6 +333,41 @@ def extract_local_figure_refs(paper_text: str) -> list[str]:
     return refs
 
 
+def _strip_tex_comments(tex_text: str) -> str:
+    return re.sub(r"(?<!\\)%[^\n]*", "", tex_text or "")
+
+
+def extract_tex_figure_refs(paper_text: str) -> list[str]:
+    """Extract local image paths referenced via `\\includegraphics[...]{path}` in LaTeX."""
+    cleaned = _strip_tex_comments(paper_text)
+    refs: list[str] = []
+    for raw_src in re.findall(r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", cleaned):
+        src = raw_src.strip()
+        if not src or re.match(r"^(https?:|data:|//)", src, re.I):
+            continue
+        refs.append(src)
+    return refs
+
+
+def resolve_tex_figure_within_dir(base_dir: Path, rel_path: str) -> tuple[bool, Path | None]:
+    """Resolve a LaTeX `\\includegraphics` path (supporting omitted extensions like `.pdf/.png/.jpg/.svg/.eps`)
+    strictly inside `base_dir`. Returns `(confined, existing_path_or_none)`."""
+    raw = str(rel_path or "").strip()
+    if not raw or Path(raw).is_absolute():
+        return False, None
+    exact = resolve_within_dir(base_dir, raw)
+    if exact is None:
+        return False, None
+    if exact.is_file():
+        return True, exact
+    if not Path(raw).suffix:
+        for ext in (".pdf", ".png", ".jpg", ".jpeg", ".svg", ".eps"):
+            cand = resolve_within_dir(base_dir, raw + ext)
+            if cand is not None and cand.is_file():
+                return True, cand
+    return True, None
+
+
 def infer_formats_from_url(url_str: str) -> list[str]:
     """Infer machine-readable data/code format tags from a URL path or known data host."""
     u = str(url_str or "").strip()
@@ -758,7 +793,7 @@ def validate_submission(
                     f"Manuscript SHA-256 mismatch! Declared '{declared_sha[:16]}...' != actual '{manuscript_sha256[:16]}...' (file tampered or out of sync)."
                 )
 
-    # 5. Validate optional BibTeX integrity & local Markdown figure references (with path confinement)
+    # 5. Validate optional BibTeX integrity & local Markdown/LaTeX figure references (with path confinement)
     broken_figures: list[str] = []
     local_figure_count = 0
     if paper_text and paper_ext == ".md":
@@ -771,6 +806,24 @@ def validate_submission(
                 broken_figures.append(rel_fig)
             elif not fig_path.is_file():
                 errors.append(f"Missing local figure referenced in manuscript: '{rel_fig}'.")
+                broken_figures.append(rel_fig)
+    elif paper_text and paper_ext == ".tex":
+        cleaned_tex = _strip_tex_comments(paper_text)
+        if "\\begin{document}" in cleaned_tex and "\\end{document}" not in cleaned_tex:
+            warnings.append("LaTeX manuscript contains '\\begin{document}' without matching '\\end{document}'.")
+        for inc_rel in re.findall(r"\\(?:input|include)\s*\{([^}]+)\}", cleaned_tex):
+            inc_clean = inc_rel.strip()
+            if inc_clean and resolve_within_dir(sub_dir, inc_clean) is None:
+                errors.append(f"Unsafe LaTeX \\input/\\include path '{inc_clean}': escapes submission directory.")
+        tex_fig_refs = extract_tex_figure_refs(paper_text)
+        local_figure_count = len(tex_fig_refs)
+        for rel_fig in tex_fig_refs:
+            confined, found_path = resolve_tex_figure_within_dir(sub_dir, rel_fig)
+            if not confined:
+                errors.append(f"Unsafe LaTeX figure path '{rel_fig}': escapes submission directory.")
+                broken_figures.append(rel_fig)
+            elif found_path is None:
+                errors.append(f"Missing LaTeX figure referenced via \\includegraphics: '{rel_fig}'.")
                 broken_figures.append(rel_fig)
 
     bib_rel = str(meta.get("bib_file", "")).strip()

@@ -319,8 +319,8 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
     def _stage_payload_files(self, body: dict[str, Any], target_dir: Path) -> tuple[str, dict[str, Any], str]:
         orig_filename = Path(str(body.get("filename", "paper.md"))).name
         ext = Path(orig_filename).suffix.lower()
-        if ext not in {".md", ".pdf", ".docx"}:
-            raise ValueError(f"Unsupported file format '{ext}'. Use .md, .pdf, or .docx.")
+        if ext not in {".md", ".tex", ".pdf", ".docx"}:
+            raise ValueError(f"Unsupported file format '{ext}'. Use .md, .tex, .pdf, or .docx.")
         file_b64 = body.get("file_base64")
         if not isinstance(file_b64, str) or not file_b64:
             raise ValueError("Missing base64-encoded manuscript file.")
