@@ -503,9 +503,37 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             paper_rel = str(meta.get("paper_file", "paper.md")).strip()
             paper_path = pub_dir / paper_rel
             paper_ext = paper_path.suffix.lower().lstrip(".") if paper_path.is_file() else "md"
-            manuscript_sha256 = rec.get("manuscript_sha256") or (
-                compute_sha256(paper_path) if paper_path.is_file() else ""
+            raw_corrections = [c for c in (rec.get("corrections") or []) if isinstance(c, dict)]
+            latest_corr_sha = str(raw_corrections[-1].get("manuscript_sha256") or "").strip() if raw_corrections else ""
+            manuscript_sha256 = (
+                latest_corr_sha
+                or rec.get("manuscript_sha256")
+                or (compute_sha256(paper_path) if paper_path.is_file() else "")
             )
+            effective_version = max(
+                [int(rec.get("version", 1))] + [int(c.get("version", 1)) for c in raw_corrections if c.get("version")]
+            )
+            version_history = list(rec.get("version_history") or [])
+            if not version_history and raw_corrections:
+                version_history.append(
+                    {
+                        "version": 1,
+                        "published_at": rec.get("published_at", ""),
+                        "manuscript_sha256": rec.get("manuscript_sha256", ""),
+                        "paper_file": paper_rel,
+                        "changelog": "Initial publication",
+                    }
+                )
+                for c in raw_corrections:
+                    version_history.append(
+                        {
+                            "version": int(c.get("version", 2)),
+                            "published_at": c.get("corrected_at", ""),
+                            "manuscript_sha256": c.get("manuscript_sha256", ""),
+                            "paper_file": paper_rel,
+                            "changelog": c.get("summary", "Published correction"),
+                        }
+                    )
             try:
                 manuscript_text = extract_manuscript_text(paper_path) if paper_path.is_file() else ""
             except Exception:
@@ -599,8 +627,8 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             entry = {
                 "article_id": article_id,
                 "status": status,
-                "version": int(rec.get("version", 1)),
-                "version_history": rec.get("version_history") or [],
+                "version": effective_version,
+                "version_history": version_history,
                 "corrigenda": (rec.get("corrigenda") or []) + [
                     {
                         "date": c.get("corrected_at", ""),

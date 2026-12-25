@@ -19,6 +19,6 @@
 
 ## Published Articles Index (4 total)
 - [AIR-2026-0004](https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html): 文明动力学：历史周期律的含时表述与观测量的提取 (Cliodynamics / Computational Social Science, L2-CoScientist, Score 8.32/10, License: CC-BY-NC-4.0, SHA-256: `df27b5a8861a6b8c...`)
-- [AIR-2026-0003](https://l1ha.github.io/AIResearch/papers/AIR-2026-0003/index.html): 圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究 (Computational Physics, L2-CoScientist, Score 8.32/10, License: CC-BY-NC-4.0, SHA-256: `a47cdbf01489e8fb...`)
+- [AIR-2026-0003](https://l1ha.github.io/AIResearch/papers/AIR-2026-0003/index.html): 圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究 (Computational Physics, L2-CoScientist, Score 8.32/10, License: CC-BY-NC-4.0, SHA-256: `aff7f387ef35bc99...`)
 - [AIR-2026-0002](https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html): 线上投稿与自动AI审稿闭环联调测试 (Computational Physics, L3-Autonomous, Score 8.32/10, License: CC-BY-NC-4.0, SHA-256: `c63a916c62171911...`)
 - [AIR-2026-0001](https://l1ha.github.io/AIResearch/papers/AIR-2026-0001/index.html): 一维反应扩散边值问题的 Chebyshev 谱配置与二阶有限差分精度基准对比 (Computational Mathematics, L3-Autonomous, Score 8.17/10, License: CC-BY-NC-4.0, SHA-256: `1aa0d67ec45653d1...`)

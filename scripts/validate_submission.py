@@ -123,8 +123,12 @@ def find_duplicate_published_sha(
             continue
         if rec.get("status") == "retracted":
             continue
-        existing_sha = str(rec.get("manuscript_sha256") or "").strip().lower()
-        if existing_sha and existing_sha == sha256_hex.lower():
+        existing_shas = {str(rec.get("manuscript_sha256") or "").strip().lower()}
+        for item in (rec.get("version_history") or []) + (rec.get("corrections") or []):
+            if isinstance(item, dict) and item.get("manuscript_sha256"):
+                existing_shas.add(str(item["manuscript_sha256"]).strip().lower())
+        existing_shas.discard("")
+        if sha256_hex.lower() in existing_shas:
             return art_id
     return None
 

@@ -110,12 +110,19 @@ def verify_article(
 ) -> dict[str, Any]:
     rec_path, rec = _load_record(published_root, article_id)
     art_dir = rec_path.parent
-    recorded_sha = str(rec.get("manuscript_sha256") or "").strip().lower()
+    base_sha = str(rec.get("manuscript_sha256") or "").strip().lower()
+    corrections = [c for c in (rec.get("corrections") or []) if isinstance(c, dict)]
+    latest_corr_sha = str(corrections[-1].get("manuscript_sha256") or "").strip().lower() if corrections else ""
+    recorded_sha = latest_corr_sha or base_sha
+    effective_version = max(
+        [int(rec.get("version", 1))] + [int(c.get("version", 1)) for c in corrections if c.get("version")]
+    )
     paper_rel = str((rec.get("metadata") or {}).get("paper_file", "paper.md")).strip()
     archived_path = art_dir / paper_rel
     archived_sha = compute_sha256(archived_path) if archived_path.is_file() else ""
 
-    archive_intact = bool(recorded_sha and archived_sha and recorded_sha == archived_sha)
+    valid_archive_shas = {s for s in (recorded_sha, base_sha) if s}
+    archive_intact = bool(archived_sha and archived_sha in valid_archive_shas)
     candidate_sha = ""
     candidate_match: bool | None = None
     matched_version: int | None = None
@@ -126,9 +133,12 @@ def verify_article(
         candidate_sha = compute_sha256(candidate_file)
         if candidate_sha == recorded_sha:
             candidate_match = True
-            matched_version = int(rec.get("version", 1))
+            matched_version = effective_version
+        elif base_sha and candidate_sha == base_sha:
+            candidate_match = True
+            matched_version = 1
         else:
-            for item in rec.get("version_history") or []:
+            for item in (rec.get("version_history") or []) + corrections:
                 if str(item.get("manuscript_sha256", "")).lower() == candidate_sha:
                     candidate_match = True
                     matched_version = int(item.get("version", 1))
@@ -139,7 +149,7 @@ def verify_article(
     return {
         "article_id": article_id,
         "status": rec.get("status", "published"),
-        "version": int(rec.get("version", 1)),
+        "version": effective_version,
         "recorded_sha256": recorded_sha,
         "archived_file": str(archived_path),
         "archived_sha256": archived_sha,

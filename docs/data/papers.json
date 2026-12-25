@@ -28,7 +28,7 @@
       "retracted_count": 0
     }
   },
-  "generated_at": "2026-12-25T03:21:40Z",
+  "generated_at": "2026-12-25T03:22:58Z",
   "total_papers": 4,
   "papers": [
     {
@@ -203,8 +203,23 @@
     {
       "article_id": "AIR-2026-0003",
       "status": "published",
-      "version": 1,
-      "version_history": [],
+      "version": 2,
+      "version_history": [
+        {
+          "version": 1,
+          "published_at": "2026-12-22T07:34:02Z",
+          "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a",
+          "paper_file": "paper.md",
+          "changelog": "Initial publication"
+        },
+        {
+          "version": 2,
+          "published_at": "2026-12-24",
+          "manuscript_sha256": "aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7",
+          "paper_file": "paper.md",
+          "changelog": "Moved 17 figures into the Results sections at their first discussion and placed each caption below its figure. No simulation was rerun; the numerical arrays and references are unchanged."
+        }
+      ],
       "corrigenda": [
         {
           "date": "2026-12-24",
@@ -223,7 +238,7 @@
         "holder": "2026 LI Hao",
         "paper_license": "CC-BY-NC-4.0",
         "allow_commercial_ai_training": false,
-        "manuscript_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
+        "manuscript_sha256": "aff7f387ef35bc99ea6a82c353385650f5e649da7400596abb24d59b08baf9a7"
       },
       "authors": [
         {

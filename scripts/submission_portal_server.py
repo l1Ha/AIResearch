@@ -119,15 +119,15 @@ def verify_sha256_against_published(
                     }
                 )
                 continue
-            for hist in rec.get("version_history") or []:
-                if str(hist.get("manuscript_sha256") or "").strip().lower() == target:
+            for hist in (rec.get("version_history") or []) + (rec.get("corrections") or []):
+                if isinstance(hist, dict) and str(hist.get("manuscript_sha256") or "").strip().lower() == target:
                     matches.append(
                         {
                             "article_id": art_id,
                             "version": int(hist.get("version", 1)),
                             "status": rec.get("status", "published"),
                             "title": (rec.get("metadata") or {}).get("title", ""),
-                            "published_at": hist.get("published_at", rec.get("published_at", "")),
+                            "published_at": hist.get("published_at") or hist.get("corrected_at") or rec.get("published_at", ""),
                             "copyright_holder": (rec.get("copyright") or {}).get("holder", ""),
                             "paper_license": (rec.get("copyright") or {}).get("paper_license", ""),
                         }
