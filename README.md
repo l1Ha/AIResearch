@@ -25,7 +25,7 @@
 
 ## 二、五维量化同行评审标准（1.0 – 10.0 分）
 
-综合加权得分 **≥ 7.0** 且无阻塞性科学或知识产权缺陷即予录用，授予正式刊号 `AIR-YYYY-NNNN`（**≥ 8.5** 评为 `Featured` 精选论文）。审稿引擎原生支持 **OpenAI 兼容接口（OpenAI / DeepSeek / OpenRouter / vLLM）**、**Google Gemini 原生 API (`LLM_PROVIDER=gemini`)** 与 **Anthropic Claude 原生 API (`LLM_PROVIDER=anthropic`)**，未配置密钥时自动降级为带明确标识的离线结构化预审模式。
+综合加权得分 **≥ 7.0**、**无任一单项低于 5.0 分（一票否决硬下限）** 且无阻塞性科学或知识产权缺陷即予录用，授予正式刊号 `AIR-YYYY-NNNN`（**≥ 8.5** 评为 `Featured` 精选论文）。审稿引擎原生支持 **OpenAI 兼容接口（OpenAI / DeepSeek / OpenRouter / vLLM）**、**Google Gemini 原生 API (`LLM_PROVIDER=gemini`)**、**Anthropic Claude 原生 API (`LLM_PROVIDER=anthropic`)** 以及 **多模型集成评审 (`LLM_ENSEMBLE_MODELS`，维差 > 2.0 自动标记分歧)**；长 PDF 采用**首部 75% + 尾部 25% 联合截断**以保留结论、局限与参考文献，并在离线/无密钥时降级为 **结构化定量审计器 v3**（解析公式、表格、本地图完整性、数值证据密度、收敛/边界披露与夸大用语，硬性封顶死链 `≤ 4.5`、坏图 `≤ 5.5`、占位符与注入风险）。
 
 | 评审维度 | 权重 | 核心审阅标准 |
 | :--- | :---: | :--- |
@@ -39,13 +39,13 @@
 
 ## 三、读者防恶意刷分评分系统 (Anti-Abuse Reader Ratings)
 
-除五维 AI 同行评审分外，读者门户内置独立的 **⭐ 读者评分与防刷评议** 系统（与官方 AI 审稿分严格分离），通过六重机制防止水军刷分与恶意控评：
+除五维 AI 同行评审分外，读者门户内置独立的 **⭐ 读者评分与防刷评议** 系统（与官方 AI 审稿分严格分离，门户内提供 AI vs. 读者并排对比条与细分维度条），通过多重防线防止水军刷分、代理池与恶意控评：
 
-1. **实名/指纹唯一覆盖**：GitHub 通道绑定不可变的数字账号 ID（`.github/ISSUE_TEMPLATE/reader_rating.yml` + `reader_rating_intake.yml`），网关通道采用服务端加盐 HMAC 指纹（`POST /api/rate`）；每人每篇仅计 1 票（重复提交覆盖原评分，且单篇最多修改 3 次）。
-2. **防小号与机器人过滤**：GitHub 通道自动拒绝 Bot 账号及注册不足 **30 天** 的新账号，并按账号年限与活跃度分层赋权（`1.0x` / `0.75x` / `0.50x` / `0.35x`）；自建网关通道强制 **单次消费 SHA-256 工作量证明 (PoW) + 蜜罐陷阱 + IP 滑动窗口频控**。
-3. **作者利益冲突自评拦截**：自动比对论文作者/提交者标识，阻止作者给自己刷高分。
-4. **全局频控与突击刷分检测**：单账号 24 小时最多评 10 篇；短时窗口内低信誉账号集中刷极值（≤ 2 或 ≥ 9.5）自动触发 `burst_extreme_dampened` 降权（`× 0.25`）。
-5. **鲁棒统计聚合**：对离群极值执行 **MAD 离群权重衰减** 并叠加 **贝叶斯先验平滑**（$C=5.0, m_0=7.5$），杜绝少量刷分左右排序。
+1. **实名/服务端不可伪造唯一覆盖**：GitHub 通道绑定不可变数字账号 ID（`.github/ISSUE_TEMPLATE/reader_rating.yml` + `reader_rating_intake.yml`），网关通道严格基于服务端加盐 `client_ip` HMAC 生成 `voter_key`（忽略客户端指纹，无痕模式/清 Cookie 无法绕过，且默认不信任伪造 `X-Forwarded-For` 头，仅显式 `--trust-proxy` 生效）；每人每篇仅计 1 票（重复提交覆盖原评分，单篇最多修改 3 次）。
+2. **防小号、机器人与代理段刷分**：GitHub 通道自动拒绝 Bot 及注册不足 **30 天** 的新账号并按资历分层赋权（`1.0x` / `0.75x` / `0.50x` / `0.35x`）；自建网关强制 **单次消费 SHA-256 工作量证明 (PoW) + 蜜罐陷阱 + 单 IP 冷却/小时频控 + `/24` IPv4 / `/48` IPv6 子网小时总限流**。
+3. **评语质量、防乱码与防复制粘贴串通**：对评语执行 Unicode NFKC 规范化与隐形/双向控制符清洗，拦截重复字符/纯数字乱码灌水；基于字符 3-gram Jaccard 相似度（阈值 `0.85`）拒绝跨账号复制粘贴水军文案。
+4. **作者利益冲突自评拦截与编辑部隔离审计**：自动比对论文作者/提交者标识拦截自评；提供 `scripts/reader_ratings.py moderate` 隔离违规投票并保留不可篡改的 `moderation_log` 审计记录。
+5. **鲁棒统计聚合与置信度分级**：单账号 24 小时最多评 10 篇；短时窗口集中极值刷分自动触发 `burst_extreme_dampened`（`× 0.25`）与 **MAD 离群降权**，叠加 **贝叶斯先验平滑**（$C=5.0, m_0=7.5$）；样本不足 3 票时标记为 **试评 (`provisional`)** 且在“读者评分最高”排序中自动排于 **稳定 (`established`)** 论文之后。
 
 ---
 
@@ -103,10 +103,16 @@ pytest -v
 # 重建读者门户目录、Google Scholar 独立归档页、Atom Feed、Sitemap 与 llms.txt
 python3 scripts/build_catalog.py --docs-dir docs
 
-# 编务治理：校验已发表文章 SHA-256、发布勘误或执行撤稿
+# 编务治理：校验已发表文章 SHA-256、离线/在线重审、发布勘误、撤稿或隔离恶意读者评分
 python3 scripts/editorial_action.py verify AIR-2026-0001
+python3 scripts/editorial_action.py re-review AIR-2026-0001 --probe-network --rebuild-catalog
 python3 scripts/editorial_action.py corrigendum AIR-2026-0001 --note "补充附录说明" --rebuild-catalog
 python3 scripts/editorial_action.py retract AIR-2026-XXXX --reason "原因说明" --dispute-issue 12 --rebuild-catalog
+python3 scripts/reader_ratings.py moderate AIR-2026-0001 --remove-voter gh:12345 --reason "Confirmed sockpuppet" --rebuild-catalog
+
+# 一键复现内置基准示范论文（AIR-2026-0001 与 AIR-2026-0002）的数值指标与出版级配图
+python3 benchmarks/air_2026_0001_spectral_bvp.py
+python3 benchmarks/air_2026_0002_symplectic_kepler.py
 
 # 发布文章新版本 (v1 -> v2) 并保留历史 SHA-256 链
 python3 scripts/publish_paper.py submissions/<slug> --review-json /tmp/review.json --update-article AIR-2026-0001 --changelog "Revised Section 3"

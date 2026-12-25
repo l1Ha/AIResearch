@@ -269,13 +269,15 @@ def test_validate_submission_rejects_fake_pdf_and_sha_mismatch(tmp_path: Path) -
 
 
 def test_validate_submission_detects_duplicate_published_sha(tmp_path: Path) -> None:
-    # Copy an existing published paper verbatim and verify duplicate check blocks it
-    existing = REPO_ROOT / "published" / "AIR-2026-0001" / "paper.md"
+    # Copy an existing published paper verbatim (including its figures) and verify duplicate check blocks it
+    art_src = REPO_ROOT / "published" / "AIR-2026-0001"
     sub = create_valid_submission(
         tmp_path / "2026-12-dup",
-        paper_text=existing.read_text(encoding="utf-8"),
-        bib_text=(REPO_ROOT / "published" / "AIR-2026-0001" / "references.bib").read_text(encoding="utf-8"),
+        paper_text=(art_src / "paper.md").read_text(encoding="utf-8"),
+        bib_text=(art_src / "references.bib").read_text(encoding="utf-8"),
     )
+    if (art_src / "figures").is_dir():
+        shutil.copytree(art_src / "figures", sub / "figures")
     rep = validate_submission.validate_submission(sub, CONFIG_PATH)
     assert rep["valid"] is False
     assert rep["duplicate_of"] == "AIR-2026-0001"
@@ -1012,6 +1014,176 @@ def test_gateway_rate_pow_replay_honeypot_and_cooldown(tmp_path: Path) -> None:
         assert fetched["ok"] is True
         assert fetched["reader_ratings"]["count"] == 1
         assert fetched["reader_ratings"]["reviews"][0]["display_name"] == "Dr. Reader"
+        assert fetched["reader_ratings"]["confidence_level"] == "provisional"
+        assert fetched["reader_ratings"]["subscore_averages"]["clarity"]["mean"] == 9.0
+
+        # 8. X-Forwarded-For spoofing MUST NOT bypass IP cooldown when trust_proxy=False!
+        with urllib.request.urlopen(f"{base}/api/rate/challenge?article_id=AIR-2026-0001", timeout=5) as resp:
+            ch3 = json.loads(resp.read().decode("utf-8"))
+        sol3 = _solve_pow_python(ch3["nonce"], "AIR-2026-0001", int(ch3["difficulty_bits"]))
+        req_spoof = urllib.request.Request(
+            f"{base}/api/rate",
+            data=json.dumps(
+                {
+                    "article_id": "AIR-2026-0001",
+                    "score": 10,
+                    "comment": "Spoofing X-Forwarded-For header should still hit IP cooldown.",
+                    "challenge_token": ch3["token"],
+                    "pow_solution": sol3,
+                    "client_fingerprint": "brand-new-incognito-fp",
+                }
+            ).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "Incognito/2.0",
+                "X-Forwarded-For": "203.0.113.99",
+            },
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_spoof:
+            urllib.request.urlopen(req_spoof, timeout=5)
+        assert exc_spoof.value.code == 429
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_extract_manuscript_preserves_head_and_tail_on_truncation(tmp_path: Path) -> None:
+    p = tmp_path / "long.md"
+    p.write_text("HEAD_MARKER " + ("x" * 1000) + " TAIL_CONCLUSION_MARKER", encoding="utf-8")
+    trimmed = extract_manuscript.extract_manuscript_text(p, max_chars=200)
+    assert "HEAD_MARKER" in trimmed
+    assert "TAIL_CONCLUSION_MARKER" in trimmed
+
+
+def test_validate_submission_catches_missing_local_figure(tmp_path: Path) -> None:
+    sub = create_valid_submission(
+        tmp_path / "2026-12-badfig",
+        paper_text=SAMPLE_MANUSCRIPT + "\n\n![Missing Plot](figures/nonexistent.png)\n",
+    )
+    rep = validate_submission.validate_submission(sub, CONFIG_PATH)
+    assert rep["valid"] is False
+    assert "figures/nonexistent.png" in rep["broken_figures"]
+
+
+def test_reviewer_single_dimension_floor_and_ensemble_disagreement() -> None:
+    cfg = yaml_util.load_yaml_file(CONFIG_PATH)
+    # High overall (~7.8) but one dimension < 5.0 -> MUST NOT be Accept!
+    raw_imbalanced = {
+        "scores": {
+            "rigor": {"score": 9.2, "rationale": "strong"},
+            "reproducibility": {"score": 4.8, "rationale": "weak"},
+            "originality": {"score": 8.5, "rationale": "good"},
+            "validation": {"score": 8.5, "rationale": "good"},
+            "clarity": {"score": 9.0, "rationale": "clear"},
+        },
+        "major_issues": [],
+    }
+    res = ai_reviewer.compute_final_decision(cfg, raw_imbalanced, {"valid": True}, {"status": "link_verified"})
+    assert res["overall_score"] >= 7.0
+    assert res["decision"] != "Accept"
+
+    # Dual-model ensemble divergence > 2.0 flags disagreement
+    merged = ai_reviewer.merge_ensemble_reviews(
+        [
+            ("model-a", {"scores": {k: {"score": 9.0, "rationale": "hi"} for k in cfg["scoring"]["dimensions"]}, "summary": "a"}),
+            ("model-b", {"scores": {k: {"score": 6.0, "rationale": "lo"} for k in cfg["scoring"]["dimensions"]}, "summary": "b"}),
+        ],
+        cfg["scoring"]["dimensions"],
+    )
+    assert merged["scores"]["rigor"]["score"] == 7.5
+    assert "rigor" in merged["ensemble_disagreements"]
+    assert any("多模型评审分歧" in m for m in merged["minor_issues"])
+
+
+def test_reader_ratings_gibberish_collusion_subnet_and_moderation(tmp_path: Path) -> None:
+    import datetime as dt
+
+    pub_root = tmp_path / "published"
+    _seed_published_article(pub_root, "AIR-2026-0001")
+    now = dt.datetime(2026, 12, 25, 12, 0, 0, tzinfo=dt.timezone.utc)
+
+    voter1 = {
+        "source": "github",
+        "id": 201,
+        "login": "reader_one",
+        "type": "User",
+        "created_at": "2020-01-01T00:00:00Z",
+        "public_repos": 10,
+        "followers": 5,
+    }
+    voter2 = {
+        "source": "github",
+        "id": 202,
+        "login": "reader_two",
+        "type": "User",
+        "created_at": "2020-01-01T00:00:00Z",
+        "public_repos": 10,
+        "followers": 5,
+    }
+
+    # 1. Gibberish / repeated characters rejected
+    r_gib = reader_ratings.upsert_reader_rating(pub_root, "AIR-2026-0001", voter1, 9, "aaaaaaaaaaaa", CONFIG_PATH, now_utc=now)
+    assert r_gib["accepted"] is False
+
+    # 2. Pure digits/punctuation rejected
+    r_num = reader_ratings.upsert_reader_rating(pub_root, "AIR-2026-0001", voter1, 9, "123456789012345!!!", CONFIG_PATH, now_utc=now)
+    assert r_num["accepted"] is False
+
+    # 3. Legitimate review accepted
+    text = "The numerical convergence orders match analytical expectations and the failure mode is honestly documented."
+    r_ok = reader_ratings.upsert_reader_rating(pub_root, "AIR-2026-0001", voter1, 8.5, text, CONFIG_PATH, now_utc=now)
+    assert r_ok["accepted"] is True
+
+    # 4. Copy-paste collusion from second account rejected
+    r_dup = reader_ratings.upsert_reader_rating(pub_root, "AIR-2026-0001", voter2, 8.5, text, CONFIG_PATH, now_utc=now)
+    assert r_dup["accepted"] is False
+    assert "Anti-collusion" in r_dup["error"]
+
+    # 5. Moderator quarantine removes voter and logs audit trail
+    mod_res = reader_ratings.moderate_remove_voter(pub_root, "AIR-2026-0001", "gh:201", "Test moderation removal", CONFIG_PATH)
+    assert mod_res["removed"] is True
+    assert mod_res["summary"]["count"] == 0
+
+    # 6. Gateway voter key ignores spoofed client_fingerprint & subnet limiter caps /24 block
+    guard = submission_portal_server.RatingAntiAbuseGuard(secret_key=b"subnet-test")
+    assert guard.make_voter_key("198.51.100.5", "UA-A", "fp-1") == guard.make_voter_key("198.51.100.5", "UA-B", "fp-2")
+    assert guard.check_and_record_ip_rate("198.51.100.1", max_per_hour=5, cooldown_seconds=0, max_per_subnet_per_hour=2)[0] is True
+    assert guard.check_and_record_ip_rate("198.51.100.2", max_per_hour=5, cooldown_seconds=0, max_per_subnet_per_hour=2)[0] is True
+    ok3, msg3 = guard.check_and_record_ip_rate("198.51.100.3", max_per_hour=5, cooldown_seconds=0, max_per_subnet_per_hour=2)
+    assert ok3 is False
+    assert "Subnet rate limit" in msg3
+
+
+def test_published_archives_integrity_and_benchmark_invariants() -> None:
+    published_root = REPO_ROOT / "published"
+    for art_id in ("AIR-2026-0001", "AIR-2026-0002", "AIR-2026-0003", "AIR-2026-0004"):
+        ver = editorial_action.verify_article(published_root, art_id)
+        assert ver["verified"] is True, f"SHA-256 verification failed for {art_id}: {ver}"
+
+    m1 = json.loads((REPO_ROOT / "benchmarks" / "results" / "air_2026_0001_metrics.json").read_text(encoding="utf-8"))
+    assert m1["provenance"]["script_sha256"] == validate_submission.compute_sha256(
+        REPO_ROOT / "benchmarks" / "air_2026_0001_spectral_bvp.py"
+    )
+    for reg in m1["regimes"].values():
+        for rows in reg["methods"].values():
+            for row in rows:
+                assert row["mae"] <= row["l2_rms"] + 1e-16
+                assert row["l2_rms"] <= row["l_inf"] + 1e-16
+
+    m2 = json.loads((REPO_ROOT / "benchmarks" / "results" / "air_2026_0002_metrics.json").read_text(encoding="utf-8"))
+    assert m2["provenance"]["script_sha256"] == validate_submission.compute_sha256(
+        REPO_ROOT / "benchmarks" / "air_2026_0002_symplectic_kepler.py"
+    )
+    for symp in ("Symplectic_Euler", "Stormer_Verlet", "Yoshida4"):
+        assert m2["longtime_100_orbits"][symp]["max_rel_angmom_err"] < 1e-12
+    t_exp = m2["longtime_100_orbits"]["Explicit_Euler"]["pure_runtime_median_sec"]
+    t_sym = m2["longtime_100_orbits"]["Symplectic_Euler"]["pure_runtime_median_sec"]
+    assert 0.85 <= (t_exp / t_sym) <= 1.15, f"Timing calibration drift between equivalent 1-eval methods: {t_exp} vs {t_sym}"
+
+    # Verify structural auditor counts actual Markdown tables & figures accurately (no prose-reference inflation)
+    for art_id in ("AIR-2026-0001", "AIR-2026-0002"):
+        val = validate_submission.validate_submission(published_root / art_id, CONFIG_PATH, exclude_article_id=art_id)
+        sig = ai_reviewer.inspect_manuscript_signals((published_root / art_id / "paper.md").read_text(encoding="utf-8"), val)
+        assert sig["table_count"] == 3, f"{art_id} expected 3 tables, got {sig['table_count']}"
+        assert sig["figure_count"] == 2, f"{art_id} expected 2 figures, got {sig['figure_count']}"
