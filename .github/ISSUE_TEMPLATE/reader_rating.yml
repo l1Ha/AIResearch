@@ -1,0 +1,29 @@
+name: Reader rating
+description: Submit one authenticated 1–5 reader score for a published paper.
+title: "[Reader Rating] AIR-YYYY-NNNN"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each GitHub account may rate a paper once. Accounts must be at least 30 days old; at most 10 different papers per account count in a rolling 24 hours. The public aggregate is the median and remains hidden until at least ten eligible accounts have voted across at least three UTC dates. Edited rating issues are excluded. Votes and voter usernames remain visible in this public issue; the generated aggregate does not include usernames. Ratings do not affect editorial review or acceptance. Close the issue to withdraw your vote; a maintainer may apply the rating-excluded label to remove an invalid vote.
+  - type: input
+    id: article_id
+    attributes:
+      label: Article ID
+      description: Copy the AIR-YYYY-NNNN identifier shown on the paper page.
+      placeholder: AIR-2026-0001
+    validations:
+      required: true
+  - type: dropdown
+    id: score
+    attributes:
+      label: Score
+      description: Rate scientific usefulness, clarity, evidence, and reproducibility as a reader.
+      options:
+        - "1 - Very poor"
+        - "2 - Poor"
+        - "3 - Fair"
+        - "4 - Good"
+        - "5 - Excellent"
+    validations:
+      required: true

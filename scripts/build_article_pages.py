@@ -191,6 +191,11 @@ def build_page(article_dir: Path, docs_dir: Path, published_dir: Path) -> Path:
     <p><strong>人机分工：</strong>{esc((meta.get('ai_disclosure') or {}).get('human_intervention', ''))}</p>
   </section>
 
+  <section class="reader-rating-box" data-reader-rating data-article-id="{esc(article_id)}" data-ratings-url="../../data/reader_ratings.json">
+    <h2>读者评分</h2>
+    <p>读取经审核的读者评分汇总……</p>
+  </section>
+  <script src="../../reader_ratings.js" defer></script>
   <article class="manuscript">
     {manuscript_html}
   </article>

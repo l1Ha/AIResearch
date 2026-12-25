@@ -1,0 +1,64 @@
+name: Refresh reader ratings
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-publish
+  cancel-in-progress: false
+
+jobs:
+  aggregate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run anti-abuse unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Recompute anonymized aggregates from published issue forms
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/process_reader_ratings.py
+      - name: Check for a changed aggregate
+        id: snapshot
+        run: |
+          if git diff --quiet -- docs/data/reader_ratings.json; then
+            echo "No eligible rating change."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Configure GitHub Pages
+        if: steps.snapshot.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+      - name: Upload reader portal artifact
+        if: steps.snapshot.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./docs"
+      - name: Deploy reader portal
+        id: deployment
+        if: steps.snapshot.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4
+      - name: Save deployed aggregate
+        if: steps.snapshot.outputs.changed == 'true'
+        run: |
+          git config user.name "AIResearch Reader Ratings Bot"
+          git config user.email "reader-ratings-bot@users.noreply.github.com"
+          git add docs/data/reader_ratings.json
+          git commit -m "chore(ratings): update reader aggregates"
+          git push origin HEAD:main

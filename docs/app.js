@@ -3,6 +3,33 @@
 
   let catalog = null;
   let allPapers = [];
+  let readerRatings = { papers: {} };
+
+  function ratingSummary(p) {
+    const r = readerRatings.papers?.[p.article_id] || {};
+    return { median: Number(r.median || 0), count: Number(r.count || 0), activeDays: Number(r.active_days || 0), status: r.status || "collecting", distribution: r.distribution || {} };
+  }
+
+  function readerRatingHtml(p) {
+    const r = ratingSummary(p);
+    const dist = [1, 2, 3, 4, 5].map((score) => `${score}★ ${Number(r.distribution[String(score)] || 0)}`).join(" · ");
+    if (r.status !== "published") return `<div class="reader-rating"><strong>读者评分</strong><span class="reader-rating-muted">评分收集中（${r.count}/${Number(readerRatings.min_votes) || 10} 个合格账号，${r.activeDays}/${Number(readerRatings.min_vote_days) || 3} 个 UTC 日期）</span></div>`;
+    return `<div class="reader-rating"><strong>读者评分</strong><span class="reader-rating-number">${r.median.toFixed(1)} / 5</span><span class="reader-rating-muted">${r.count} 个合格账号 · 中位数 · ${dist}</span></div>`;
+  }
+
+  function readerRatingUrl(p) {
+    return `https://github.com/l1Ha/AIResearch/issues/new?template=reader_rating.yml&title=${encodeURIComponent(`[Reader Rating] ${p.article_id}`)}`;
+  }
+
+  function readerRatingControls(p) {
+    const issueUrl = readerRatingUrl(p);
+    return `<div class="reader-rating-box">
+      <h3>读者评分（与 AI 审稿分开）</h3>
+      ${readerRatingHtml(p)}
+      <p class="reader-rating-muted">每个 GitHub 账号每篇论文一票；账号需注册满 30 天。重复账号只计最早一票，至少 10 个合格账号且投票跨越 3 个 UTC 日期后才显示分数。投票 Issue 公开；每个账号滚动 24 小时最多计入 10 篇。每日更新中位数与分布，读者评分不影响录用。关闭自己的投票 Issue 可撤回，管理员可排除无效票。GitHub 登录与年龄门槛不能彻底消除多账号攻击，请结合票数与分布解读。</p>
+      <a class="btn btn-card-secondary" target="_blank" rel="noopener" href="${escapeHtml(issueUrl)}">使用 GitHub 账号评分</a>
+    </div>`;
+  }
 
   const LICENSE_EXPLAIN = {
     "CC-BY-4.0": "知识共享 署名 4.0 国际（允许分享与演绎，但必须完整保留原作者署名与 AIResearch 刊号）",
@@ -330,12 +357,14 @@
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
               <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder)}</div>
               <p class="paper-abstract">${escapeHtml(p.abstract)}</p>
+              ${readerRatingHtml(p)}
               <div class="paper-keywords">
                 ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
               </div>
               <div class="card-actions">
                 <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">阅读论文 & 公开审稿意见</button>
                 <button class="btn btn-card-secondary" type="button" data-open-ip="${escapeHtml(p.article_id)}">⚖️ 版权存证与引用</button>
+                <a class="btn btn-card-secondary" href="${escapeHtml(readerRatingUrl(p))}" target="_blank" rel="noopener">提交公开读者评分</a>
                 ${buildAttachmentButtons(p)}
               </div>
             </div>
@@ -444,6 +473,7 @@
           <div><strong>审稿决定：</strong>${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>综合加权总分：${Number(p.overall_score).toFixed(2)} / 10.00</strong></div>
           <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">审阅引擎：<code>${escapeHtml(p.reviewer_model)}</code> · 审阅时间：${escapeHtml(p.reviewed_at)}</div>
         </div>
+        ${readerRatingControls(p)}
         <h3>审稿总评 (Executive Summary)</h3>
         <p>${escapeHtml(p.review_summary)}</p>
 
@@ -560,6 +590,12 @@
     try {
       catalog = await loadCatalog();
       allPapers = catalog.papers || [];
+      try {
+        const ratingResp = await fetch(`data/reader_ratings.json?v=${Date.now()}`, { cache: "no-store" });
+        if (ratingResp.ok) readerRatings = await ratingResp.json();
+      } catch (err) {
+        readerRatings = { papers: {} };
+      }
       renderStats(allPapers, catalog.journal);
       populateDisciplineFilter(allPapers);
       renderPapersList();

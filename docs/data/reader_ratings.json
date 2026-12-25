@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "generated_at": null,
+  "min_votes": 10,
+  "min_vote_days": 3,
+  "account_age_days": 30,
+  "daily_account_vote_cap": 10,
+  "aggregation": "median",
+  "papers": {}
+}

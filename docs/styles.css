@@ -344,6 +344,14 @@ body {
   border-radius: 4px;
 }
 
+.reader-rating {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);font-size:.86rem;
+}
+.reader-rating-number {font-weight:700;color:var(--accent)}
+.reader-rating-muted {color:var(--ink-muted);font-size:.8rem}
+.reader-rating-box {margin:18px 0;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt)}
+.reader-rating-box h3 {margin-top:0}
+
 .card-actions {
   display: flex;
   flex-wrap: wrap;
