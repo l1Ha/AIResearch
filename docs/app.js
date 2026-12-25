@@ -3,6 +3,84 @@
 
   let catalog = null;
   let allPapers = [];
+  let currentPaperId = null;
+  let currentTabId = "tab-manuscript";
+  let currentLang = localStorage.getItem("airesearch_lang") || "zh";
+  let ratingGatewayOnline = false;
+  let ratingApiBase = "";
+
+  const I18N = {
+    zh: {
+      subtitle: "接收 AI 自主/协同完成的科学研究论文（推荐 *.md / *.pdf / *.docx + 外部代码附件链接）· 作者保留 100% 著作权 · 公开五维量化审稿意见",
+      navSubmit: "📤 在线上传投稿",
+      navVerify: "🔒 SHA-256 存证验真",
+      navGuide: "🤖 AI 自动投稿",
+      navRepo: "GitHub 主库",
+      statTotal: "已录用发表论文",
+      statAvg: "平均审稿综合得分",
+      statCode: "附可核验代码/数据链接比例",
+      statThreshold: "录用分数线 / 精选线",
+      searchPlaceholder: "搜索论文标题、摘要、关键词、AI模型、SHA-256 或刊号 (按 / 快捷聚焦，如 AIR-2026-0001)...",
+      codeOnly: "仅看附已核验代码/数据链接",
+      resetFilters: "重置筛选",
+      tabManuscript: "📄 论文正文",
+      tabReview: "🤖 AI 审稿意见与评分",
+      tabRatings: "⭐ 读者评分与防刷评议",
+      tabCode: "⚖️ 知识产权证书、验真与引用",
+      copyLink: "🔗 链接",
+      copiedLink: "✓ 已复制",
+      printPaper: "🖨️ 打印",
+      readPaperBtn: "阅读论文 & 公开审稿意见",
+      ratePaperBtn: "⭐ 读者评分",
+      ipCertBtn: "⚖️ 版权存证与引用",
+      downloadOrig: "📥 下载原稿",
+      codeLinkBtn: "🔗 代码附件链接",
+      dataLinkBtn: "📊 数据附件链接",
+      noMatch: "未找到符合当前筛选条件的已发表论文。",
+      overallLabel: "AI 审稿综合评分",
+      publishedOn: "发表于",
+      reviewerStamp: "审阅模型",
+      featuredBadge: "★ 精选论文 (Featured)",
+      verifiedBadge: "✓ 附已核验代码/数据链接",
+      retractedBadge: "⚠️ 已撤稿 (RETRACTED)",
+      countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
+    },
+    en: {
+      subtitle: "Open-access peer-reviewed journal for Autonomous & Human-AI Scientific Discovery (*.md / *.pdf / *.docx + external code links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
+      navSubmit: "📤 Submit Paper",
+      navVerify: "🔒 Verify SHA-256",
+      navGuide: "🤖 Agent Protocol",
+      navRepo: "GitHub Repo",
+      statTotal: "Published Articles",
+      statAvg: "Mean Review Score",
+      statCode: "Verified Code/Data Rate",
+      statThreshold: "Accept / Featured Cutoffs",
+      searchPlaceholder: "Search title, abstract, keywords, AI model, SHA-256, or ID (press / to focus, e.g. AIR-2026-0001)...",
+      codeOnly: "Verified code/data links only",
+      resetFilters: "Reset Filters",
+      tabManuscript: "📄 Manuscript",
+      tabReview: "🤖 AI Peer Review",
+      tabRatings: "⭐ Reader Ratings",
+      tabCode: "⚖️ IP Certificate, Verify & Cite",
+      copyLink: "🔗 Permalink",
+      copiedLink: "✓ Copied",
+      printPaper: "🖨️ Print",
+      readPaperBtn: "Read Paper & Peer Review",
+      ratePaperBtn: "⭐ Rate Paper",
+      ipCertBtn: "⚖️ IP Proof & Cite",
+      downloadOrig: "📥 Download",
+      codeLinkBtn: "🔗 Code Link",
+      dataLinkBtn: "📊 Data Link",
+      noMatch: "No published articles match your current filter criteria.",
+      overallLabel: "AI Peer-Review Score",
+      publishedOn: "Published",
+      reviewerStamp: "Reviewer",
+      featuredBadge: "★ Featured",
+      verifiedBadge: "✓ Verified Code/Data Link",
+      retractedBadge: "⚠️ RETRACTED",
+      countTpl: (shown, total) => `Showing ${shown} / ${total}`,
+    },
+  };
 
   const LICENSE_EXPLAIN = {
     "CC-BY-4.0": "知识共享 署名 4.0 国际（允许分享与演绎，但必须完整保留原作者署名与 AIResearch 刊号）",
@@ -10,6 +88,10 @@
     "CC-BY-NC-ND-4.0": "署名-非商业-禁止演绎 4.0（严禁商业用途，且严禁未经授权修改、翻译洗稿或篡改原文）",
     "All-Rights-Reserved-Academic-View": "作者保留全部著作权（仅授权 AIResearch 在线展示与读者标准学术引用，禁止未授权全文转载）",
   };
+
+  function t(key) {
+    return (I18N[currentLang] || I18N.zh)[key] || I18N.zh[key] || key;
+  }
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -19,56 +101,86 @@
       .replace(/"/g, "&quot;");
   }
 
+  function isSafeHref(url) {
+    const s = String(url || "").trim();
+    return /^(https?:\/\/|mailto:|papers\/|\?)/i.test(s);
+  }
+
+  function formatLatexExpr(expr) {
+    let s = expr;
+    // Handle \frac{a}{b} (non-nested) and \sqrt{a}
+    s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="math-frac"><span>$1</span><span>$2</span></span>');
+    s = s.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
+    s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]+)\}/g, "$1");
+    s = s.replace(/\\mathcal\{([^{}]+)\}/g, "<em>$1</em>");
+    s = s.replace(/\\left|\\right/g, "");
+    s = s.replace(/\\\|/g, "‖");
+    const symMap = [
+      [/\\alpha/g, "α"], [/\\beta/g, "β"], [/\\gamma/g, "γ"], [/\\delta/g, "δ"],
+      [/\\epsilon/g, "ε"], [/\\varepsilon/g, "ε"], [/\\zeta/g, "ζ"], [/\\eta/g, "η"],
+      [/\\theta/g, "θ"], [/\\vartheta/g, "ϑ"], [/\\kappa/g, "κ"], [/\\lambda/g, "λ"],
+      [/\\mu/g, "μ"], [/\\nu/g, "ν"], [/\\xi/g, "ξ"], [/\\pi/g, "π"],
+      [/\\rho/g, "ρ"], [/\\sigma/g, "σ"], [/\\tau/g, "τ"], [/\\phi/g, "φ"],
+      [/\\varphi/g, "φ"], [/\\chi/g, "χ"], [/\\psi/g, "ψ"], [/\\omega/g, "ω"],
+      [/\\Gamma/g, "Γ"], [/\\Delta/g, "Δ"], [/\\Theta/g, "Θ"], [/\\Lambda/g, "Λ"],
+      [/\\Sigma/g, "Σ"], [/\\Phi/g, "Φ"], [/\\Psi/g, "Ψ"], [/\\Omega/g, "Ω"],
+      [/\\infty/g, "∞"], [/\\times/g, "×"], [/\\cdot/g, "·"], [/\\pm/g, "±"],
+      [/\\leq/g, "≤"], [/\\le\b/g, "≤"], [/\\geq/g, "≥"], [/\\ge\b/g, "≥"],
+      [/\\neq/g, "≠"], [/\\approx/g, "≈"], [/\\equiv/g, "≡"], [/\\sim/g, "∼"],
+      [/\\in\b/g, "∈"], [/\\notin/g, "∉"], [/\\subset/g, "⊂"], [/\\forall/g, "∀"],
+      [/\\exists/g, "∃"], [/\\partial/g, "∂"], [/\\nabla/g, "∇"], [/\\sum/g, "∑"],
+      [/\\prod/g, "∏"], [/\\int/g, "∫"], [/\\to\b/g, "→"], [/\\rightarrow/g, "→"],
+      [/\\leftarrow/g, "←"], [/\\implies/g, "⇒"], [/\\iff/g, "⇔"],
+      [/\\ldots|\\dots|\\cdots/g, "…"], [/\\quad|\\qquad/g, "  "], [/\\,/g, " "],
+    ];
+    for (const [rx, rep] of symMap) {
+      s = s.replace(rx, rep);
+    }
+    s = s.replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>");
+    s = s.replace(/\^([0-9a-zA-Z+\-*])/g, "<sup>$1</sup>");
+    s = s.replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>");
+    s = s.replace(/_([0-9a-zA-Z+\-*])/g, "<sub>$1</sub>");
+    return s;
+  }
+
   function resolveAsset(src, articleId) {
     const raw = String(src || "").trim();
-    if (!raw || /^(https?:|data:|\/)/.test(raw) || !articleId) return raw;
+    if (!raw || /^(https?:|data:|\/)/i.test(raw) || !articleId) return raw;
     return `papers/${articleId}/${raw.replace(/^\.\//, "")}`;
   }
 
   function formatInline(text, articleId) {
-    let s = escapeHtml(text);
+    // 1. Protect inline code spans first so `$...$` or `*` inside code are untouched
+    const codeTokens = [];
+    let raw = String(text ?? "").replace(/`([^`]+)`/g, (_, code) => {
+      const idx = codeTokens.length;
+      codeTokens.push(`<code>${escapeHtml(code)}</code>`);
+      return `\u0000CODE${idx}\u0000`;
+    });
+
+    let s = escapeHtml(raw);
+    // 2. Inline manuscript images ![alt](src)
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
       const url = resolveAsset(src, articleId);
-      return `<img class="manuscript-figure" alt="${alt}" src="${url}" loading="lazy">`;
+      return `<img class="manuscript-figure" alt="${alt}" src="${url}" loading="lazy" />`;
     });
-    s = s.replace(/\$([^$]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
-    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    // 3. Inline LaTeX math
+    s = s.replace(/\$([^$\n]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
+    // 4. Markdown links [label](url)
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+      if (isSafeHref(href)) {
+        return `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+      }
+      return label;
+    });
+    // 5. Citations [@key]
+    s = s.replace(/\[@([^\]]+)\]/g, '<span class="badge badge-id">[$1]</span>');
+    // 6. Bold and italic
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    s = s.replace(/\[@([^\]]+)\]/g, '<span class="badge badge-id">[$1]</span>');
+    // 7. Restore protected inline code spans
+    s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || "");
     return s;
-  }
-
-  function formatLatexExpr(expr) {
-    return expr
-      .replace(/\\alpha/g, "α")
-      .replace(/\\beta/g, "β")
-      .replace(/\\gamma/g, "γ")
-      .replace(/\\delta/g, "δ")
-      .replace(/\\epsilon/g, "ε")
-      .replace(/\\varepsilon/g, "ε")
-      .replace(/\\kappa/g, "κ")
-      .replace(/\\lambda/g, "λ")
-      .replace(/\\mu/g, "μ")
-      .replace(/\\pi/g, "π")
-      .replace(/\\sigma/g, "σ")
-      .replace(/\\omega/g, "ω")
-      .replace(/\\Omega/g, "Ω")
-      .replace(/\\infty/g, "∞")
-      .replace(/\\times/g, "×")
-      .replace(/\\leq/g, "≤")
-      .replace(/\\geq/g, "≥")
-      .replace(/\\neq/g, "≠")
-      .replace(/\\approx/g, "≈")
-      .replace(/\\in/g, "∈")
-      .replace(/\\partial/g, "∂")
-      .replace(/\\nabla/g, "∇")
-      .replace(/\\sum/g, "∑")
-      .replace(/\\int/g, "∫")
-      .replace(/\^\{([^}]+)\}/g, "<sup>$1</sup>")
-      .replace(/\^([0-9a-zA-Z+\-])/g, "<sup>$1</sup>")
-      .replace(/_\{([^}]+)\}/g, "<sub>$1</sub>")
-      .replace(/_([0-9a-zA-Z+\-])/g, "<sub>$1</sub>");
   }
 
   function renderMarkdown(md, articleId) {
@@ -79,8 +191,9 @@
 
     while (i < lines.length) {
       const line = lines[i];
+      const trimmed = line.trim();
 
-      if (line.trim().startsWith("```")) {
+      if (trimmed.startsWith("```")) {
         const codeLines = [];
         i++;
         while (i < lines.length && !lines[i].trim().startsWith("```")) {
@@ -92,10 +205,10 @@
         continue;
       }
 
-      if (line.trim().startsWith("$$")) {
+      if (trimmed.startsWith("$$")) {
         const mathLines = [];
-        if (line.trim() !== "$$" && line.trim().endsWith("$$") && line.trim().length > 4) {
-          mathLines.push(line.trim().slice(2, -2));
+        if (trimmed !== "$$" && trimmed.endsWith("$$") && trimmed.length > 4) {
+          mathLines.push(trimmed.slice(2, -2));
           i++;
         } else {
           i++;
@@ -109,6 +222,22 @@
         continue;
       }
 
+      if (/^([-*_]){3,}$/.test(trimmed)) {
+        out.push("<hr />");
+        i++;
+        continue;
+      }
+
+      if (trimmed.startsWith("> ")) {
+        const qLines = [];
+        while (i < lines.length && lines[i].trim().startsWith(">")) {
+          qLines.push(formatInline(lines[i].trim().replace(/^>\s?/, ""), articleId));
+          i++;
+        }
+        out.push(`<blockquote>${qLines.join("<br />")}</blockquote>`);
+        continue;
+      }
+
       if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:\-|]+\|[\s:\-|]*$/.test(lines[i + 1])) {
         const parseRow = (r) =>
           r
@@ -116,7 +245,7 @@
             .replace(/^\|/, "")
             .replace(/\|$/, "")
             .split("|")
-            .map((c) => formatInline(c.trim()));
+            .map((c) => formatInline(c.trim(), articleId));
         const headers = parseRow(line);
         i += 2;
         const rows = [];
@@ -132,10 +261,10 @@
         continue;
       }
 
-      const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
       if (hMatch) {
         const level = hMatch[1].length;
-        out.push(`<h${level}>${formatInline(hMatch[2])}</h${level}>`);
+        out.push(`<h${level}>${formatInline(hMatch[2], articleId)}</h${level}>`);
         i++;
         continue;
       }
@@ -149,14 +278,24 @@
       if (/^\s*[-*]\s+/.test(line)) {
         const items = [];
         while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
-          items.push(`<li>${formatInline(lines[i].replace(/^\s*[-*]\s+/, ""))}</li>`);
+          items.push(`<li>${formatInline(lines[i].replace(/^\s*[-*]\s+/, ""), articleId)}</li>`);
           i++;
         }
         out.push(`<ul>${items.join("")}</ul>`);
         continue;
       }
 
-      if (line.trim() === "") {
+      if (/^\s*\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(`<li>${formatInline(lines[i].replace(/^\s*\d+\.\s+/, ""), articleId)}</li>`);
+          i++;
+        }
+        out.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+
+      if (trimmed === "") {
         i++;
         continue;
       }
@@ -167,7 +306,11 @@
         lines[i].trim() !== "" &&
         !lines[i].trim().startsWith("#") &&
         !lines[i].trim().startsWith("```") &&
-        !lines[i].trim().startsWith("$$")
+        !lines[i].trim().startsWith("$$") &&
+        !lines[i].trim().startsWith("> ") &&
+        !/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[i]) &&
+        !/^\s*[-*]\s+/.test(lines[i]) &&
+        !/^\s*\d+\.\s+/.test(lines[i])
       ) {
         pLines.push(formatInline(lines[i].trim(), articleId));
         i++;
@@ -177,10 +320,74 @@
     return out.join("\n");
   }
 
+  function renderRadarSvg(dims) {
+    const keys = Object.keys(dims || {});
+    if (keys.length < 3) return "";
+    const cx = 140;
+    const cy = 128;
+    const maxR = 82;
+    const n = keys.length;
+
+    const pt = (idx, ratio) => {
+      const ang = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+      return [cx + Math.cos(ang) * maxR * ratio, cy + Math.sin(ang) * maxR * ratio];
+    };
+
+    const rings = [0.25, 0.5, 0.75, 1.0]
+      .map((r) => {
+        const coords = keys.map((_, idx) => pt(idx, r).map((v) => v.toFixed(1)).join(",")).join(" ");
+        return `<polygon points="${coords}" fill="none" stroke="#dbe3f0" stroke-width="1" />`;
+      })
+      .join("");
+
+    const axes = keys
+      .map((_, idx) => {
+        const [x, y] = pt(idx, 1.0);
+        return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#dbe3f0" stroke-width="1" />`;
+      })
+      .join("");
+
+    const dataPts = keys.map((k, idx) => pt(idx, Math.max(0.05, Math.min(1, Number(dims[k].score || 0) / 10))));
+    const polyCoords = dataPts.map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" ");
+    const dots = dataPts
+      .map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="#1a4b8c" stroke="#ffffff" stroke-width="1.5" />`)
+      .join("");
+
+    const labels = keys
+      .map((k, idx) => {
+        const [x, y] = pt(idx, 1.24);
+        const label = currentLang === "en" ? dims[k].label_en || k : dims[k].label_zh || k;
+        const shortLabel = label.length > 10 ? label.slice(0, 10) : label;
+        const scoreStr = Number(dims[k].score || 0).toFixed(1);
+        return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#2d3748" font-weight="600">${escapeHtml(shortLabel)} (${scoreStr})</text>`;
+      })
+      .join("");
+
+    return `
+      <svg class="radar-svg" viewBox="0 0 280 256" width="280" height="256" role="img" aria-label="Five-dimension peer review radar chart">
+        ${rings}
+        ${axes}
+        <polygon points="${polyCoords}" fill="rgba(26, 75, 140, 0.2)" stroke="#1a4b8c" stroke-width="2" />
+        ${dots}
+        ${labels}
+      </svg>`;
+  }
+
+  async function computeSha256Hex(file) {
+    const buf = await file.arrayBuffer();
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error("Web Crypto API (SHA-256) is unavailable in this browser context.");
+    }
+    const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
   function formatAuthors(authors, corrEmail, cpHolder) {
     const base =
       !Array.isArray(authors) || authors.length === 0
-        ? "未知作者"
+        ? "Unknown"
         : authors
             .map((a) => {
               const modelTag = a.model ? ` [${a.model}]` : "";
@@ -199,13 +406,41 @@
     return parts.join(" · ");
   }
 
+  function applyLanguage() {
+    document.documentElement.lang = currentLang === "en" ? "en" : "zh-CN";
+    document.getElementById("btn-lang-toggle").textContent = currentLang === "en" ? "中文" : "EN";
+    document.getElementById("masthead-subtitle").textContent = t("subtitle");
+    document.getElementById("nav-submit-btn").textContent = t("navSubmit");
+    document.getElementById("btn-verify-tool").textContent = t("navVerify");
+    document.getElementById("btn-submit-guide").textContent = t("navGuide");
+    document.getElementById("repo-link").textContent = t("navRepo");
+    document.getElementById("lbl-stat-total").textContent = t("statTotal");
+    document.getElementById("lbl-stat-avg").textContent = t("statAvg");
+    document.getElementById("lbl-stat-code").textContent = t("statCode");
+    document.getElementById("lbl-stat-threshold").textContent = t("statThreshold");
+    document.getElementById("search-input").placeholder = t("searchPlaceholder");
+    document.getElementById("lbl-code-only").textContent = t("codeOnly");
+    document.getElementById("btn-reset-filters").textContent = t("resetFilters");
+    document.getElementById("tab-btn-manuscript").textContent = t("tabManuscript");
+    document.getElementById("tab-btn-review").textContent = t("tabReview");
+    document.getElementById("tab-btn-ratings").textContent = t("tabRatings");
+    document.getElementById("tab-btn-code").textContent = t("tabCode");
+    document.getElementById("btn-copy-permalink").textContent = t("copyLink");
+    document.getElementById("btn-print-paper").textContent = t("printPaper");
+    renderPapersList();
+    if (currentPaperId && !document.getElementById("paper-modal").classList.contains("hidden")) {
+      openPaperModal(currentPaperId, currentTabId, false);
+    }
+  }
+
   function renderStats(papers, journalMeta) {
-    document.getElementById("stat-total").textContent = String(papers.length);
-    if (papers.length > 0) {
-      const avg = papers.reduce((acc, p) => acc + Number(p.overall_score || 0), 0) / papers.length;
-      const verifiedCount = papers.filter((p) => p.code_verified).length;
+    const active = papers.filter((p) => p.status !== "retracted");
+    document.getElementById("stat-total").textContent = String(active.length);
+    if (active.length > 0) {
+      const avg = active.reduce((acc, p) => acc + Number(p.overall_score || 0), 0) / active.length;
+      const verifiedCount = active.filter((p) => p.code_verified).length;
       document.getElementById("stat-avg-score").textContent = `${avg.toFixed(2)} / 10`;
-      document.getElementById("stat-code-rate").textContent = `${Math.round((verifiedCount / papers.length) * 100)}%`;
+      document.getElementById("stat-code-rate").textContent = `${Math.round((verifiedCount / active.length) * 100)}%`;
     }
     if (journalMeta) {
       document.getElementById("stat-threshold").textContent = `${journalMeta.accept_threshold} / ${journalMeta.featured_threshold}`;
@@ -228,17 +463,17 @@
     const fmt = (p.manuscript_format || "md").toLowerCase();
     if (p.links?.manuscript) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原稿 (.${escapeHtml(fmt)})</a>`
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} (.${escapeHtml(fmt)})</a>`
       );
     }
     if (p.links?.code_url) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 代码附件链接</a>`
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${t("codeLinkBtn")}</a>`
       );
     }
     if (p.links?.data_url) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 数据附件链接</a>`
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${t("dataLinkBtn")}</a>`
       );
     }
     return btns.join("");
@@ -248,13 +483,22 @@
     const q = document.getElementById("search-input").value.trim().toLowerCase();
     const disc = document.getElementById("filter-discipline").value;
     const auto = document.getElementById("filter-autonomy").value;
+    const lic = document.getElementById("filter-license").value;
+    const fmt = document.getElementById("filter-format").value;
     const tier = document.getElementById("filter-tier").value;
     const sortBy = document.getElementById("sort-by").value;
     const codeOnly = document.getElementById("filter-code-only").checked;
 
+    const hasActiveFilters = Boolean(
+      q || disc !== "ALL" || auto !== "ALL" || lic !== "ALL" || fmt !== "ALL" || tier !== "ALL" || codeOnly
+    );
+    document.getElementById("btn-reset-filters").classList.toggle("hidden", !hasActiveFilters);
+
     let filtered = allPapers.filter((p) => {
       if (disc !== "ALL" && p.discipline !== disc) return false;
       if (auto !== "ALL" && p.autonomy_level !== auto) return false;
+      if (lic !== "ALL" && (p.copyright?.paper_license || "") !== lic) return false;
+      if (fmt !== "ALL" && (p.manuscript_format || "md").toLowerCase() !== fmt) return false;
       if (tier === "FEATURED" && p.tier !== "Featured") return false;
       if (codeOnly && !p.code_verified) return false;
       if (q) {
@@ -264,6 +508,8 @@
           p.abstract,
           p.discipline,
           p.corresponding_email || "",
+          p.copyright?.manuscript_sha256 || "",
+          p.copyright?.holder || "",
           ...(p.keywords || []),
           ...(p.authors || []).map((a) => `${a.name} ${a.model || ""}`),
         ]
@@ -275,6 +521,11 @@
     });
 
     filtered.sort((a, b) => {
+      if (sortBy === "reader_desc") {
+        const ra = Number(a.reader_ratings?.protected_score ?? -1);
+        const rb = Number(b.reader_ratings?.protected_score ?? -1);
+        return rb - ra || b.overall_score - a.overall_score;
+      }
       if (sortBy === "date_desc") {
         return String(b.published_at).localeCompare(String(a.published_at));
       }
@@ -286,9 +537,11 @@
       return b.overall_score - a.overall_score;
     });
 
+    document.getElementById("filter-count").textContent = t("countTpl")(filtered.length, allPapers.length);
+
     const container = document.getElementById("papers-list");
     if (filtered.length === 0) {
-      container.innerHTML = `<div class="empty-state"><p>未找到符合当前筛选条件的已发表论文。</p></div>`;
+      container.innerHTML = `<div class="empty-state"><p>${escapeHtml(t("noMatch"))}</p></div>`;
       return;
     }
 
@@ -299,10 +552,11 @@
           .map((k) => {
             const d = dims[k];
             const pct = Math.min(100, Math.max(0, Number(d.score) * 10));
+            const label = currentLang === "en" ? d.label_en || d.label_zh : d.label_zh;
             return `
               <div class="dim-row">
                 <div class="dim-row-top">
-                  <span>${escapeHtml(d.label_zh)}</span>
+                  <span>${escapeHtml(label)}</span>
                   <strong>${Number(d.score).toFixed(1)}</strong>
                 </div>
                 <div class="dim-track"><div class="dim-fill" style="width:${pct}%"></div></div>
@@ -313,19 +567,33 @@
         const fmtBadge = (p.manuscript_format || "md").toUpperCase();
         const cp = p.copyright || {};
         const licBadge = cp.paper_license || "CC-BY-NC-4.0";
+        const isRetracted = p.status === "retracted";
+        const rr = p.reader_ratings || {};
+        const readerScoreHtml =
+          Number(rr.count || 0) > 0
+            ? `<div class="reader-mini-strip" data-open-ratings="${escapeHtml(p.article_id)}" title="防刷分加权读者评分（贝叶斯平滑 + 离群衰减）">
+                 <span>👥 读者防刷评分</span>
+                 <strong>${Number(rr.protected_score).toFixed(2)} / 10 <small>(${Number(rr.count)}评)</small></strong>
+               </div>`
+            : `<div class="reader-mini-strip reader-mini-empty" data-open-ratings="${escapeHtml(p.article_id)}">
+                 <span>👥 读者评分</span>
+                 <span>暂无 · 点击打分</span>
+               </div>`;
 
         return `
-          <article class="paper-card">
+          <article class="paper-card ${isRetracted ? "paper-card-retracted" : ""}">
             <div class="card-main">
               <div class="card-badges">
                 <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
+                ${Number(p.version || 1) > 1 ? `<span class="badge badge-id">v${Number(p.version)}</span>` : ""}
                 <span class="badge badge-id">${escapeHtml(fmtBadge)}</span>
                 <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
                 <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-                <span class="badge badge-id" title="作者保留 100% 原始著作权">⚖️ ${escapeHtml(licBadge)}</span>
-                ${p.code_verified ? '<span class="badge badge-verified">✓ 附已核验代码/数据链接</span>' : ""}
-                ${p.tier === "Featured" ? '<span class="badge badge-featured">★ 精选论文 (Featured)</span>' : ""}
-                <span style="font-size:12px;color:var(--ink-muted)">发表于 ${escapeHtml(p.published_date)}</span>
+                <span class="badge badge-id" title="Author-retained 100% copyright">⚖️ ${escapeHtml(licBadge)}</span>
+                ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
+                ${p.code_verified ? `<span class="badge badge-verified">${t("verifiedBadge")}</span>` : ""}
+                ${p.tier === "Featured" ? `<span class="badge badge-featured">${t("featuredBadge")}</span>` : ""}
+                <span style="font-size:12px;color:var(--ink-muted)">${t("publishedOn")} ${escapeHtml(p.published_date)}</span>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
               <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder)}</div>
@@ -334,32 +602,63 @@
                 ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
               </div>
               <div class="card-actions">
-                <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">阅读论文 & 公开审稿意见</button>
-                <button class="btn btn-card-secondary" type="button" data-open-ip="${escapeHtml(p.article_id)}">⚖️ 版权存证与引用</button>
+                <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">${t("readPaperBtn")}</button>
+                <button class="btn btn-card-secondary" type="button" data-open-ratings="${escapeHtml(p.article_id)}">${t("ratePaperBtn")}${Number(rr.count || 0) > 0 ? ` (${Number(rr.protected_score).toFixed(1)})` : ""}</button>
+                <button class="btn btn-card-secondary" type="button" data-open-ip="${escapeHtml(p.article_id)}">${t("ipCertBtn")}</button>
                 ${buildAttachmentButtons(p)}
               </div>
             </div>
             <aside class="score-panel" aria-label="AI同行评审得分">
               <div>
                 <div class="overall-score-box">
-                  <span class="overall-label">AI 审稿综合评分</span>
+                  <span class="overall-label">${t("overallLabel")}</span>
                   <span>
                     <span class="overall-number">${Number(p.overall_score).toFixed(2)}</span>
                     <span class="overall-max">/ 10</span>
                   </span>
                 </div>
                 <div class="dim-bars">${dimHtml}</div>
+                ${readerScoreHtml}
               </div>
-              <div class="reviewer-stamp">审阅模型: ${escapeHtml(p.reviewer_model)}</div>
+              <div class="reviewer-stamp">${t("reviewerStamp")}: ${escapeHtml(p.reviewer_model)}</div>
             </aside>
           </article>`;
       })
       .join("");
   }
 
-  function openPaperModal(articleId, initialTab = "tab-manuscript") {
+  function updateUrlState(articleId, tabId) {
+    try {
+      const url = new URL(window.location.href);
+      if (articleId) {
+        url.searchParams.set("paper", articleId);
+        if (tabId && tabId !== "tab-manuscript") {
+          url.searchParams.set("tab", tabId.replace("tab-", ""));
+        } else {
+          url.searchParams.delete("tab");
+        }
+      } else {
+        url.searchParams.delete("paper");
+        url.searchParams.delete("tab");
+      }
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // File:// protocol fallback
+    }
+  }
+
+  function closePaperModal() {
+    document.getElementById("paper-modal").classList.add("hidden");
+    currentPaperId = null;
+    updateUrlState(null, null);
+  }
+
+  function openPaperModal(articleId, initialTab = "tab-manuscript", syncUrl = true) {
     const p = allPapers.find((x) => x.article_id === articleId);
     if (!p) return;
+    currentPaperId = articleId;
+    currentTabId = initialTab;
+    if (syncUrl) updateUrlState(articleId, initialTab);
 
     const fmt = (p.manuscript_format || "md").toLowerCase();
     const cp = p.copyright || {};
@@ -368,20 +667,41 @@
     document.getElementById("modal-meta-top").innerHTML = `
       <div class="card-badges">
         <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
+        <span class="badge badge-id">v${Number(p.version || 1)}</span>
         <span class="badge badge-id">.${escapeHtml(fmt)}</span>
         <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
         <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
         <span class="badge badge-id">⚖️ ${escapeHtml(lic)}</span>
-        <span class="badge badge-featured">综合评分 ${Number(p.overall_score).toFixed(2)} / 10</span>
+        <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
+        ${p.status === "retracted" ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
       </div>`;
     document.getElementById("modal-title").textContent = p.title;
     document.getElementById("modal-authors").innerHTML = `${formatAuthors(
       p.authors,
       p.corresponding_email,
       cp.holder
-    )} · 发表于 ${escapeHtml(p.published_date)}`;
+    )} · ${t("publishedOn")} ${escapeHtml(p.published_date)}`;
 
-    // Tab 1: Manuscript with Copyright Protection Notice
+    const retractionBanner =
+      p.status === "retracted" && p.retraction
+        ? `<div class="submit-error" style="margin-bottom:16px">
+             <strong>⚠️ RETRACTED ARTICLE / 已撤稿公告：</strong>
+             撤稿时间：<code>${escapeHtml(p.retraction.retracted_at || "")}</code> ·
+             原因：${escapeHtml(p.retraction.reason || "")}
+           </div>`
+        : "";
+
+    const corrigendaBanner =
+      Array.isArray(p.corrigenda) && p.corrigenda.length > 0
+        ? `<div class="review-callout" style="background:var(--gold-bg);border-left-color:var(--gold)">
+             <strong>📝 勘误 / 编务公告 (Corrigenda)：</strong>
+             <ul style="margin:6px 0 0;padding-left:18px">${p.corrigenda
+               .map((c) => `<li><code>${escapeHtml(c.date || "")}</code> — ${escapeHtml(c.note || "")}</li>`)
+               .join("")}</ul>
+           </div>`
+        : "";
+
+    // Tab 1: Manuscript
     const pdfEmbed =
       fmt === "pdf" && p.links?.manuscript
         ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:540px;border:1px solid var(--border);border-radius:8px;" title="PDF Preview"></iframe></div>`
@@ -389,6 +709,7 @@
     const downloadBar = p.links?.manuscript
       ? `<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
            <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原格式论文 (.${escapeHtml(fmt)})</a>
+           ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 Google Scholar 独立归档页</a>` : ""}
            ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 访问外部代码附件</a>` : ""}
            ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 访问外部数据附件</a>` : ""}
          </div>`
@@ -411,6 +732,8 @@
 
     document.getElementById("tab-manuscript").innerHTML = `
       <div class="prose">
+        ${retractionBanner}
+        ${corrigendaBanner}
         ${downloadBar}
         <div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>
         ${pdfEmbed}
@@ -419,7 +742,7 @@
         ${copyrightFooterNotice}
       </div>`;
 
-    // Tab 2: Open AI Peer Review & IP Attribution Audit
+    // Tab 2: Open AI Peer Review + 5-Dimension SVG Radar Chart
     const dims = p.dimension_scores || {};
     const dimRows = Object.keys(dims)
       .map((k) => {
@@ -438,14 +761,26 @@
         ? `<ul>${arr.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`
         : `<p style="color:var(--ink-muted)">${emptyText}</p>`;
 
+    const modeBadge =
+      p.review_mode === "heuristic_fallback"
+        ? '<span class="badge badge-autonomy" style="margin-left:6px">离线结构预审模式</span>'
+        : '<span class="badge badge-verified" style="margin-left:6px">LLM 同行评议模式</span>';
+
     document.getElementById("tab-review").innerHTML = `
       <div class="prose">
-        <div class="review-callout">
-          <div><strong>审稿决定：</strong>${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>综合加权总分：${Number(p.overall_score).toFixed(2)} / 10.00</strong></div>
-          <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">审阅引擎：<code>${escapeHtml(p.reviewer_model)}</code> · 审阅时间：${escapeHtml(p.reviewed_at)}</div>
+        <div class="review-hero-grid">
+          <div>
+            <div class="review-callout">
+              <div><strong>审稿决定：</strong>${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>综合加权总分：${Number(p.overall_score).toFixed(2)} / 10.00</strong> ${modeBadge}</div>
+              <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">审阅引擎：<code>${escapeHtml(p.reviewer_model)}</code> · 审阅时间：${escapeHtml(p.reviewed_at)}</div>
+            </div>
+            <h3>审稿总评 (Executive Summary)</h3>
+            <p>${escapeHtml(p.review_summary)}</p>
+          </div>
+          <div class="radar-card">
+            ${renderRadarSvg(dims)}
+          </div>
         </div>
-        <h3>审稿总评 (Executive Summary)</h3>
-        <p>${escapeHtml(p.review_summary)}</p>
 
         <h3>五维量化评分表</h3>
         <table class="review-table">
@@ -467,9 +802,15 @@
 
         <h3>改进建议 (Minor Issues)</h3>
         ${renderList(p.minor_issues, "无")}
+
+        <h3>致作者质询 (Questions for Authors)</h3>
+        ${renderList(p.questions_for_authors, "无")}
       </div>`;
 
-    // Tab 3: Digital Copyright Certificate, Attachment Links & BibTeX Citation
+    // Tab 3 (Ratings): Anti-Abuse Reader Ratings & Interactive Submission
+    renderRatingsTab(p);
+
+    // Tab 4: Digital IP Certificate, In-Browser SHA-256 Verifier, Version History & Multi-Format Citation
     const att = p.attachment_audit || {};
     const disc = p.ai_disclosure || {};
     const codeLinkHtml = p.links?.code_url
@@ -482,12 +823,33 @@
       ? `<a href="mailto:${escapeHtml(p.corresponding_email)}">${escapeHtml(p.corresponding_email)}</a>`
       : "未登记";
 
+    const citations = p.citations || {
+      bibtex: p.citation_bibtex || "",
+      apa: `${(p.authors || []).map((a) => a.name).join(", ")} (${(p.published_date || "2026").slice(0, 4)}). ${p.title}. AIResearch, ${p.article_id}.`,
+      gbt7714: `${(p.authors || []).map((a) => a.name).join(", ")}. ${p.title}[J/OL]. AIResearch, ${(p.published_date || "2026").slice(0, 4)}, ${p.article_id}.`,
+      ris: `TY  - JOUR\nTI  - ${p.title}\nJO  - AIResearch\nSP  - ${p.article_id}\nER  -`,
+    };
+
+    const versionHistoryHtml =
+      Array.isArray(p.version_history) && p.version_history.length > 0
+        ? `<h3>📜 版本演进与首发时间戳链 (Version History)</h3>
+           <table class="review-table">
+             <thead><tr><th>版本</th><th>UTC 时间戳</th><th>SHA-256 指纹</th><th>变更说明</th></tr></thead>
+             <tbody>${p.version_history
+               .map(
+                 (vh) =>
+                   `<tr><td><code>v${Number(vh.version || 1)}</code></td><td><code>${escapeHtml(vh.published_at || "")}</code></td><td><code>${escapeHtml(String(vh.manuscript_sha256 || "").slice(0, 20))}...</code></td><td>${escapeHtml(vh.changelog || "")}</td></tr>`
+               )
+               .join("")}</tbody>
+           </table>`
+        : "";
+
     document.getElementById("tab-code").innerHTML = `
       <div class="prose">
         <h3>⚖️ 数字著作权与首发优先权存证证书 (Digital IP & Priority Certificate)</h3>
         <table class="review-table">
           <tbody>
-            <tr><th>正式出版刊号</th><td><code>${escapeHtml(p.article_id)}</code> · 确权发布时间：<code>${escapeHtml(p.published_at)}</code></td></tr>
+            <tr><th>正式出版刊号 / 版本</th><td><code>${escapeHtml(p.article_id)}</code> (v${Number(p.version || 1)}) · 确权时间：<code>${escapeHtml(p.published_at)}</code>${p.pr_number ? ` · PR #${Number(p.pr_number)}` : ""}</td></tr>
             <tr><th>著作权持有人</th><td><strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong>（作者保留 100% 原始著作权，未转让给期刊）</td></tr>
             <tr><th>论文文本许可协议</th><td><strong>${escapeHtml(lic)}</strong> — ${escapeHtml(LICENSE_EXPLAIN[lic] || lic)}</td></tr>
             <tr><th>原稿 SHA-256 存证指纹</th><td><code style="word-break:break-all">${escapeHtml(cp.manuscript_sha256 || "N/A")}</code></td></tr>
@@ -502,42 +864,535 @@
             <tr><th>人机智力贡献分工披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类智力贡献与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
           </tbody>
         </table>
+
+        <div class="inline-verify-box">
+          <div>
+            <strong>🛡️ 本地原稿防篡改即时验真：</strong>选择本地论文文件即可与本篇 <code>SHA-256</code> 存证指纹比对（纯浏览器本地计算）。
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+            <input type="file" id="paper-inline-verify-input" style="font-size:12.5px" />
+            <span id="paper-inline-verify-out" style="font-size:13px;font-weight:600"></span>
+          </div>
+        </div>
+
+        ${versionHistoryHtml}
+
         <div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap;">
           ${buildAttachmentButtons(p)}
+          ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 Google Scholar 独立页</a>` : ""}
           ${p.links?.review_json ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.review_json)}" target="_blank" rel="noopener">🧾 下载含 SHA-256 的确权出版档案 JSON</a>` : ""}
         </div>
 
-        <h3>法定学术引用格式 (BibTeX — 引用或演绎必须保留完整署名)</h3>
-        <pre class="code-box" id="bibtex-box">${escapeHtml(p.citation_bibtex)}</pre>
-        <button class="btn btn-card-secondary" type="button" id="btn-copy-bib">复制 BibTeX 标准署名引用</button>
+        <h3>📚 多格式法定学术引用导出 (Citations)</h3>
+        <div class="cite-tabs" id="cite-tabs">
+          <button type="button" class="cite-tab active" data-fmt="bibtex">BibTeX</button>
+          <button type="button" class="cite-tab" data-fmt="apa">APA 7th</button>
+          <button type="button" class="cite-tab" data-fmt="gbt7714">GB/T 7714</button>
+          <button type="button" class="cite-tab" data-fmt="ris">RIS (Zotero/EndNote)</button>
+        </div>
+        <pre class="code-box" id="citation-box" style="white-space:pre-wrap">${escapeHtml(citations.bibtex)}</pre>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-card-secondary" type="button" id="btn-copy-cite">📋 复制当前引用格式</button>
+          <button class="btn btn-card-secondary" type="button" id="btn-download-ris">📥 下载 .ris 文件</button>
+        </div>
       </div>`;
 
-    const copyBtn = document.getElementById("btn-copy-bib");
-    if (copyBtn) {
-      copyBtn.onclick = () => {
-        navigator.clipboard?.writeText(p.citation_bibtex);
-        copyBtn.textContent = "✓ 已复制 BibTeX";
+    // Bind inline SHA-256 verifier
+    const inlineVerifyInput = document.getElementById("paper-inline-verify-input");
+    const inlineVerifyOut = document.getElementById("paper-inline-verify-out");
+    if (inlineVerifyInput) {
+      inlineVerifyInput.onchange = async () => {
+        const f = inlineVerifyInput.files?.[0];
+        if (!f) return;
+        try {
+          const hex = await computeSha256Hex(f);
+          const target = String(cp.manuscript_sha256 || "").toLowerCase();
+          if (target && hex === target) {
+            inlineVerifyOut.style.color = "var(--green)";
+            inlineVerifyOut.textContent = `✅ 验真通过！SHA-256 与 ${p.article_id} 首发存证完全一致。`;
+          } else {
+            inlineVerifyOut.style.color = "#c53030";
+            inlineVerifyOut.textContent = `❌ 不匹配！本地文件指纹为 ${hex.slice(0, 20)}...`;
+          }
+        } catch (err) {
+          inlineVerifyOut.style.color = "#c53030";
+          inlineVerifyOut.textContent = `验真失败: ${err.message}`;
+        }
       };
     }
 
-    switchTab(initialTab);
+    // Bind multi-format citation switcher
+    let activeCiteFmt = "bibtex";
+    const citeBox = document.getElementById("citation-box");
+    const copyCiteBtn = document.getElementById("btn-copy-cite");
+    document.querySelectorAll("#cite-tabs .cite-tab").forEach((btn) => {
+      btn.onclick = () => {
+        activeCiteFmt = btn.dataset.fmt;
+        document.querySelectorAll("#cite-tabs .cite-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        citeBox.textContent = citations[activeCiteFmt] || "";
+        copyCiteBtn.textContent = "📋 复制当前引用格式";
+      };
+    });
+    if (copyCiteBtn) {
+      copyCiteBtn.onclick = async () => {
+        try {
+          await navigator.clipboard?.writeText(citations[activeCiteFmt] || "");
+          copyCiteBtn.textContent = `✓ 已复制 ${activeCiteFmt.toUpperCase()}`;
+        } catch {
+          copyCiteBtn.textContent = "请手动复制上方文本框";
+        }
+      };
+    }
+    const dlRisBtn = document.getElementById("btn-download-ris");
+    if (dlRisBtn) {
+      dlRisBtn.onclick = () => {
+        const blob = new Blob([citations.ris || ""], { type: "application/x-research-info-systems;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${p.article_id}.ris`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+    }
+
+    switchTab(initialTab, false);
     document.getElementById("paper-modal").classList.remove("hidden");
   }
 
-  function switchTab(tabId) {
+  function switchTab(tabId, syncUrl = true) {
+    currentTabId = tabId;
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabId);
     });
     document.querySelectorAll(".tab-pane").forEach((pane) => {
       pane.classList.toggle("hidden", pane.id !== tabId);
     });
+    if (syncUrl && currentPaperId) {
+      updateUrlState(currentPaperId, tabId);
+    }
+  }
+
+  function verifyHashGlobally(hashHex, sourceLabel = "") {
+    const clean = String(hashHex || "").trim().toLowerCase();
+    const out = document.getElementById("global-verify-result");
+    out.classList.remove("hidden");
+    if (!/^[0-9a-f]{64}$/.test(clean)) {
+      out.innerHTML = `<div class="submit-error"><strong>格式无效：</strong>请输入标准 64 位小写十六进制 SHA-256 指纹。</div>`;
+      return;
+    }
+
+    const matches = [];
+    allPapers.forEach((p) => {
+      const curSha = String(p.copyright?.manuscript_sha256 || "").toLowerCase();
+      if (curSha === clean) {
+        matches.push({ paper: p, version: p.version || 1, timestamp: p.published_at });
+        return;
+      }
+      (p.version_history || []).forEach((vh) => {
+        if (String(vh.manuscript_sha256 || "").toLowerCase() === clean) {
+          matches.push({ paper: p, version: vh.version || 1, timestamp: vh.published_at || p.published_at });
+        }
+      });
+    });
+
+    if (matches.length > 0) {
+      out.innerHTML = `
+        <div class="submit-success">
+          <strong>✅ 存证验真通过！匹配到 ${matches.length} 条 AIResearch 官方出版记录</strong>
+          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">验真来源：${escapeHtml(sourceLabel)}</div>` : ""}
+          <div style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin:6px 0">SHA-256: ${escapeHtml(clean)}</div>
+          ${matches
+            .map(
+              (m) =>
+                `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #b7e4cc">
+                   <strong>${escapeHtml(m.paper.article_id)} (v${Number(m.version)})</strong> — ${escapeHtml(m.paper.title)}<br/>
+                   <span style="font-size:12px">版权持有人：© ${escapeHtml(m.paper.copyright?.holder || "")} · 许可：${escapeHtml(m.paper.copyright?.paper_license || "")} · 确权 UTC：${escapeHtml(m.timestamp || "")}</span><br/>
+                   <button type="button" class="btn btn-card" style="margin-top:6px" data-jump-paper="${escapeHtml(m.paper.article_id)}">查看该论文完整证书 →</button>
+                 </div>`
+            )
+            .join("")}
+        </div>`;
+    } else {
+      out.innerHTML = `
+        <div class="submit-error">
+          <strong>❌ 未在当前已发表目录中匹配到该 SHA-256 指纹</strong>
+          ${sourceLabel ? `<div style="font-size:12px;margin-top:4px">验真来源：${escapeHtml(sourceLabel)}</div>` : ""}
+          <div style="font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;margin-top:6px">SHA-256: ${escapeHtml(clean)}</div>
+          <p style="margin:6px 0 0;font-size:12.5px">可能原因：文件在发布后发生过修改、仍处于 PR 审稿队列中，或并非本刊归档原稿。</p>
+        </div>`;
+    }
+  }
+
+  function getClientFingerprint() {
+    let fp = localStorage.getItem("airesearch_reader_fp");
+    if (!fp) {
+      fp = (window.crypto?.randomUUID ? window.crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem("airesearch_reader_fp", fp);
+    }
+    return fp;
+  }
+
+  function countLeadingZeroBits(bytes) {
+    let bits = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      const b = bytes[i];
+      if (b === 0) {
+        bits += 8;
+      } else {
+        let mask = 0x80;
+        while (mask > 0 && (b & mask) === 0) {
+          bits++;
+          mask >>= 1;
+        }
+        break;
+      }
+    }
+    return bits;
+  }
+
+  async function solvePowChallenge(nonce, articleId, difficultyBits) {
+    const encoder = new TextEncoder();
+    for (let attempt = 0; attempt < 250000; attempt++) {
+      const candidate = attempt.toString(36);
+      const data = encoder.encode(`${nonce}:${articleId}:${candidate}`);
+      const hashBuf = await window.crypto.subtle.digest("SHA-256", data);
+      if (countLeadingZeroBits(new Uint8Array(hashBuf)) >= difficultyBits) {
+        return candidate;
+      }
+    }
+    throw new Error("Proof-of-Work solver timed out; please retry.");
+  }
+
+  const TRUST_TIER_LABEL = {
+    trusted_senior: "🛡️ 高信誉读者 (1.0x)",
+    verified_regular: "✓ 活跃认证读者 (0.75x)",
+    verified_gateway: "🔒 网关 PoW 核验 (0.60x)",
+    verified_new: "○ 较新账号 (0.50x)",
+    low_activity: "△ 低活跃度降权 (0.35x)",
+  };
+
+  function buildPrefilledRatingIssueUrl(articleId, score, subscores, comment) {
+    const repoSlug = catalog?.journal?.repository_slug || "l1Ha/AIResearch";
+    const scoreLabels = {
+      10: "10 - 里程碑级发现，完全可复现",
+      9: "9 - 非常出色，科学价值与严谨性极高",
+      8: "8 - 扎实优秀，论证清晰可复现",
+      7: "7 - 良好，具有明确参考价值",
+      6: "6 - 中等，部分推导或实验可进一步加强",
+      5: "5 - 一般，存在明显局限",
+      4: "4 - 较弱，结论支撑不足",
+      3: "3 - 存在较大方法或可复现性问题",
+      2: "2 - 严重缺陷",
+      1: "1 - 无法验证或严重失实",
+    };
+    const params = new URLSearchParams();
+    params.set("template", "reader_rating.yml");
+    params.set("title", `[Rating] ${articleId}`);
+    params.set("article_id", articleId);
+    params.set("score", scoreLabels[Math.round(score)] || String(score));
+    if (subscores.clarity) params.set("clarity_score", String(subscores.clarity));
+    if (subscores.usefulness) params.set("usefulness_score", String(subscores.usefulness));
+    if (subscores.reproducibility) params.set("reproducibility_score", String(subscores.reproducibility));
+    params.set("comment", comment);
+    return `https://github.com/${repoSlug}/issues/new?${params.toString()}`;
+  }
+
+  function renderRatingsTab(p) {
+    const container = document.getElementById("tab-ratings");
+    if (!container) return;
+    const rr = p.reader_ratings || { count: 0, reviews: [], histogram: {} };
+    const count = Number(rr.count || 0);
+    const reviews = Array.isArray(rr.reviews) ? rr.reviews : [];
+    const hist = rr.histogram || {};
+    const maxBucket = Math.max(1, ...Object.values(hist).map((v) => Number(v || 0)));
+
+    const histRows = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+      .map((s) => {
+        const n = Number(hist[String(s)] || 0);
+        const pct = Math.round((n / maxBucket) * 100);
+        return `<div class="hist-row">
+          <span class="hist-label">${s} 分</span>
+          <div class="hist-track"><div class="hist-fill" style="width:${n > 0 ? Math.max(6, pct) : 0}%"></div></div>
+          <span class="hist-count">${n}</span>
+        </div>`;
+      })
+      .join("");
+
+    const anomalyNotice =
+      Array.isArray(rr.anomaly_flags) && rr.anomaly_flags.length > 0
+        ? `<div class="badge badge-featured" style="margin-top:6px">🛡️ 已自动触发异常离群/突击刷分权重衰减 (${Number(rr.dampened_count || 0)} 条)</div>`
+        : "";
+
+    const reviewsHtml =
+      reviews.length > 0
+        ? reviews
+            .map((r) => {
+              const tierTxt = TRUST_TIER_LABEL[r.trust_tier] || `${r.trust_tier} (${r.trust_weight}x)`;
+              const subs = r.subscores || {};
+              const subChips = Object.keys(subs)
+                .map((k) => `<span class="kw-tag">${escapeHtml(k)}: ${Number(subs[k]).toFixed(0)}</span>`)
+                .join("");
+              return `<div class="reader-review-item">
+                <div class="reader-review-top">
+                  <div>
+                    <strong>${escapeHtml(r.display_name || "Reader")}</strong>
+                    <span class="badge badge-id" style="margin-left:6px">${escapeHtml(tierTxt)}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span class="badge badge-featured">⭐ ${Number(r.score).toFixed(1)} / 10</span>
+                    <span class="muted-text">${escapeHtml(String(r.updated_at || "").slice(0, 10))}</span>
+                  </div>
+                </div>
+                <p style="margin:6px 0 4px;font-size:13.5px">${escapeHtml(r.comment || "")}</p>
+                ${subChips ? `<div class="paper-keywords" style="margin:4px 0 0">${subChips}</div>` : ""}
+              </div>`;
+            })
+            .join("")
+        : `<p class="muted-text">当前尚无经核验的读者评分，欢迎成为首位评议读者。</p>`;
+
+    const isRetracted = p.status === "retracted";
+
+    container.innerHTML = `
+      <div class="prose">
+        <div class="rating-summary-grid">
+          <div class="rating-score-card">
+            <div class="overall-label">防恶意刷分加权读者评分 (Protected Score)</div>
+            <div style="margin:6px 0">
+              <span class="overall-number" style="font-size:34px">${count > 0 ? Number(rr.protected_score).toFixed(2) : "—"}</span>
+              <span class="overall-max">/ 10</span>
+            </div>
+            <div class="muted-text">
+              有效读者票数：<strong>${count}</strong> · 有效信誉权重：<strong>${Number(rr.effective_weight || 0).toFixed(2)}</strong><br/>
+              原始算术均值：${count > 0 ? Number(rr.raw_mean).toFixed(2) : "—"} · 中位数：${count > 0 ? Number(rr.median).toFixed(2) : "—"}<br/>
+              已拦截异常/刷分尝试：<strong>${Number(rr.rejected_attempts || 0)}</strong> 次
+            </div>
+            ${anomalyNotice}
+          </div>
+          <div class="rating-hist-card">
+            <div class="overall-label" style="margin-bottom:6px">评分分布直方图 (1–10)</div>
+            ${histRows}
+          </div>
+        </div>
+
+        <div class="review-callout" style="font-size:12.5px;margin-top:14px">
+          <strong>🛡️ 六重防恶意刷分保护机制：</strong>
+          ① <strong>实名/指纹唯一覆盖</strong>（每人每篇仅计 1 票，重复打分覆盖原记录）；
+          ② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制 SHA-256 工作量证明 PoW + 蜜罐 + IP 频控）；
+          ③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；
+          ④ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑，且与官方 AI 同行评审分严格隔离）。
+        </div>
+
+        ${
+          isRetracted
+            ? `<div class="submit-error">本文已撤稿，读者评分入口已关闭。</div>`
+            : `<form id="reader-rating-form" class="rating-form-box">
+                <h3 style="margin-top:0">✍️ 提交你的读者评分 (${escapeHtml(p.article_id)})</h3>
+                <div class="muted-text" style="margin-bottom:10px">${
+                  ratingGatewayOnline
+                    ? "🟢 网关直连模式已就绪：提交时将在浏览器自动完成 SHA-256 防刷工作量证明（约 0.1 秒）并实时更新评分。"
+                    : "🛡️ GitHub 实名认证模式：点击提交将一键打开已预填的 GitHub 评分核验单，由 GitHub Actions 自动校验账号年龄（≥30天）与非作者身份后计入档案。"
+                }</div>
+                <!-- Honeypot anti-bot field -->
+                <input type="text" id="rr-hp-website" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px;opacity:0;height:0;width:0" />
+
+                <div class="field-group">
+                  <label>综合评分 (1–10 分) <span class="req">*</span></label>
+                  <div class="score-picker" id="rr-score-picker">
+                    ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+                      .map(
+                        (n) =>
+                          `<button type="button" class="score-pill ${n === 8 ? "active" : ""}" data-score="${n}">${n}</button>`
+                      )
+                      .join("")}
+                  </div>
+                </div>
+
+                <div class="field-row-3">
+                  <div class="field-group">
+                    <label for="rr-clarity">可读性 (可选)</label>
+                    <select id="rr-clarity">
+                      <option value="">不单独打分</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="rr-usefulness">创新启发 (可选)</label>
+                    <select id="rr-usefulness">
+                      <option value="">不单独打分</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="rr-repro">复现价值 (可选)</label>
+                    <select id="rr-repro">
+                      <option value="">不单独打分</option>
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `<option value="${n}">${n} 分</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                ${
+                  ratingGatewayOnline
+                    ? `<div class="field-group">
+                         <label for="rr-nick">读者署名 / 昵称 (可选)</label>
+                         <input type="text" id="rr-nick" maxlength="32" placeholder="例如：Dr. Li / 物理系读者（留空自动生成匿名编号）" />
+                       </div>`
+                    : ""
+                }
+
+                <div class="field-group">
+                  <div class="label-with-btn">
+                    <label for="rr-comment">打分理由与学术简评 <span class="req">*</span></label>
+                    <span id="rr-comment-count" class="muted-text">0 / 10 字符起</span>
+                  </div>
+                  <textarea id="rr-comment" rows="3" maxlength="1000" placeholder="请写下至少 10 字的实质评语（如方法亮点、复现体验或局限建议），防止无意义刷分..."></textarea>
+                </div>
+
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                  <button type="submit" id="btn-submit-rating" class="btn btn-card" disabled>
+                    ${ratingGatewayOnline ? "🛡️ 完成防刷验证并提交评分" : "🛡️ 通过 GitHub 实名提交防刷评分 →"}
+                  </button>
+                  <span id="rr-status-msg" style="font-size:13px"></span>
+                </div>
+              </form>`
+        }
+
+        <h3>💬 已核验读者评议记录 (${reviews.length})</h3>
+        <div class="reader-reviews-list">${reviewsHtml}</div>
+      </div>`;
+
+    if (isRetracted) return;
+
+    let selectedScore = 8;
+    const scoreBtns = container.querySelectorAll("#rr-score-picker .score-pill");
+    scoreBtns.forEach((btn) => {
+      btn.onclick = () => {
+        selectedScore = Number(btn.dataset.score);
+        scoreBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    const commentEl = document.getElementById("rr-comment");
+    const countEl = document.getElementById("rr-comment-count");
+    const submitBtn = document.getElementById("btn-submit-rating");
+    const statusEl = document.getElementById("rr-status-msg");
+
+    const updateBtn = () => {
+      const len = commentEl.value.trim().length;
+      countEl.textContent = `${len} / 10 字符起`;
+      submitBtn.disabled = len < 10;
+    };
+    commentEl.addEventListener("input", updateBtn);
+    updateBtn();
+
+    document.getElementById("reader-rating-form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const comment = commentEl.value.trim();
+      if (comment.length < 10) return;
+
+      const subscores = {};
+      const cVal = document.getElementById("rr-clarity").value;
+      const uVal = document.getElementById("rr-usefulness").value;
+      const rVal = document.getElementById("rr-repro").value;
+      if (cVal) subscores.clarity = Number(cVal);
+      if (uVal) subscores.usefulness = Number(uVal);
+      if (rVal) subscores.reproducibility = Number(rVal);
+
+      if (!ratingGatewayOnline) {
+        const issueUrl = buildPrefilledRatingIssueUrl(p.article_id, selectedScore, subscores, comment);
+        window.open(issueUrl, "_blank", "noopener");
+        statusEl.style.color = "var(--green)";
+        statusEl.innerHTML = `✓ 已打开预填的 GitHub 实名评分单（若被拦截弹窗，请 <a href="${escapeHtml(issueUrl)}" target="_blank" rel="noopener">点击此处打开</a>）。`;
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusEl.style.color = "var(--ink-secondary)";
+      statusEl.textContent = "🛡️ 正在获取防刷挑战并计算浏览器 SHA-256 工作量证明...";
+      try {
+        const chResp = await fetch(`${ratingApiBase}/api/rate/challenge?article_id=${encodeURIComponent(p.article_id)}`);
+        const ch = await chResp.json();
+        if (!chResp.ok || !ch.ok) throw new Error(ch.error || "Failed to get anti-abuse challenge");
+
+        const solution = await solvePowChallenge(ch.nonce, p.article_id, Number(ch.difficulty_bits || 14));
+        statusEl.textContent = "⏳ 正在核验并写入防刷评分档案...";
+
+        const resp = await fetch(`${ratingApiBase}/api/rate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            article_id: p.article_id,
+            score: selectedScore,
+            subscores,
+            comment,
+            display_name: document.getElementById("rr-nick")?.value?.trim() || "",
+            website: document.getElementById("rr-hp-website")?.value || "",
+            challenge_token: ch.token,
+            pow_solution: solution,
+            client_fingerprint: getClientFingerprint(),
+          }),
+        });
+        const res = await resp.json();
+        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+
+        p.reader_ratings = res.reader_ratings;
+        renderPapersList();
+        renderRatingsTab(p);
+        const newStatus = document.getElementById("rr-status-msg");
+        if (newStatus) {
+          newStatus.style.color = "var(--green)";
+          newStatus.textContent =
+            res.action === "updated"
+              ? "✅ 防刷核验通过！已覆盖更新你此前对该论文的评分。"
+              : "✅ 防刷核验通过！你的读者评分已实时计入防刷加权得分。";
+        }
+      } catch (err) {
+        statusEl.style.color = "#c53030";
+        statusEl.textContent = `拦截或失败：${err.message}`;
+        submitBtn.disabled = false;
+      }
+    };
+  }
+
+  async function probeRatingGateway() {
+    try {
+      const resp = await fetch("/api/health", { method: "GET" });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.ok && Array.isArray(data.endpoints) && data.endpoints.includes("/api/rate")) {
+          ratingGatewayOnline = true;
+          ratingApiBase = "";
+        }
+      }
+    } catch {
+      ratingGatewayOnline = false;
+    }
+  }
+
+  function handleDeepLinkFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const paperId = params.get("paper");
+      const tabParam = params.get("tab");
+      if (paperId) {
+        const tabMap = {
+          manuscript: "tab-manuscript",
+          review: "tab-review",
+          ratings: "tab-ratings",
+          code: "tab-code",
+          ip: "tab-code",
+        };
+        openPaperModal(paperId, tabMap[tabParam] || "tab-manuscript", false);
+      }
+    } catch {
+      // ignore
+    }
   }
 
   async function loadCatalog() {
-    // Always revalidate the catalog: papers.js/papers.json are served with a
-    // 10-minute CDN max-age, which made newly published articles invisible to
-    // returning readers until the cache expired. Fall back to the preloaded
-    // inline catalog only when the live request fails.
+    // Always revalidate catalog so newly published papers and verified reader ratings
+    // bypass GitHub Pages' 10-minute CDN cache; fall back to bundled papers.js offline.
     try {
       const resp = await fetch(`data/papers.json?v=${Date.now()}`, { cache: "no-store" });
       if (resp.ok) {
@@ -546,8 +1401,8 @@
           return fresh;
         }
       }
-    } catch (err) {
-      // offline or blocked; use the bundled snapshot below
+    } catch {
+      // offline or file:// protocol; fall back below
     }
     if (window.AIRESEARCH_CATALOG) {
       return window.AIRESEARCH_CATALOG;
@@ -558,28 +1413,62 @@
 
   async function init() {
     try {
+      await probeRatingGateway();
       catalog = await loadCatalog();
       allPapers = catalog.papers || [];
       renderStats(allPapers, catalog.journal);
       populateDisciplineFilter(allPapers);
-      renderPapersList();
+      applyLanguage();
       if (catalog.generated_at) {
-        document.getElementById("catalog-updated").textContent = `目录索引更新于 ${catalog.generated_at}`;
+        document.getElementById("catalog-updated").textContent = `Updated ${catalog.generated_at}`;
       }
+      handleDeepLinkFromUrl();
     } catch (err) {
       document.getElementById("papers-list").innerHTML = `<div class="empty-state"><p>加载论文目录失败：${escapeHtml(err.message)}</p></div>`;
     }
 
-    ["search-input", "filter-discipline", "filter-autonomy", "filter-tier", "sort-by", "filter-code-only"].forEach((id) => {
+    [
+      "search-input",
+      "filter-discipline",
+      "filter-autonomy",
+      "filter-license",
+      "filter-format",
+      "filter-tier",
+      "sort-by",
+      "filter-code-only",
+    ].forEach((id) => {
       const el = document.getElementById(id);
+      if (!el) return;
       el.addEventListener("input", renderPapersList);
       el.addEventListener("change", renderPapersList);
     });
+
+    document.getElementById("btn-reset-filters").onclick = () => {
+      document.getElementById("search-input").value = "";
+      document.getElementById("filter-discipline").value = "ALL";
+      document.getElementById("filter-autonomy").value = "ALL";
+      document.getElementById("filter-license").value = "ALL";
+      document.getElementById("filter-format").value = "ALL";
+      document.getElementById("filter-tier").value = "ALL";
+      document.getElementById("filter-code-only").checked = false;
+      renderPapersList();
+    };
+
+    document.getElementById("btn-lang-toggle").onclick = () => {
+      currentLang = currentLang === "zh" ? "en" : "zh";
+      localStorage.setItem("airesearch_lang", currentLang);
+      applyLanguage();
+    };
 
     document.getElementById("papers-list").addEventListener("click", (e) => {
       const openEl = e.target.closest("[data-open-id]");
       if (openEl) {
         openPaperModal(openEl.dataset.openId, "tab-manuscript");
+        return;
+      }
+      const rateEl = e.target.closest("[data-open-ratings]");
+      if (rateEl) {
+        openPaperModal(rateEl.dataset.openRatings, "tab-ratings");
         return;
       }
       const ipEl = e.target.closest("[data-open-ip]");
@@ -592,16 +1481,97 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    document.getElementById("modal-close").onclick = () => document.getElementById("paper-modal").classList.add("hidden");
+    document.getElementById("modal-close").onclick = closePaperModal;
     document.getElementById("paper-modal").addEventListener("click", (e) => {
-      if (e.target.id === "paper-modal") document.getElementById("paper-modal").classList.add("hidden");
+      if (e.target.id === "paper-modal") closePaperModal();
     });
 
+    document.getElementById("btn-copy-permalink").onclick = async () => {
+      const btn = document.getElementById("btn-copy-permalink");
+      try {
+        await navigator.clipboard?.writeText(window.location.href);
+        btn.textContent = t("copiedLink");
+        setTimeout(() => (btn.textContent = t("copyLink")), 1800);
+      } catch {
+        // ignore
+      }
+    };
+
+    document.getElementById("btn-print-paper").onclick = () => window.print();
+
+    // Global SHA-256 Verifier Modal
+    const verifyModal = document.getElementById("verify-modal");
+    const verifyDrop = document.getElementById("global-verify-dropzone");
+    const verifyFile = document.getElementById("global-verify-file");
+    const verifyHashInput = document.getElementById("global-verify-hash");
+
+    document.getElementById("btn-verify-tool").onclick = () => verifyModal.classList.remove("hidden");
+    document.getElementById("verify-close").onclick = () => verifyModal.classList.add("hidden");
+    verifyModal.addEventListener("click", (e) => {
+      if (e.target.id === "verify-modal") verifyModal.classList.add("hidden");
+    });
+
+    verifyDrop.onclick = () => verifyFile.click();
+    verifyDrop.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        verifyFile.click();
+      }
+    };
+    const handleVerifyFile = async (f) => {
+      if (!f) return;
+      try {
+        const hex = await computeSha256Hex(f);
+        verifyHashInput.value = hex;
+        verifyHashGlobally(hex, f.name);
+      } catch (err) {
+        document.getElementById("global-verify-result").classList.remove("hidden");
+        document.getElementById("global-verify-result").innerHTML = `<div class="submit-error">${escapeHtml(err.message)}</div>`;
+      }
+    };
+    verifyFile.onchange = () => handleVerifyFile(verifyFile.files?.[0]);
+    ["dragenter", "dragover"].forEach((ev) =>
+      verifyDrop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        verifyDrop.classList.add("drag-active");
+      })
+    );
+    ["dragleave", "drop"].forEach((ev) =>
+      verifyDrop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        verifyDrop.classList.remove("drag-active");
+      })
+    );
+    verifyDrop.addEventListener("drop", (e) => handleVerifyFile(e.dataTransfer?.files?.[0]));
+    document.getElementById("btn-run-hash-verify").onclick = () => verifyHashGlobally(verifyHashInput.value);
+    document.getElementById("global-verify-result").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-jump-paper]");
+      if (btn) {
+        verifyModal.classList.add("hidden");
+        openPaperModal(btn.dataset.jumpPaper, "tab-code");
+      }
+    });
+
+    // Submission Guide Modal
     document.getElementById("btn-submit-guide").onclick = () => document.getElementById("guide-modal").classList.remove("hidden");
     document.getElementById("guide-close").onclick = () => document.getElementById("guide-modal").classList.add("hidden");
     document.getElementById("guide-modal").addEventListener("click", (e) => {
       if (e.target.id === "guide-modal") document.getElementById("guide-modal").classList.add("hidden");
     });
+
+    // Keyboard shortcuts: Escape closes modals, '/' focuses search
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!document.getElementById("paper-modal").classList.contains("hidden")) closePaperModal();
+        document.getElementById("guide-modal").classList.add("hidden");
+        verifyModal.classList.add("hidden");
+      } else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
+        e.preventDefault();
+        document.getElementById("search-input").focus();
+      }
+    });
+
+    window.addEventListener("popstate", handleDeepLinkFromUrl);
   }
 
   document.addEventListener("DOMContentLoaded", init);

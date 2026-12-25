@@ -1,6 +1,7 @@
 (function () {
   "use strict";
 
+  const DRAFT_KEY = "airesearch_submission_draft_v2";
   const EMAIL_RE = /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/;
   const PLACEHOLDER_EMAILS = new Set([
     "your.real.email@institution.edu",
@@ -8,7 +9,9 @@
     "author@example.com",
     "test@example.com",
     "example@example.com",
+    "name@university.edu",
   ]);
+  const PLACEHOLDER_MARKERS = ["在此填写论文标题", "在此填写论文摘要", "corresponding author name", "your institution"];
   const ALLOWED_EXTS = new Set(["md", "pdf", "docx"]);
   const MAX_MB = 25;
 
@@ -18,6 +21,7 @@
   let currentBlobUrl = null;
   let directApiAvailable = false;
   let apiBaseUrl = "";
+  let mdPreviewMode = "rendered";
 
   function escapeHtml(str) {
     return String(str ?? "")
@@ -60,25 +64,53 @@
     return "";
   }
 
+  /**
+   * Robust browser .docx text extractor using ZIP End-of-Central-Directory (EOCD) + Central Directory.
+   * Works reliably even when Word/Google Docs/LibreOffice sets bit 3 (data descriptor, local compSize == 0).
+   */
   async function extractDocxInBrowser(file) {
     const buf = await file.arrayBuffer();
     const view = new DataView(buf);
     const bytes = new Uint8Array(buf);
     const decoder = new TextDecoder("utf-8");
 
-    let offset = 0;
-    while (offset + 30 <= bytes.length) {
-      const sig = view.getUint32(offset, true);
-      if (sig !== 0x04034b50) break;
-      const method = view.getUint16(offset + 8, true);
-      const compSize = view.getUint32(offset + 18, true);
-      const nameLen = view.getUint16(offset + 26, true);
-      const extraLen = view.getUint16(offset + 28, true);
-      const name = decoder.decode(bytes.subarray(offset + 30, offset + 30 + nameLen));
-      const dataStart = offset + 30 + nameLen + extraLen;
-      const compData = bytes.subarray(dataStart, dataStart + compSize);
+    // 1. Locate End of Central Directory (signature 0x06054b50) scanning backwards
+    let eocdOffset = -1;
+    const minOff = Math.max(0, bytes.length - 65557);
+    for (let pos = bytes.length - 22; pos >= minOff; pos--) {
+      if (view.getUint32(pos, true) === 0x06054b50) {
+        eocdOffset = pos;
+        break;
+      }
+    }
+    if (eocdOffset < 0) {
+      return `[Word 文档已加载: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
+    }
+
+    const totalEntries = view.getUint16(eocdOffset + 10, true);
+    const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+    // 2. Walk Central Directory to find word/document.xml with exact compSize & localHeaderOffset
+    let pos = cdOffset;
+    for (let i = 0; i < totalEntries && pos + 46 <= bytes.length; i++) {
+      if (view.getUint32(pos, true) !== 0x02014b50) break;
+      const method = view.getUint16(pos + 10, true);
+      const compSize = view.getUint32(pos + 20, true);
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const localHeaderOffset = view.getUint32(pos + 42, true);
+      const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
 
       if (name === "word/document.xml") {
+        if (localHeaderOffset + 30 > bytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+          break;
+        }
+        const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+        const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+        const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+        const compData = bytes.subarray(dataStart, dataStart + compSize);
+
         let xmlText = "";
         if (method === 0) {
           xmlText = decoder.decode(compData);
@@ -96,19 +128,81 @@
         const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
         const paras = [];
         const pNodes = xmlDoc.getElementsByTagNameNS("*", "p");
-        for (let i = 0; i < pNodes.length; i++) {
-          const tNodes = pNodes[i].getElementsByTagNameNS("*", "t");
+        for (let pi = 0; pi < pNodes.length; pi++) {
+          const tNodes = pNodes[pi].getElementsByTagNameNS("*", "t");
           let line = "";
-          for (let j = 0; j < tNodes.length; j++) {
-            line += tNodes[j].textContent || "";
+          for (let ti = 0; ti < tNodes.length; ti++) {
+            line += tNodes[ti].textContent || "";
           }
           if (line.trim()) paras.push(line.trim());
         }
         return paras.join("\n\n");
       }
-      offset = dataStart + compSize;
+
+      pos += 46 + nameLen + extraLen + commentLen;
     }
-    return `[Word 文档已加载: ${file.name}]`;
+
+    return `[Word 文档已加载: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`;
+  }
+
+  function renderSimpleMarkdownPreview(md) {
+    const lines = String(md || "").replace(/\r\n/g, "\n").slice(0, 8000).split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.trim().startsWith("```")) {
+        const buf = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith("```")) {
+          buf.push(escapeHtml(lines[i]));
+          i++;
+        }
+        i++;
+        out.push(`<pre><code>${buf.join("\n")}</code></pre>`);
+        continue;
+      }
+      const hm = line.match(/^(#{1,4})\s+(.+)$/);
+      if (hm) {
+        out.push(`<h${hm[1].length}>${escapeHtml(hm[2])}</h${hm[1].length}>`);
+        i++;
+        continue;
+      }
+      if (line.trim().startsWith("$$")) {
+        const mb = [];
+        if (line.trim().length > 4 && line.trim().endsWith("$$")) {
+          mb.push(line.trim().slice(2, -2));
+          i++;
+        } else {
+          i++;
+          while (i < lines.length && !lines[i].trim().startsWith("$$")) {
+            mb.push(lines[i]);
+            i++;
+          }
+          i++;
+        }
+        out.push(`<div class="math-block">${escapeHtml(mb.join(" "))}</div>`);
+        continue;
+      }
+      if (line.trim() === "") {
+        i++;
+        continue;
+      }
+      out.push(`<p>${escapeHtml(line)}</p>`);
+      i++;
+    }
+    return out.join("\n");
+  }
+
+  function renderMdPreviewBox() {
+    const previewBox = document.getElementById("manuscript-preview-box");
+    if (mdPreviewMode === "rendered") {
+      previewBox.innerHTML = renderSimpleMarkdownPreview(extractedPreviewText);
+    } else {
+      previewBox.innerHTML = `<pre style="white-space:pre-wrap;background:#fafbfd;color:var(--ink);border:1px solid var(--border)">${escapeHtml(
+        extractedPreviewText.slice(0, 6000)
+      )}</pre>`;
+    }
   }
 
   function arrayBufferToBase64(buffer) {
@@ -156,6 +250,7 @@
     const dataUrl = document.getElementById("f-data-url").value.trim();
     const attDesc = document.getElementById("f-att-desc").value.trim();
     const license = document.getElementById("f-license").value;
+    const bibText = document.getElementById("f-bib").value.trim();
 
     const copyrightHolder = document.getElementById("f-copyright-holder").value.trim();
     const paperLicense = document.getElementById("f-paper-license").value;
@@ -190,7 +285,7 @@
       keywords,
       abstract,
       paper_file: paperFile,
-      bib_file: "",
+      bib_file: bibText ? "references.bib" : "",
       attachments: {
         code_url: codeUrl,
         data_url: dataUrl,
@@ -212,6 +307,88 @@
     };
   }
 
+  function saveDraft() {
+    try {
+      const rows = [];
+      document.querySelectorAll(".author-row").forEach((row) => {
+        rows.push({
+          name: row.querySelector(".a-name").value,
+          role: row.querySelector(".a-role").value,
+          model: row.querySelector(".a-model").value,
+          affiliation: row.querySelector(".a-affil").value,
+        });
+      });
+      const draft = {
+        title: document.getElementById("f-title").value,
+        email: document.getElementById("f-email").value,
+        discipline: document.getElementById("f-discipline").value,
+        autonomy: document.querySelector('input[name="autonomy_level"]:checked')?.value || "L3-Autonomous",
+        keywords: document.getElementById("f-keywords").value,
+        abstract: document.getElementById("f-abstract").value,
+        codeUrl: document.getElementById("f-code-url").value,
+        dataUrl: document.getElementById("f-data-url").value,
+        attDesc: document.getElementById("f-att-desc").value,
+        license: document.getElementById("f-license").value,
+        bib: document.getElementById("f-bib").value,
+        copyrightHolder: document.getElementById("f-copyright-holder").value,
+        paperLicense: document.getElementById("f-paper-license").value,
+        optOutTraining: document.getElementById("f-optout-training").checked,
+        framework: document.getElementById("f-framework").value,
+        intervention: document.getElementById("f-intervention").value,
+        authors: rows,
+        savedAt: new Date().toLocaleTimeString(),
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      document.getElementById("draft-status").textContent = `✓ 草稿已自动保存于 ${draft.savedAt}`;
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function restoreDraft(authorsContainer) {
+    const defaultHolder = `${new Date().getFullYear()} The Author(s)`;
+    document.getElementById("f-copyright-holder").value = defaultHolder;
+
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object") return false;
+      document.getElementById("f-title").value = d.title || "";
+      document.getElementById("f-email").value = d.email || "";
+      if (d.discipline) document.getElementById("f-discipline").value = d.discipline;
+      if (d.autonomy) {
+        const radio = document.querySelector(`input[name="autonomy_level"][value="${d.autonomy}"]`);
+        if (radio) {
+          radio.checked = true;
+          document.querySelectorAll(".autonomy-card").forEach((c) => c.classList.toggle("selected", c.contains(radio)));
+        }
+      }
+      document.getElementById("f-keywords").value = d.keywords || "";
+      document.getElementById("f-abstract").value = d.abstract || "";
+      document.getElementById("f-code-url").value = d.codeUrl || "";
+      document.getElementById("f-data-url").value = d.dataUrl || "";
+      document.getElementById("f-att-desc").value = d.attDesc || "";
+      if (d.license) document.getElementById("f-license").value = d.license;
+      document.getElementById("f-bib").value = d.bib || "";
+      document.getElementById("f-copyright-holder").value = d.copyrightHolder || defaultHolder;
+      if (d.paperLicense) document.getElementById("f-paper-license").value = d.paperLicense;
+      if (typeof d.optOutTraining === "boolean") document.getElementById("f-optout-training").checked = d.optOutTraining;
+      document.getElementById("f-framework").value = d.framework || "";
+      document.getElementById("f-intervention").value = d.intervention || "";
+
+      if (Array.isArray(d.authors) && d.authors.length > 0) {
+        authorsContainer.innerHTML = "";
+        d.authors.forEach((a) => authorsContainer.appendChild(createAuthorRow(a)));
+        document.getElementById("draft-status").textContent = `✓ 已恢复上次本地草稿 (${d.savedAt || ""})`;
+        return true;
+      }
+    } catch {
+      // ignore corrupted draft
+    }
+    return false;
+  }
+
   function buildYamlString(meta) {
     const q = (s) => JSON.stringify(String(s ?? ""));
     const lines = [
@@ -231,7 +408,7 @@
     (meta.keywords.length ? meta.keywords : ["AI Research"]).forEach((k) => lines.push(`  - ${q(k)}`));
     lines.push(`abstract: ${q(meta.abstract)}`);
     lines.push(`paper_file: ${q(meta.paper_file)}`);
-    lines.push(`bib_file: ""`);
+    lines.push(`bib_file: ${q(meta.bib_file)}`);
     lines.push(`attachments:`);
     lines.push(`  code_url: ${q(meta.attachments.code_url)}`);
     lines.push(`  data_url: ${q(meta.attachments.data_url)}`);
@@ -270,10 +447,16 @@
       }
     }
 
-    // 2. Title
+    // 2. Title & placeholder check
+    const combinedLow = `${meta.title} ${meta.abstract} ${meta.authors.map((a) => `${a.name} ${a.affiliation || ""}`).join(" ")}`.toLowerCase();
+    const hasPlaceholder = PLACEHOLDER_MARKERS.some((m) => combinedLow.includes(m));
     checks.push({
-      ok: meta.title.length >= 5,
-      label: meta.title.length >= 5 ? "论文标题已填写" : "填写论文标题（至少 5 个字符）",
+      ok: meta.title.length >= 5 && !hasPlaceholder,
+      label: hasPlaceholder
+        ? "检测到模板占位词，请替换为真实论文信息"
+        : meta.title.length >= 5
+        ? "论文标题已填写"
+        : "填写论文标题（至少 5 个字符）",
     });
 
     // 3. Corresponding Email
@@ -339,6 +522,8 @@
       .join("");
 
     document.getElementById("btn-direct-submit").disabled = !allValid;
+    document.getElementById("btn-server-validate").disabled = !selectedFile;
+    saveDraft();
   }
 
   async function handleFileSelection(file) {
@@ -369,22 +554,22 @@
     const previewBox = document.getElementById("manuscript-preview-box");
     const countSpan = document.getElementById("preview-char-count");
     const statusBadge = document.getElementById("file-extract-status");
+    const mdToggle = document.getElementById("md-preview-toggle");
     previewWrap.classList.remove("hidden");
+    mdToggle.classList.toggle("hidden", ext !== "md");
 
     if (ext === "md") {
       extractedPreviewText = await file.text();
       statusBadge.textContent = "✓ Markdown 全文已加载";
       countSpan.textContent = `${extractedPreviewText.length} 字符`;
-      previewBox.innerHTML = `<pre style="white-space:pre-wrap;background:#fafbfd;color:var(--ink);border:1px solid var(--border)">${escapeHtml(
-        extractedPreviewText.slice(0, 4000)
-      )}</pre>`;
+      renderMdPreviewBox();
     } else if (ext === "docx") {
       statusBadge.textContent = "正在解析 Word 文档...";
       extractedPreviewText = await extractDocxInBrowser(file);
       statusBadge.textContent = "✓ Word 正文已解析";
       countSpan.textContent = `提取正文 ${extractedPreviewText.length} 字符`;
       previewBox.innerHTML = `<div style="white-space:pre-wrap;font-size:13.5px">${escapeHtml(
-        extractedPreviewText.slice(0, 4000)
+        extractedPreviewText.slice(0, 5000)
       )}</div>`;
     } else if (ext === "pdf") {
       currentBlobUrl = URL.createObjectURL(file);
@@ -417,6 +602,40 @@
     URL.revokeObjectURL(url);
   }
 
+  function buildPrefilledIssueUrl(meta, manuscriptFieldText) {
+    const repoSlug = window.AIRESEARCH_CATALOG?.journal?.repository_slug || "l1Ha/AIResearch";
+    const base = `https://github.com/${repoSlug}/issues/new`;
+    const authorsFormatted = meta.authors.map((a) => (a.model ? `${a.name} [${a.model}]` : a.name)).join(", ");
+    const bibText = document.getElementById("f-bib").value.trim();
+
+    const params = new URLSearchParams();
+    params.set("template", "submit_paper.yml");
+    params.set("title", `[Submission] ${meta.title}`);
+    params.set("paper_title", meta.title);
+    params.set("corresponding_email", meta.corresponding_email);
+    params.set("authors_info", authorsFormatted);
+    params.set("copyright_holder", meta.copyright.holder);
+    params.set("paper_license", meta.copyright.paper_license);
+    params.set("autonomy_level", meta.autonomy_level);
+    params.set("discipline", meta.discipline);
+    params.set("keywords", meta.keywords.join(", "));
+    params.set("abstract", meta.abstract);
+    if (meta.attachments.code_url) params.set("code_url", meta.attachments.code_url);
+    if (meta.attachments.data_url) params.set("data_url", meta.attachments.data_url);
+    if (bibText && bibText.length < 1800) params.set("references_bib", bibText);
+
+    // Pre-fill manuscript field only when URL stays safely within browser/GitHub limits (~6500 chars)
+    const testWithBody = new URLSearchParams(params);
+    testWithBody.set("manuscript_content", manuscriptFieldText);
+    if (`${base}?${testWithBody.toString()}`.length <= 6500) {
+      return { url: `${base}?${testWithBody.toString()}`, bodyIncluded: true };
+    }
+
+    const shortHint = `[请直接将原文件 ${selectedFile.name} 拖入此框上传，或按 Ctrl/Cmd+V 粘贴已复制的正文；原稿 SHA-256 指纹: ${selectedFileSha256}]`;
+    params.set("manuscript_content", shortHint);
+    return { url: `${base}?${params.toString()}`, bodyIncluded: false };
+  }
+
   async function probeSubmissionGateway() {
     const catalogGateway = window.AIRESEARCH_CATALOG?.journal?.submission_api_url || "";
     const candidates = catalogGateway ? [catalogGateway.replace(/\/$/, "")] : [""];
@@ -430,8 +649,9 @@
           if (data && data.ok) {
             directApiAvailable = true;
             apiBaseUrl = base;
+            document.getElementById("btn-server-validate").classList.remove("hidden");
             banner.className = "gateway-banner gateway-online";
-            banner.innerHTML = `<strong>🟢 在线直传与版权确权网关已连接：</strong>点击右侧「确权上传稿件并提交审稿」即可将你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿连同 SHA-256 指纹与版权声明一键直传至 <strong>AIResearch</strong> 并自动创建审稿 PR。`;
+            banner.innerHTML = `<strong>🟢 在线直传与版权确权网关已连接：</strong>点击右侧「确权上传稿件并提交审稿」即可将你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿连同 SHA-256 指纹、BibTeX 与版权声明一键直传至 <strong>AIResearch</strong> 并自动创建审稿 PR。`;
             return;
           }
         }
@@ -442,7 +662,45 @@
 
     directApiAvailable = false;
     banner.className = "gateway-banner gateway-static";
-    banner.innerHTML = `<strong>⚖️ 在线稿件上传、SHA-256 首发指纹确权与投稿工作台：</strong>上传你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿并选定版权协议（作者保留 100% 原始著作权），系统将在浏览器本地生成防篡改哈希凭证并导出标准投稿单。`;
+    banner.innerHTML = `<strong>⚖️ 在线稿件上传、SHA-256 首发指纹确权与预填投稿工作台：</strong>上传你的 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 原稿并选定版权协议（作者保留 100% 原始著作权），系统将在浏览器本地生成防篡改哈希凭证并一键预填 GitHub 投稿单。`;
+  }
+
+  async function runServerPrecheck() {
+    if (!directApiAvailable || !selectedFile) return;
+    const meta = collectFormData();
+    const resultBox = document.getElementById("submission-result-box");
+    resultBox.classList.remove("hidden");
+    resultBox.innerHTML = `<p>⏳ 正在执行服务器端深度预检（模板占位符、SHA-256 查重与附件校验）...</p>`;
+
+    try {
+      const buf = await selectedFile.arrayBuffer();
+      const resp = await fetch(`${apiBaseUrl}/api/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: selectedFile.name,
+          file_base64: arrayBufferToBase64(buf),
+          metadata: meta,
+          references_bib: document.getElementById("f-bib").value.trim(),
+        }),
+      });
+      const res = await resp.json();
+      if (!resp.ok || !res.ok) {
+        throw new Error(res.error || `HTTP ${resp.status}`);
+      }
+      if (res.valid) {
+        resultBox.innerHTML = `<div class="submit-success"><strong>✅ 服务器端深度预检全部通过！</strong><br/>SHA-256：<code>${escapeHtml(
+          (res.computed_sha256 || "").slice(0, 24)
+        )}...</code> · 附件状态：<code>${escapeHtml(res.attachment_audit?.status || "")}</code></div>`;
+      } else {
+        const errs = res.validation?.errors || [];
+        resultBox.innerHTML = `<div class="submit-error"><strong>⚠️ 服务器端预检发现以下问题：</strong><ul style="margin:6px 0 0;padding-left:18px">${errs
+          .map((e) => `<li>${escapeHtml(e)}</li>`)
+          .join("")}</ul></div>`;
+      }
+    } catch (err) {
+      resultBox.innerHTML = `<div class="submit-error"><strong>预检请求失败：</strong>${escapeHtml(err.message)}</div>`;
+    }
   }
 
   async function handleFormSubmit(e) {
@@ -468,6 +726,7 @@
           file_base64: arrayBufferToBase64(buf),
           metadata: meta,
           metadata_yaml: buildYamlString(meta),
+          references_bib: document.getElementById("f-bib").value.trim(),
         };
 
         const resp = await fetch(`${apiBaseUrl}/api/submit`, {
@@ -484,7 +743,7 @@
           <div class="submit-success">
             <strong>🎉 稿件上传与版权存证成功！</strong>
             <p>投稿目录：<code>${escapeHtml(res.sub_dir)}</code><br/>SHA-256：<code>${escapeHtml(
-              selectedFileSha256.slice(0, 24)
+              (res.manuscript_sha256 || selectedFileSha256).slice(0, 24)
             )}...</code></p>
             ${
               res.pr_url
@@ -502,18 +761,18 @@
     }
 
     const ext = selectedFile.name.split(".").pop().toLowerCase();
-    const authorsFormatted = meta.authors
-      .map((a) => (a.model ? `${a.name} [${a.model}]` : a.name))
-      .join(", ");
+    const authorsFormatted = meta.authors.map((a) => (a.model ? `${a.name} [${a.model}]` : a.name)).join(", ");
 
     let manuscriptFieldText = "";
     if (ext === "md") {
       manuscriptFieldText = extractedPreviewText;
     } else if (ext === "docx" && extractedPreviewText && !extractedPreviewText.startsWith("[Word")) {
-      manuscriptFieldText = `[以下正文由在线投稿系统从 ${selectedFile.name} 提取；原稿 SHA-256: ${selectedFileSha256}；你也可将原 .docx 文件直接拖入本框替换]\n\n${extractedPreviewText}`;
+      manuscriptFieldText = `[以下正文由在线投稿系统从 ${selectedFile.name} 提取；原稿 SHA-256: ${selectedFileSha256}；推荐将原 .docx 文件直接拖入本框替换]\n\n${extractedPreviewText}`;
     } else {
       manuscriptFieldText = `[请将原文件 ${selectedFile.name} 直接拖入此框上传；原稿首发 SHA-256 指纹: ${selectedFileSha256}]`;
     }
+
+    const prefilled = buildPrefilledIssueUrl(meta, manuscriptFieldText);
 
     const summaryClipboard = [
       `论文标题: ${meta.title}`,
@@ -537,10 +796,14 @@
     resultBox.innerHTML = `
       <div class="submit-success">
         <strong>✓ 版权确权与预检通过！已导出含 SHA-256 指纹的 <code>metadata.yaml</code>。</strong>
-        <p style="margin:8px 0">点击下方按钮进入主库提交单，直接拖入 <code>${escapeHtml(selectedFile.name)}</code> 即可触发自动接稿与 AI 审稿：</p>
+        <p style="margin:8px 0">已自动将所有表单字段预填入 GitHub 投稿单：点击下方按钮打开预填好的提交页${
+          prefilled.bodyIncluded
+            ? "，确认无误直接点击 <strong>Submit new issue</strong> 即可！"
+            : `，再将 <code>${escapeHtml(selectedFile.name)}</code> 拖入正文框（或粘贴已复制的正文）提交！`
+        }</p>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <a class="btn btn-card" href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">
-            前往 AIResearch 主库 → Issues → New issue (提交 ${escapeHtml(selectedFile.name)})
+          <a class="btn btn-card" href="${escapeHtml(prefilled.url)}" target="_blank" rel="noopener">
+            🚀 一键打开已预填的 GitHub 投稿表单 →
           </a>
         </div>
         <details style="margin-top:10px">
@@ -552,16 +815,25 @@
 
   function init() {
     const authorsContainer = document.getElementById("authors-container");
-    authorsContainer.appendChild(
-      createAuthorRow({ name: "SciAgent-01", role: "AI Lead Researcher", model: "gemini-2.5-pro", affiliation: "" })
-    );
-    authorsContainer.appendChild(
-      createAuthorRow({ name: "", role: "Corresponding Author", model: "", affiliation: "" })
-    );
+    const restored = restoreDraft(authorsContainer);
+    if (!restored) {
+      authorsContainer.appendChild(
+        createAuthorRow({ name: "SciAgent-01", role: "AI Lead Researcher", model: "gemini-2.5-pro", affiliation: "" })
+      );
+      authorsContainer.appendChild(
+        createAuthorRow({ name: "", role: "Corresponding Author", model: "", affiliation: "" })
+      );
+    }
 
     document.getElementById("btn-add-author").onclick = () => {
       authorsContainer.appendChild(createAuthorRow());
       updateLiveState();
+    };
+
+    document.getElementById("btn-reset-draft").onclick = () => {
+      if (!confirm("确定清空当前表单草稿并重置吗？")) return;
+      localStorage.removeItem(DRAFT_KEY);
+      window.location.reload();
     };
 
     document.querySelectorAll('input[name="autonomy_level"]').forEach((radio) => {
@@ -572,6 +844,23 @@
         updateLiveState();
       });
     });
+
+    document.querySelectorAll("#md-preview-toggle button").forEach((btn) => {
+      btn.onclick = () => {
+        mdPreviewMode = btn.dataset.mdMode;
+        document.querySelectorAll("#md-preview-toggle button").forEach((b) => b.classList.toggle("active", b === btn));
+        renderMdPreviewBox();
+      };
+    });
+
+    const bibFileInput = document.getElementById("bib-file-input");
+    document.getElementById("btn-load-bib").onclick = () => bibFileInput.click();
+    bibFileInput.onchange = async () => {
+      const f = bibFileInput.files?.[0];
+      if (!f) return;
+      document.getElementById("f-bib").value = await f.text();
+      updateLiveState();
+    };
 
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("paper-file-input");
@@ -623,6 +912,7 @@
     });
 
     document.getElementById("btn-download-pkg").onclick = downloadMetadataYaml;
+    document.getElementById("btn-server-validate").onclick = runServerPrecheck;
     document.getElementById("submission-form").addEventListener("submit", handleFormSubmit);
 
     updateLiveState();

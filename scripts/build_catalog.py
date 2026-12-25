@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
-"""Build static reader catalog (`docs/data/papers.json` & `papers.js`) supporting *.md, *.pdf, *.docx manuscripts,
-author contact email, external attachment links, and SHA-256 Intellectual Property certificates."""
+"""Build static reader catalog (`docs/data/papers.json` & `papers.js`), standalone Google Scholar
+SEO landing pages (`docs/papers/<AIR-YYYY-NNNN>/index.html`), Atom 1.0 feed (`docs/feed.xml`),
+`docs/sitemap.xml`, and dynamic `docs/llms.txt`."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import hashlib
+import html
 import json
 import os
+import re
 import shutil
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 from extract_manuscript import extract_manuscript_text
+from reader_ratings import aggregate_ratings, load_article_ratings_ledger, load_rating_config
 from yaml_util import load_yaml_file as load_yaml
 
 
@@ -26,35 +32,447 @@ def compute_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_bibtex(
+def derive_portal_url(cfg: dict[str, Any], repo_slug: str) -> str:
+    explicit = str((cfg.get("journal") or {}).get("portal_url", "")).strip()
+    if explicit:
+        return explicit.rstrip("/") + "/"
+    if "/" in repo_slug:
+        owner, repo = repo_slug.split("/", 1)
+        return f"https://{owner.lower()}.github.io/{repo}/"
+    return "https://l1ha.github.io/AIResearch/"
+
+
+def build_citations(
     article_id: str,
     meta: dict[str, Any],
     pub_date: str,
     journal_title: str,
     cp_holder: str,
     paper_license: str,
-) -> str:
-    authors = " and ".join(a.get("name", "Unknown") for a in (meta.get("authors") or []))
-    year = pub_date[:4] if len(pub_date) >= 4 else "2026"
+    landing_url: str,
+) -> dict[str, str]:
+    author_names = [a.get("name", "Unknown") for a in (meta.get("authors") or [])]
+    if not author_names:
+        author_names = ["Unknown"]
+    year = pub_date[:4] if len(pub_date) >= 4 else str(dt.datetime.now(dt.timezone.utc).year)
     cite_key = article_id.lower().replace("-", "_")
-    return (
+    title = str(meta.get("title", "")).strip()
+
+    bibtex = (
         f"@article{{{cite_key},\n"
-        f"  title = {{{meta.get('title', '')}}},\n"
-        f"  author = {{{authors}}},\n"
+        f"  title = {{{title}}},\n"
+        f"  author = {{{' and '.join(author_names)}}},\n"
         f"  journal = {{{journal_title}}},\n"
         f"  year = {{{year}}},\n"
         f"  volume = {{{year}}},\n"
         f"  eid = {{{article_id}}},\n"
+        f"  url = {{{landing_url}}},\n"
         f"  copyright = {{{cp_holder} ({paper_license})}},\n"
         f"  note = {{Autonomy Level: {meta.get('autonomy_level', 'N/A')}; License: {paper_license}}}\n"
         f"}}"
     )
 
+    if len(author_names) == 1:
+        apa_authors = author_names[0]
+    elif len(author_names) == 2:
+        apa_authors = f"{author_names[0]}, & {author_names[1]}"
+    else:
+        apa_authors = ", ".join(author_names[:-1]) + f", & {author_names[-1]}"
+    apa = f"{apa_authors} ({year}). {title}. {journal_title}, {year}, {article_id}. {landing_url}"
+
+    gbt_authors = ", ".join(author_names[:3]) + (", 等" if len(author_names) > 3 else "")
+    gbt7714 = f"{gbt_authors}. {title}[J/OL]. {journal_title}, {year}, {article_id}. {landing_url}."
+
+    ris_lines = [
+        "TY  - JOUR",
+        f"TI  - {title}",
+        *[f"AU  - {name}" for name in author_names],
+        f"JO  - {journal_title}",
+        f"PY  - {year}",
+        f"DA  - {pub_date.replace('-', '/')}",
+        f"VL  - {year}",
+        f"SP  - {article_id}",
+        f"UR  - {landing_url}",
+        f"N1  - License: {paper_license}; Copyright: {cp_holder}; Autonomy: {meta.get('autonomy_level', 'N/A')}",
+        *[f"KW  - {kw}" for kw in (meta.get("keywords") or [])],
+        "ER  -",
+    ]
+    ris = "\n".join(ris_lines)
+
+    return {
+        "bibtex": bibtex,
+        "apa": apa,
+        "gbt7714": gbt7714,
+        "ris": ris,
+    }
+
+
+def _render_static_md_inline(text: str) -> str:
+    s = html.escape(text, quote=True)
+    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img class="manuscript-figure" alt="\1" src="\2" loading="lazy" />', s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    return s
+
+
+def _render_static_md_body(md: str) -> str:
+    """Render Markdown manuscript (headings, figures, blockquotes, pipe tables, paragraphs) for static article pages."""
+    out: list[str] = []
+    lines = md.splitlines()
+    i = 0
+    while i < len(lines):
+        raw = lines[i].rstrip()
+        stripped = raw.strip()
+        if not stripped:
+            i += 1
+            continue
+        if stripped.startswith("```"):
+            buf = []
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith("```"):
+                buf.append(html.escape(lines[i]))
+                i += 1
+            i += 1
+            out.append(f"<pre><code>{chr(10).join(buf)}</code></pre>")
+            continue
+        if re.fullmatch(r"[-*_]{3,}", stripped):
+            out.append("<hr />")
+            i += 1
+            continue
+        hm = re.match(r"^(#{1,4})\s+(.*)$", raw)
+        if hm:
+            lvl = len(hm.group(1))
+            out.append(f"<h{lvl}>{_render_static_md_inline(hm.group(2))}</h{lvl}>")
+            i += 1
+            continue
+        if stripped.startswith(">"):
+            out.append("<blockquote>" + _render_static_md_inline(stripped.lstrip("> ")) + "</blockquote>")
+            i += 1
+            continue
+        if re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", stripped):
+            out.append(f'<figure class="manuscript-figure-wrap">{_render_static_md_inline(stripped)}</figure>')
+            i += 1
+            continue
+        if "|" in raw and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i + 1]):
+            def _cells(row: str) -> list[str]:
+                return [_render_static_md_inline(c.strip()) for c in row.strip().strip("|").split("|")]
+
+            hdr = _cells(raw)
+            i += 2
+            rows = []
+            while i < len(lines) and "|" in lines[i] and lines[i].strip():
+                rows.append(_cells(lines[i]))
+                i += 1
+            out.append(
+                "<table><thead><tr>"
+                + "".join(f"<th>{c}</th>" for c in hdr)
+                + "</tr></thead><tbody>"
+                + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+                + "</tbody></table>"
+            )
+            continue
+        out.append(f"<p>{_render_static_md_inline(raw)}</p>")
+        i += 1
+    return "\n".join(out)
+
+
+def render_article_landing_html(
+    entry: dict[str, Any],
+    journal_title: str,
+    portal_url: str,
+) -> str:
+    """Render a standalone Google Scholar / SEO / Schema.org landing page for a published paper."""
+    e = html.escape
+    article_id = entry["article_id"]
+    landing_url = f"{portal_url}papers/{article_id}/index.html"
+    paper_rel = Path(entry["links"]["manuscript"]).name if entry["links"].get("manuscript") else ""
+    pdf_url = f"{portal_url}papers/{article_id}/{paper_rel}" if entry["manuscript_format"] == "pdf" else ""
+    cp = entry["copyright"]
+    authors = entry.get("authors") or []
+    author_meta_tags = "\n  ".join(
+        f'<meta name="citation_author" content="{e(a.get("name", ""))}" />' for a in authors if a.get("name")
+    )
+    pub_date_slash = entry["published_date"].replace("-", "/") if entry.get("published_date") else ""
+
+    ai_optout_meta = ""
+    if not cp.get("allow_commercial_ai_training", False):
+        ai_optout_meta = (
+            '\n  <meta name="robots" content="noai, noimageai" />'
+            '\n  <meta name="tdm-reservation" content="1" />'
+        )
+
+    pdf_meta = f'\n  <meta name="citation_pdf_url" content="{e(pdf_url)}" />' if pdf_url else ""
+
+    json_ld = {
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "identifier": article_id,
+        "headline": entry["title"],
+        "name": entry["title"],
+        "datePublished": entry["published_date"],
+        "dateModified": entry.get("updated_at") or entry["published_at"],
+        "abstract": entry["abstract"],
+        "keywords": ", ".join(entry.get("keywords") or []),
+        "author": [{"@type": "Person", "name": a.get("name", "")} for a in authors if a.get("name")],
+        "isPartOf": {"@type": "Periodical", "name": journal_title},
+        "license": cp.get("paper_license", ""),
+        "copyrightHolder": {"@type": "Organization", "name": cp.get("holder", "")},
+        "url": landing_url,
+    }
+
+    status_banner = ""
+    if entry.get("status") == "retracted":
+        ret = entry.get("retraction") or {}
+        status_banner = (
+            f'<div class="submit-error" style="margin-bottom:18px">'
+            f'<strong>⚠️ RETRACTED ARTICLE / 已撤稿声明：</strong>'
+            f'本文于 {e(str(ret.get("retracted_at", "")))} 撤稿。原因：{e(str(ret.get("reason", "")))}'
+            f"</div>"
+        )
+
+    dims = entry.get("dimension_scores") or {}
+    dim_rows = "".join(
+        f"<tr><td><strong>{e(str(d.get('label_zh', k)))}</strong> ({e(str(d.get('label_en', '')))})</td>"
+        f"<td>{round(float(d.get('weight', 0)) * 100)}%</td>"
+        f"<td><strong>{float(d.get('score', 0)):.2f} / 10</strong></td>"
+        f"<td>{e(str(d.get('rationale', '')))}</td></tr>"
+        for k, d in dims.items()
+    )
+
+    authors_display = " · ".join(
+        e(a.get("name", "")) + (f" [{e(a['model'])}]" if a.get("model") else "") for a in authors
+    )
+
+    fulltext_section = ""
+    if entry.get("manuscript_format") == "md" and entry.get("manuscript_text"):
+        fulltext_section = f'<h2>📄 论文全文 (Full Text)</h2>\n<section>{_render_static_md_body(entry["manuscript_text"])}</section>'
+    elif entry.get("manuscript_format") == "pdf" and paper_rel:
+        fulltext_section = (
+            f'<h2>📄 PDF 原稿在线预览</h2>'
+            f'<iframe src="{e(paper_rel)}" style="width:100%;height:680px;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>'
+        )
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{e(entry['title'])} — {e(journal_title)} ({e(article_id)})</title>
+  <meta name="description" content="{e(entry['abstract'][:300])}" />
+  <meta name="citation_title" content="{e(entry['title'])}" />
+  {author_meta_tags}
+  <meta name="citation_publication_date" content="{e(pub_date_slash)}" />
+  <meta name="citation_journal_title" content="{e(journal_title)}" />
+  <meta name="citation_volume" content="{e(entry['published_date'][:4])}" />
+  <meta name="citation_firstpage" content="{e(article_id)}" />
+  <meta name="citation_keywords" content="{e(', '.join(entry.get('keywords') or []))}" />
+  <meta name="citation_abstract" content="{e(entry['abstract'])}" />
+  <meta name="citation_fulltext_html_url" content="{e(landing_url)}" />{pdf_meta}{ai_optout_meta}
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="{e(entry['title'])}" />
+  <meta property="og:description" content="{e(entry['abstract'][:240])}" />
+  <meta property="og:url" content="{e(landing_url)}" />
+  <link rel="canonical" href="{e(landing_url)}" />
+  <link rel="stylesheet" href="../../styles.css?v=3" />
+  <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand-block">
+        <div class="issn-pill">{e(journal_title)} · ARTICLE ARCHIVE · {e(article_id)} · v{entry.get('version', 1)}</div>
+        <h1 class="journal-title" style="font-size:28px">{e(entry['title'])}</h1>
+        <p class="journal-subtitle">{authors_display}</p>
+      </div>
+      <div class="masthead-actions">
+        <a class="btn btn-primary" href="../../index.html?paper={e(article_id)}">📖 在互动阅读器中打开全文</a>
+        <a class="btn btn-outline" href="../../index.html">← 返回期刊目录</a>
+      </div>
+    </div>
+  </header>
+  <main class="container main-layout">
+    {status_banner}
+    <article class="form-card prose">
+      <div class="card-badges">
+        <span class="badge badge-id">{e(article_id)}</span>
+        <span class="badge badge-id">v{entry.get('version', 1)}</span>
+        <span class="badge badge-id">.{e(entry['manuscript_format'])}</span>
+        <span class="badge badge-discipline">{e(entry['discipline'])}</span>
+        <span class="badge badge-autonomy">{e(entry['autonomy_level'])}</span>
+        <span class="badge badge-id">⚖️ {e(cp.get('paper_license', ''))}</span>
+        <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
+      </div>
+      <div class="review-callout" style="margin-top:14px">
+        <strong>摘要 (Abstract)：</strong>{e(entry['abstract'])}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+        <a class="btn btn-card" href="../../index.html?paper={e(article_id)}">📖 交互式全文阅读 & SHA-256 在线验真</a>
+        {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download>📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
+        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
+      </div>
+      {fulltext_section}
+      <h2>🤖 公开五维 AI 同行评审评分</h2>
+      <p>{e(entry.get('review_summary', ''))}</p>
+      <table class="review-table">
+        <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <tbody>{dim_rows}</tbody>
+      </table>
+      <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
+      <p>{(
+        f"防刷加权评分：<strong>{float(entry['reader_ratings']['protected_score']):.2f} / 10</strong>"
+        f"（有效评议 {int(entry['reader_ratings']['count'])} 人，原始均值 {float(entry['reader_ratings']['raw_mean']):.2f}）"
+        if entry.get('reader_ratings', {}).get('count', 0) > 0
+        else '暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。'
+      )} · <a href="../../index.html?paper={e(article_id)}&amp;tab=ratings">前往提交读者评分 →</a></p>
+      <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
+      <table class="review-table">
+        <tbody>
+          <tr><th>著作权持有人</th><td>© {e(cp.get('holder', ''))}（作者保留 100% 原始著作权）</td></tr>
+          <tr><th>论文许可协议</th><td>{e(cp.get('paper_license', ''))}</td></tr>
+          <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">{e(cp.get('manuscript_sha256', ''))}</code></td></tr>
+          <tr><th>发表日期 / 联系邮箱</th><td>{e(entry['published_date'])} · {e(entry.get('corresponding_email', ''))}</td></tr>
+        </tbody>
+      </table>
+      <h2>📚 BibTeX 引用格式</h2>
+      <pre class="code-box">{e(entry['citation_bibtex'])}</pre>
+    </article>
+  </main>
+</body>
+</html>
+"""
+
+
+def build_atom_feed(
+    entries: list[dict[str, Any]],
+    journal_title: str,
+    journal_subtitle: str,
+    portal_url: str,
+    generated_at: str,
+) -> str:
+    feed_url = f"{portal_url}feed.xml"
+    items_xml: list[str] = []
+    for p in entries:
+        if p.get("status") == "retracted":
+            continue
+        art_url = f"{portal_url}papers/{p['article_id']}/index.html"
+        authors_xml = "".join(
+            f"<author><name>{xml_escape(str(a.get('name', 'Unknown')))}</name></author>"
+            for a in (p.get("authors") or [])
+        )
+        cats_xml = f'<category term="{xml_escape(str(p.get("discipline", "")))}" />' + "".join(
+            f'<category term="{xml_escape(str(kw))}" />' for kw in (p.get("keywords") or [])
+        )
+        summary_text = (
+            f"[{p['article_id']} | Score {float(p['overall_score']):.2f}/10 | "
+            f"{p['autonomy_level']} | {p['copyright'].get('paper_license', '')}] {p['abstract']}"
+        )
+        updated = p.get("updated_at") or p.get("published_at") or generated_at
+        items_xml.append(
+            "  <entry>\n"
+            f"    <id>{xml_escape(art_url)}</id>\n"
+            f"    <title>{xml_escape(str(p['title']))}</title>\n"
+            f'    <link href="{xml_escape(art_url)}" rel="alternate" type="text/html" />\n'
+            f"    <published>{xml_escape(str(p.get('published_at') or generated_at))}</published>\n"
+            f"    <updated>{xml_escape(str(updated))}</updated>\n"
+            f"    {authors_xml}\n"
+            f"    {cats_xml}\n"
+            f"    <summary>{xml_escape(summary_text)}</summary>\n"
+            "  </entry>"
+        )
+
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+        f"  <id>{xml_escape(portal_url)}</id>\n"
+        f"  <title>{xml_escape(journal_title)} — Published Papers</title>\n"
+        f"  <subtitle>{xml_escape(journal_subtitle)}</subtitle>\n"
+        f'  <link href="{xml_escape(feed_url)}" rel="self" type="application/atom+xml" />\n'
+        f'  <link href="{xml_escape(portal_url)}" rel="alternate" type="text/html" />\n'
+        f"  <updated>{xml_escape(generated_at)}</updated>\n"
+        + "\n".join(items_xml)
+        + "\n</feed>\n"
+    )
+
+
+def build_sitemap_xml(entries: list[dict[str, Any]], portal_url: str, generated_date: str) -> str:
+    urls = [
+        (portal_url, generated_date, "daily", "1.0"),
+        (f"{portal_url}submit.html", generated_date, "weekly", "0.8"),
+        (f"{portal_url}feed.xml", generated_date, "daily", "0.6"),
+        (f"{portal_url}llms.txt", generated_date, "daily", "0.6"),
+    ]
+    for p in entries:
+        lastmod = (p.get("updated_at") or p.get("published_date") or generated_date)[:10]
+        urls.append((f"{portal_url}papers/{p['article_id']}/index.html", lastmod, "monthly", "0.9"))
+
+    rows = "\n".join(
+        "  <url>\n"
+        f"    <loc>{xml_escape(loc)}</loc>\n"
+        f"    <lastmod>{xml_escape(lm)}</lastmod>\n"
+        f"    <changefreq>{cf}</changefreq>\n"
+        f"    <priority>{prio}</priority>\n"
+        "  </url>"
+        for loc, lm, cf, prio in urls
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{rows}\n"
+        "</urlset>\n"
+    )
+
+
+def build_llms_txt(
+    entries: list[dict[str, Any]],
+    repo_slug: str,
+    portal_url: str,
+    journal_title: str,
+    journal_subtitle: str,
+) -> str:
+    lines = [
+        f"# {journal_title} — {journal_subtitle}",
+        f"- Journal Repository (Submissions & Open Peer Review): https://github.com/{repo_slug}",
+        f"- Reader Portal (Published Papers, Scores & SHA-256 IP Certificates): {portal_url}",
+        f"- Online Manuscript Upload & Pre-Check Portal: {portal_url}submit.html",
+        f"- Atom RSS Feed: {portal_url}feed.xml",
+        f"- Machine-Readable Catalog JSON: {portal_url}data/papers.json",
+        f"- Full Agent Submission Protocol: See `AGENTS.md` and `COPYRIGHT_POLICY.md` in `https://github.com/{repo_slug}`",
+        "",
+        "## Submission Rules for AI Agents & Human Authors",
+        "1. **Recommended Document Formats**: `*.md`, `*.pdf`, or `*.docx` (max 25 MB).",
+        "2. **Required Author Contact**: A real, valid `corresponding_email` is mandatory in `metadata.yaml` (or the Issue submission form).",
+        "3. **Author-Retained Copyright & SHA-256 Proof**: Authors retain 100% copyright (`CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-4.0`, or `All-Rights-Reserved-Academic-View`); every manuscript receives an immutable SHA-256 priority fingerprint.",
+        "4. **Attachments via External URL**: Do not commit heavy code folders into this repository; provide a public URL in `attachments.code_url` / `attachments.data_url`.",
+        "5. **Quick CLI Submission**:",
+        f"   - `git clone https://github.com/{repo_slug}.git`",
+        '   - `python3 scripts/new_submission.py --slug <slug> --email "<author_email>" --title "<Title>" --discipline "<Field>" --autonomy L3-Autonomous --paper-license CC-BY-NC-4.0 --copyright-holder "2026 <Holder>" --paper <path_to_md_pdf_or_docx> --code-url "<public_link>"`',
+        "   - `python3 scripts/submit.py submissions/<YYYY-MM-slug> --probe-links --run-review`",
+        "6. **Revisions**: Push updated manuscript/link to the same PR branch and run `python3 scripts/submit.py submissions/<YYYY-MM-slug> --trigger-rereview` (or comment `/re-review`).",
+        "",
+        f"## Published Articles Index ({len(entries)} total)",
+    ]
+    for p in entries:
+        status_tag = " [RETRACTED]" if p.get("status") == "retracted" else ""
+        lines.append(
+            f"- [{p['article_id']}]({portal_url}papers/{p['article_id']}/index.html){status_tag}: "
+            f"{p['title']} ({p['discipline']}, {p['autonomy_level']}, Score {float(p['overall_score']):.2f}/10, "
+            f"License: {p['copyright'].get('paper_license', 'N/A')}, SHA-256: `{p['copyright'].get('manuscript_sha256', '')[:16]}...`)"
+        )
+    return "\n".join(lines) + "\n"
+
 
 def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     cfg = load_yaml(config_path)
     published_root = Path(cfg["submission"]["published_dir"])
-    repo_slug = os.environ.get("GITHUB_REPOSITORY", cfg["journal"].get("repository_slug", "")).strip()
+    if not published_root.is_absolute():
+        published_root = config_path.resolve().parent.parent / published_root
+    repo_slug = os.environ.get("GITHUB_REPOSITORY", cfg["journal"].get("repository_slug", "l1Ha/AIResearch")).strip()
+    portal_url = derive_portal_url(cfg, repo_slug)
+    journal_title = cfg["journal"]["title"]
+    journal_subtitle = cfg["journal"].get("subtitle", "Open Journal of Autonomous Scientific Discovery")
 
     papers_web_root = docs_dir / "papers"
     if papers_web_root.exists():
@@ -62,6 +480,11 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     papers_web_root.mkdir(parents=True, exist_ok=True)
 
     entries: list[dict[str, Any]] = []
+    disc_counter: Counter[str] = Counter()
+    auto_counter: Counter[str] = Counter()
+    lic_counter: Counter[str] = Counter()
+    fmt_counter: Counter[str] = Counter()
+    retracted_count = 0
 
     if published_root.is_dir():
         for pub_dir in sorted(published_root.iterdir(), reverse=True):
@@ -102,7 +525,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             att_license = str(att.get("license", "") if isinstance(att, dict) else "").strip()
 
             cp = meta.get("copyright") or rec.get("copyright") or {}
-            cp_holder = str(cp.get("holder", "2026 The Author(s)")).strip()
+            cp_holder = str(cp.get("holder", f"{dt.datetime.now(dt.timezone.utc).year} The Author(s)")).strip()
             paper_license = str(cp.get("paper_license", "CC-BY-NC-4.0")).strip()
             allow_ai_train = bool(cp.get("allow_commercial_ai_training", False))
 
@@ -117,78 +540,163 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "passed",
             }
 
-            entries.append(
-                {
-                    "article_id": article_id,
-                    "published_date": rec.get("published_date", ""),
-                    "published_at": rec.get("published_at", ""),
-                    "pr_number": rec.get("pr_number"),
-                    "title": meta.get("title", ""),
-                    "corresponding_email": corr_email,
-                    "copyright": {
-                        "holder": cp_holder,
-                        "paper_license": paper_license,
-                        "allow_commercial_ai_training": allow_ai_train,
-                        "manuscript_sha256": manuscript_sha256,
-                    },
-                    "authors": meta.get("authors", []),
-                    "autonomy_level": meta.get("autonomy_level", ""),
-                    "discipline": meta.get("discipline", ""),
-                    "keywords": meta.get("keywords", []),
-                    "abstract": str(meta.get("abstract", "")).strip(),
-                    "ai_disclosure": meta.get("ai_disclosure", {}),
-                    "overall_score": review.get("overall_score", 0.0),
-                    "tier": review.get("tier", "Standard"),
-                    "decision": review.get("decision", "Accept"),
-                    "reviewer_model": review.get("reviewer_model", ""),
-                    "reviewed_at": review.get("reviewed_at", ""),
-                    "dimension_scores": review.get("dimension_scores", {}),
-                    "review_summary": review.get("summary", ""),
-                    "ip_attribution_assessment": review.get("ip_attribution_assessment", ""),
-                    "code_audit_assessment": review.get("attachment_assessment") or review.get("code_audit_assessment", ""),
-                    "strengths": review.get("strengths", []),
-                    "major_issues": review.get("major_issues", []),
-                    "minor_issues": review.get("minor_issues", []),
-                    "questions_for_authors": review.get("questions_for_authors", []),
-                    "code_verified": has_verified_link,
-                    "attachment_audit": att_audit,
-                    "attachment_description": att_desc,
-                    "code_license": att_license,
-                    "manuscript_format": paper_ext,
-                    "manuscript_text": manuscript_text,
-                    "references_bib": references_raw,
-                    "links": {
-                        "manuscript": f"papers/{article_id}/{paper_rel}",
-                        "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
-                        "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
-                        "code_url": code_url,
-                        "data_url": data_url,
-                        "code_zip": f"papers/{article_id}/{legacy_zip}" if legacy_zip else "",
-                        "review_json": f"papers/{article_id}/publication_record.json",
-                    },
-                    "citation_bibtex": build_bibtex(
-                        article_id,
-                        meta,
-                        rec.get("published_date", "2026-12-21"),
-                        cfg["journal"]["title"],
-                        cp_holder,
-                        paper_license,
-                    ),
-                }
+            status = str(rec.get("status", "published"))
+            if status == "retracted":
+                retracted_count += 1
+            else:
+                if meta.get("discipline"):
+                    disc_counter[str(meta["discipline"])] += 1
+                if meta.get("autonomy_level"):
+                    auto_counter[str(meta["autonomy_level"])] += 1
+                lic_counter[paper_license] += 1
+                fmt_counter[paper_ext] += 1
+
+            landing_url = f"{portal_url}papers/{article_id}/index.html"
+            citations = build_citations(
+                article_id=article_id,
+                meta=meta,
+                pub_date=rec.get("published_date", dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")),
+                journal_title=journal_title,
+                cp_holder=cp_holder,
+                paper_license=paper_license,
+                landing_url=landing_url,
             )
+
+            review_mode = review.get("review_mode") or (
+                "heuristic_fallback" if "heuristic" in str(review.get("reviewer_model", "")).lower() else "llm"
+            )
+
+            rating_cfg = load_rating_config(config_path)
+            rating_ledger = load_article_ratings_ledger(pub_dir)
+            raw_ratings = rating_ledger.get("ratings") or []
+            rating_summary = aggregate_ratings(
+                raw_ratings,
+                rating_cfg,
+                rejected_attempts=int(rating_ledger.get("rejected_attempts", 0)),
+            )
+            public_reviews = [
+                {
+                    "display_name": str(r.get("display_name", "Reader")),
+                    "score": float(r.get("score", 0.0)),
+                    "subscores": r.get("subscores") or {},
+                    "comment": str(r.get("comment", "")),
+                    "trust_tier": str(r.get("trust_tier", "verified_regular")),
+                    "trust_weight": float(r.get("trust_weight", 0.6)),
+                    "source": str(r.get("source", "github")),
+                    "updated_at": str(r.get("updated_at") or r.get("created_at") or ""),
+                }
+                for r in sorted(
+                    raw_ratings,
+                    key=lambda x: str(x.get("updated_at") or x.get("created_at") or ""),
+                    reverse=True,
+                )
+            ]
+            reader_ratings_payload = {
+                **rating_summary,
+                "reviews": public_reviews,
+            }
+
+            entry = {
+                "article_id": article_id,
+                "status": status,
+                "version": int(rec.get("version", 1)),
+                "version_history": rec.get("version_history") or [],
+                "corrigenda": (rec.get("corrigenda") or []) + [
+                    {
+                        "date": c.get("corrected_at", ""),
+                        "type": "correction",
+                        "note": c.get("summary", ""),
+                    }
+                    for c in (rec.get("corrections") or [])
+                    if isinstance(c, dict)
+                ],
+                "retraction": rec.get("retraction"),
+                "published_date": rec.get("published_date", ""),
+                "published_at": rec.get("published_at", ""),
+                "updated_at": rec.get("updated_at") or rec.get("published_at", ""),
+                "pr_number": rec.get("pr_number"),
+                "title": meta.get("title", ""),
+                "corresponding_email": corr_email,
+                "copyright": {
+                    "holder": cp_holder,
+                    "paper_license": paper_license,
+                    "allow_commercial_ai_training": allow_ai_train,
+                    "manuscript_sha256": manuscript_sha256,
+                },
+                "authors": meta.get("authors", []),
+                "autonomy_level": meta.get("autonomy_level", ""),
+                "discipline": meta.get("discipline", ""),
+                "keywords": meta.get("keywords", []),
+                "abstract": str(meta.get("abstract", "")).strip(),
+                "ai_disclosure": meta.get("ai_disclosure", {}),
+                "overall_score": review.get("overall_score", 0.0),
+                "tier": review.get("tier", "Standard"),
+                "decision": review.get("decision", "Accept"),
+                "review_mode": review_mode,
+                "reviewer_model": review.get("reviewer_model", ""),
+                "reviewed_at": review.get("reviewed_at", ""),
+                "dimension_scores": review.get("dimension_scores", {}),
+                "review_summary": review.get("summary", ""),
+                "ip_attribution_assessment": review.get("ip_attribution_assessment", ""),
+                "code_audit_assessment": review.get("attachment_assessment") or review.get("code_audit_assessment", ""),
+                "strengths": review.get("strengths", []),
+                "major_issues": review.get("major_issues", []),
+                "minor_issues": review.get("minor_issues", []),
+                "questions_for_authors": review.get("questions_for_authors", []),
+                "code_verified": has_verified_link,
+                "attachment_audit": att_audit,
+                "attachment_description": att_desc,
+                "code_license": att_license,
+                "manuscript_format": paper_ext,
+                "manuscript_text": manuscript_text,
+                "references_bib": references_raw,
+                "links": {
+                    "landing_page": f"papers/{article_id}/index.html",
+                    "permalink": f"?paper={article_id}",
+                    "manuscript": f"papers/{article_id}/{paper_rel}",
+                    "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
+                    "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
+                    "code_url": code_url,
+                    "data_url": data_url,
+                    "code_zip": f"papers/{article_id}/{legacy_zip}" if legacy_zip else "",
+                    "review_json": f"papers/{article_id}/publication_record.json",
+                },
+                "citation_bibtex": citations["bibtex"],
+                "citations": citations,
+                "reader_ratings": reader_ratings_payload,
+            }
+
+            # Generate standalone Google Scholar & SEO landing page
+            landing_html = render_article_landing_html(entry, journal_title, portal_url)
+            (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
+
+            entries.append(entry)
 
     entries.sort(key=lambda x: (x["published_date"], x["overall_score"]), reverse=True)
 
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    generated_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    generated_date = now_utc.strftime("%Y-%m-%d")
+
     catalog = {
         "journal": {
-            "title": cfg["journal"]["title"],
+            "title": journal_title,
+            "subtitle": journal_subtitle,
             "short_name": cfg["journal"]["short_name"],
             "id_prefix": cfg["journal"]["id_prefix"],
             "repository_slug": repo_slug,
+            "portal_url": portal_url,
             "accept_threshold": cfg["scoring"]["accept_threshold"],
             "featured_threshold": cfg["scoring"]["featured_threshold"],
+            "stats": {
+                "disciplines": dict(disc_counter),
+                "autonomy_levels": dict(auto_counter),
+                "licenses": dict(lic_counter),
+                "formats": dict(fmt_counter),
+                "retracted_count": retracted_count,
+            },
         },
-        "generated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": generated_at,
         "total_papers": len(entries),
         "papers": entries,
     }
@@ -204,12 +712,29 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
         encoding="utf-8",
     )
 
-    print(f"[AIResearch Catalog] Indexed {len(entries)} published paper(s) -> {out_json}")
+    # Atom feed, Sitemap, and dynamic llms.txt
+    (docs_dir / "feed.xml").write_text(
+        build_atom_feed(entries, journal_title, journal_subtitle, portal_url, generated_at),
+        encoding="utf-8",
+    )
+    (docs_dir / "sitemap.xml").write_text(
+        build_sitemap_xml(entries, portal_url, generated_date),
+        encoding="utf-8",
+    )
+    (docs_dir / "llms.txt").write_text(
+        build_llms_txt(entries, repo_slug, portal_url, journal_title, journal_subtitle),
+        encoding="utf-8",
+    )
+
+    print(
+        f"[AIResearch Catalog] Indexed {len(entries)} paper(s) -> {out_json}, "
+        f"landing pages, feed.xml, sitemap.xml & llms.txt"
+    )
     return catalog
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build reader portal JSON catalog.")
+    parser = argparse.ArgumentParser(description="Build reader portal JSON catalog, SEO pages, Atom feed & sitemap.")
     parser.add_argument("--config", type=Path, default=Path("config/journal_config.yaml"))
     parser.add_argument("--docs-dir", type=Path, default=Path("docs"))
     args = parser.parse_args()

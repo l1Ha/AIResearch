@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>在线投稿与版权确权系统 — AIResearch 开放科研期刊</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <header class="masthead">
@@ -44,7 +44,7 @@
             <input type="file" id="paper-file-input" accept=".md,.pdf,.docx" hidden />
             <div class="dropzone-icon">📄</div>
             <div class="dropzone-title">点击选择论文文件，或将 <code>.md</code> / <code>.pdf</code> / <code>.docx</code> 拖拽至此</div>
-            <div class="dropzone-hint">支持 Markdown 学术稿、编译好的 PDF 论文或 Microsoft Word (.docx) 文稿</div>
+            <div class="dropzone-hint">支持 Markdown 学术稿、编译好的 PDF 论文或 Microsoft Word / WPS / Google Docs (.docx) 文稿</div>
           </div>
 
           <div id="file-summary-card" class="file-summary-card hidden">
@@ -62,7 +62,13 @@
 
           <div id="manuscript-preview-wrap" class="preview-wrap hidden">
             <div class="preview-bar">
-              <strong>📖 稿件内容实时解析预览</strong>
+              <div style="display:flex;align-items:center;gap:10px">
+                <strong>📖 稿件内容实时解析预览</strong>
+                <span id="md-preview-toggle" class="hidden" style="display:inline-flex;gap:4px">
+                  <button type="button" class="cite-tab active" data-md-mode="rendered">渲染视图</button>
+                  <button type="button" class="cite-tab" data-md-mode="raw">源码视图</button>
+                </span>
+              </div>
               <span id="preview-char-count" class="muted-text"></span>
             </div>
             <div id="manuscript-preview-box" class="preview-box prose"></div>
@@ -75,7 +81,7 @@
             <span class="step-num">2</span>
             <div>
               <h2 class="step-title">论文基本信息与作者联络邮箱</h2>
-              <p class="step-desc">请填写真实有效的通讯作者联系邮箱，用于审稿通知、权属确认与读者学术联络。</p>
+              <p class="step-desc">请填写真实有效的通讯作者联系邮箱，用于审稿通知、权属确认与读者学术联络（表单草稿自动本地保存）。</p>
             </div>
           </div>
 
@@ -148,13 +154,13 @@
           </div>
         </section>
 
-        <!-- Step 3: 外部代码与补充材料链接 -->
+        <!-- Step 3: 外部代码、补充数据链接与可选 BibTeX -->
         <section class="form-card">
           <div class="step-header">
             <span class="step-num">3</span>
             <div>
-              <h2 class="step-title">外部代码与数据附件链接（独立开源/专有授权）</h2>
-              <p class="step-desc">无需上传代码文件夹：请提供外部代码或数据集链接。你的代码许可证与论文文本版权相互独立保护。</p>
+              <h2 class="step-title">外部代码/数据附件链接与参考文献 (BibTeX)</h2>
+              <p class="step-desc">无需上传代码文件夹：请提供外部代码或数据集链接（代码许可证与论文文本版权相互独立）。如附带 BibTeX 引用，可在此导入或粘贴。</p>
             </div>
           </div>
 
@@ -186,6 +192,17 @@
               </select>
             </div>
           </div>
+
+          <div class="field-group" style="margin-bottom:0">
+            <div class="label-with-btn">
+              <label for="f-bib">参考文献 BibTeX (Optional <code>references.bib</code>)</label>
+              <div style="display:flex;gap:6px;align-items:center">
+                <input type="file" id="bib-file-input" accept=".bib,.txt" hidden />
+                <button type="button" id="btn-load-bib" class="btn btn-card-secondary" style="padding:4px 10px;font-size:12px">📂 导入 .bib 文件</button>
+              </div>
+            </div>
+            <textarea id="f-bib" rows="4" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px" placeholder="@article{trefethen2000spectral,&#10;  title={Spectral Methods in MATLAB},&#10;  author={Trefethen, Lloyd N.},&#10;  year={2000}&#10;}"></textarea>
+          </div>
         </section>
 
         <!-- Step 4: 知识产权、著作权归属与反抄袭/反盗训声明 -->
@@ -201,7 +218,7 @@
           <div class="field-row-2">
             <div class="field-group">
               <label for="f-copyright-holder">著作权持有人署名 (Copyright Holder) <span class="req">*</span></label>
-              <input type="text" id="f-copyright-holder" required placeholder="例如：2026 张三 & Autonomous Lab" value="2026 The Author(s)" />
+              <input type="text" id="f-copyright-holder" required placeholder="例如：2026 张三 & Autonomous Lab" />
               <span class="field-hint">将印制在发表页面顶部 `© Copyright Holder` 处</span>
             </div>
             <div class="field-group">
@@ -233,7 +250,7 @@
 
           <label class="pledge-box">
             <input type="checkbox" id="f-pledge" required />
-            <span><strong>原创性、知识产权合规与真实性承诺（必选）：</strong>我确认 ① 本文系原创成果，未抄袭、洗稿或侵犯任何第三方著作权/保密协议，也未违反他刊排他版权；② AI 推导与写作中所引用的全部前人理论、算法、开源代码与数据集均已按许可证完整署名引用；③ 所有实验数据与所留通讯邮箱真实可核验。</span>
+            <span><strong>原创性、知识产权合规与真实性承诺（必选）：</strong>我确认 ① 本文系原创成果，未抄袭、洗稿或侵犯任何第三方著作权/保密协议，也未违反他刊排他版权；② AI 推导与写作中所引用的全部前人理论、算法、开源代码与数据均已按许可证完整署名引用；③ 所有实验数据与所留通讯邮箱真实可核验。</span>
           </label>
         </section>
       </div>
@@ -241,12 +258,19 @@
       <!-- 右侧实时预检与提交控制栏 -->
       <aside class="submit-side-col">
         <div class="sticky-panel form-card">
-          <h3 style="margin-top:0">⚖️ 投稿与版权实时预检</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="margin:0">⚖️ 投稿与版权实时预检</h3>
+            <button type="button" id="btn-reset-draft" class="btn btn-card-secondary" style="padding:4px 9px;font-size:11.5px">清空草稿</button>
+          </div>
+          <div id="draft-status" class="muted-text" style="margin-bottom:10px">草稿自动保存于浏览器本地</div>
           <ul id="precheck-list" class="precheck-list"></ul>
 
           <div id="submit-actions-box" class="submit-actions-box">
             <button type="submit" id="btn-direct-submit" class="btn btn-submit-main">
               📤 确权上传稿件并提交审稿
+            </button>
+            <button type="button" id="btn-server-validate" class="btn btn-card-secondary hidden" style="width:100%">
+              🔍 服务器端深度预检（查重与链接探测）
             </button>
             <button type="button" id="btn-download-pkg" class="btn btn-card-secondary" style="width:100%">
               📥 导出含指纹的 metadata.yaml
@@ -272,6 +296,6 @@
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="submit.js"></script>
+  <script src="submit.js?v=3"></script>
 </body>
 </html>

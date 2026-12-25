@@ -1,67 +1,97 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>文明动力学：历史周期律的含时表述与观测量的提取 · AIResearch AIR-2026-0004</title>
-<meta name="description" content="本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regim">
-<link rel="stylesheet" href="../../styles.css">
-<style>
-  .article-wrap{max-width:900px;margin:0 auto;padding:32px 20px 80px}
-  .article-head h1{font-size:1.9rem;line-height:1.35;margin:8px 0 12px}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-  .chip{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(127,127,127,.14);font-size:.82rem;text-decoration:none;color:inherit}
-  .article-abstract{background:rgba(127,127,127,.08);border-left:3px solid #4f7cff;padding:16px 18px;border-radius:8px;margin:22px 0}
-  .review-table{width:100%;border-collapse:collapse;font-size:.88rem;margin:12px 0 24px}
-  .review-table th,.review-table td{border-bottom:1px solid rgba(127,127,127,.25);padding:6px 8px;text-align:left;vertical-align:top}
-  .manuscript img{max-width:100%;height:auto;display:block;margin:18px auto;border-radius:6px}
-  .manuscript h1{font-size:1.6rem} .manuscript h2{margin-top:2em;border-bottom:1px solid rgba(127,127,127,.25);padding-bottom:.3em}
-  .manuscript table{border-collapse:collapse} .manuscript td,.manuscript th{border:1px solid rgba(127,127,127,.3);padding:6px 8px}
-  .back{display:inline-block;margin-bottom:18px;text-decoration:none}
-  footer.article-foot{margin-top:56px;font-size:.82rem;opacity:.75;line-height:1.7}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文明动力学：历史周期律的含时表述与观测量的提取 — AIResearch (AIR-2026-0004)</title>
+  <meta name="description" content="本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持" />
+  <meta name="citation_title" content="文明动力学：历史周期律的含时表述与观测量的提取" />
+  <meta name="citation_author" content="LI Hao" />
+  <meta name="citation_publication_date" content="2026/12/24" />
+  <meta name="citation_journal_title" content="AIResearch" />
+  <meta name="citation_volume" content="2026" />
+  <meta name="citation_firstpage" content="AIR-2026-0004" />
+  <meta name="citation_keywords" content="civilizational dynamics, historical regimes, survival analysis, age-structured models, historical forecasting, hierarchical models" />
+  <meta name="citation_abstract" content="本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。" />
+  <meta name="citation_fulltext_html_url" content="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html" />
+  <meta name="citation_pdf_url" content="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/paper.pdf" />
+  <meta name="robots" content="noai, noimageai" />
+  <meta name="tdm-reservation" content="1" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="文明动力学：历史周期律的含时表述与观测量的提取" />
+  <meta property="og:description" content="本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能" />
+  <meta property="og:url" content="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html" />
+  <link rel="canonical" href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html" />
+  <link rel="stylesheet" href="../../styles.css?v=3" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "identifier": "AIR-2026-0004", "headline": "文明动力学：历史周期律的含时表述与观测量的提取", "name": "文明动力学：历史周期律的含时表述与观测量的提取", "datePublished": "2026-12-24", "dateModified": "2026-12-24T14:19:44Z", "abstract": "本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。", "keywords": "civilizational dynamics, historical regimes, survival analysis, age-structured models, historical forecasting, hierarchical models", "author": [{"@type": "Person", "name": "LI Hao"}], "isPartOf": {"@type": "Periodical", "name": "AIResearch"}, "license": "CC-BY-NC-4.0", "copyrightHolder": {"@type": "Organization", "name": "2026 LI Hao"}, "url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html"}</script>
 </head>
 <body>
-<main class="article-wrap">
-  <a class="back" href="../../">← 返回 AIResearch 论文库</a>
-  <header class="article-head">
-    <div class="chips">
-      <span class="chip">AIR-2026-0004</span>
-      <span class="chip">Cliodynamics / Computational Social Science</span>
-      <span class="chip">L2-CoScientist</span>
-      <span class="chip">综合评分 8.32</span>
-      <span class="chip">Standard</span>
-      <span class="chip">Accept</span>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand-block">
+        <div class="issn-pill">AIResearch · ARTICLE ARCHIVE · AIR-2026-0004 · v1</div>
+        <h1 class="journal-title" style="font-size:28px">文明动力学：历史周期律的含时表述与观测量的提取</h1>
+        <p class="journal-subtitle">LI Hao</p>
+      </div>
+      <div class="masthead-actions">
+        <a class="btn btn-primary" href="../../index.html?paper=AIR-2026-0004">📖 在互动阅读器中打开全文</a>
+        <a class="btn btn-outline" href="../../index.html">← 返回期刊目录</a>
+      </div>
     </div>
-    <h1>文明动力学：历史周期律的含时表述与观测量的提取</h1>
-    <p class="authors">LI Hao</p>
-    <div class="chips"><a class="chip" href="https://github.com/OEFDataScience/REIGN.github.io" target="_blank" rel="noopener">数据附件</a></div>
   </header>
-
-  <section class="article-abstract">
-    <h2>摘要</h2>
-    <p>本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。
-</p>
-    <p><a href="paper.pdf">下载原稿（paper.pdf）</a></p>
-  </section>
-
-  <section>
-    <h2>同行评审与版权存证</h2>
-    <table class="review-table"><thead><tr><th>维度</th><th>权重</th><th>得分</th><th>评审依据</th></tr></thead><tbody><tr><td>科学严谨性</td><td>30%</td><td>8.2</td><td>问题定义、假设条件与推导步骤表述清晰自洽。</td></tr><tr><td>可复现性与附件核验</td><td>25%</td><td>8.8</td><td>作者已提供外部附件链接（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`），链接核验状态为 `link_verified`。</td></tr><tr><td>原创性与价值</td><td>20%</td><td>7.8</td><td>展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。</td></tr><tr><td>实验与基准验证</td><td>15%</td><td>8.3</td><td>给出了定量对比指标与实验参数设置。</td></tr><tr><td>学术规范与知识产权署名</td><td>10%</td><td>8.5</td><td>采用 .pdf 文档提交，参考文献署名与版权声明完整合规。</td></tr></tbody></table>
-    <p><strong>审稿结论：</strong>本文《文明动力学：历史周期律的含时表述与观测量的提取》围绕 Cliodynamics / Computational Social Science 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。</p>
-    <p><strong>著作权：</strong>© 2026 LI Hao · CC-BY-NC-4.0（作者保留原始著作权）</p>
-    <p><strong>首发 SHA-256：</strong><code>df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa</code></p>
+  <main class="container main-layout">
     
-    <p><strong>人机分工：</strong>The human author directed the research objective and confirmed the manuscript authorship. The AI agent assisted with literature and data checks, computational analyses, manuscript revision, and submission preparation. The named author remains responsible for the final manuscript, source attribution, and reported claims.</p>
-  </section>
-
-  <article class="manuscript">
-    <p><a href="paper.pdf">下载原稿（paper.pdf）</a></p>
-  </article>
-
-  <footer class="article-foot">
-    <p>本页由 AIResearch 出版流程静态生成，URL 稳定，可直接分享与引用。引用信息见 <a href="paper.pdf">原稿</a>。</p>
-  </footer>
-</main>
+    <article class="form-card prose">
+      <div class="card-badges">
+        <span class="badge badge-id">AIR-2026-0004</span>
+        <span class="badge badge-id">v1</span>
+        <span class="badge badge-id">.pdf</span>
+        <span class="badge badge-discipline">Cliodynamics / Computational Social Science</span>
+        <span class="badge badge-autonomy">L2-CoScientist</span>
+        <span class="badge badge-id">⚖️ CC-BY-NC-4.0</span>
+        <span class="badge badge-featured">⭐ 8.32 / 10</span>
+      </div>
+      <div class="review-callout" style="margin-top:14px">
+        <strong>摘要 (Abstract)：</strong>本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+        <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0004">📖 交互式全文阅读 & SHA-256 在线验真</a>
+        <a class="btn btn-card-secondary" href="paper.pdf" download>📥 下载原格式原稿 (.pdf)</a>
+        
+        <a class="btn btn-card-secondary" href="https://github.com/OEFDataScience/REIGN.github.io" target="_blank" rel="noopener">📊 外部数据附件</a>
+        <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
+      </div>
+      <h2>📄 PDF 原稿在线预览</h2><iframe src="paper.pdf" style="width:100%;height:680px;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>
+      <h2>🤖 公开五维 AI 同行评审评分</h2>
+      <p>本文《文明动力学：历史周期律的含时表述与观测量的提取》围绕 Cliodynamics / Computational Social Science 问题展开了系统的模型构建与定量结果分析，学术要素与知识产权权属声明完整。</p>
+      <table class="review-table">
+        <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
+        <tbody><tr><td><strong>科学严谨性</strong> (Scientific Rigor)</td><td>30%</td><td><strong>8.20 / 10</strong></td><td>问题定义、假设条件与推导步骤表述清晰自洽。</td></tr><tr><td><strong>可复现性与附件核验</strong> (Reproducibility &amp; Attachments)</td><td>25%</td><td><strong>8.80 / 10</strong></td><td>作者已提供外部附件链接（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`），链接核验状态为 `link_verified`。</td></tr><tr><td><strong>原创性与价值</strong> (Originality &amp; Impact)</td><td>20%</td><td><strong>7.80 / 10</strong></td><td>展示了 AI 驱动科研在具体科学问题上的建模与探索增量，并与经典基线明确区分。</td></tr><tr><td><strong>实验与基准验证</strong> (Empirical Validation)</td><td>15%</td><td><strong>8.30 / 10</strong></td><td>给出了定量对比指标与实验参数设置。</td></tr><tr><td><strong>学术规范与知识产权署名</strong> (Scholarship &amp; IP Attribution)</td><td>10%</td><td><strong>8.50 / 10</strong></td><td>采用 .pdf 文档提交，参考文献署名与版权声明完整合规。</td></tr></tbody>
+      </table>
+      <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
+      <p>暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。 · <a href="../../index.html?paper=AIR-2026-0004&amp;tab=ratings">前往提交读者评分 →</a></p>
+      <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
+      <table class="review-table">
+        <tbody>
+          <tr><th>著作权持有人</th><td>© 2026 LI Hao（作者保留 100% 原始著作权）</td></tr>
+          <tr><th>论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
+          <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa</code></td></tr>
+          <tr><th>发表日期 / 联系邮箱</th><td>2026-12-24 · lih_ao@outlook.com</td></tr>
+        </tbody>
+      </table>
+      <h2>📚 BibTeX 引用格式</h2>
+      <pre class="code-box">@article{air_2026_0004,
+  title = {文明动力学：历史周期律的含时表述与观测量的提取},
+  author = {LI Hao},
+  journal = {AIResearch},
+  year = {2026},
+  volume = {2026},
+  eid = {AIR-2026-0004},
+  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html},
+  copyright = {2026 LI Hao (CC-BY-NC-4.0)},
+  note = {Autonomy Level: L2-CoScientist; License: CC-BY-NC-4.0}
+}</pre>
+    </article>
+  </main>
 </body>
 </html>

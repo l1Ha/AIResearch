@@ -1,28 +1,51 @@
 #!/usr/bin/env python3
-"""AIResearch Direct Web Upload & Submission Portal Server.
+"""AIResearch Direct Web Upload, Validation, SHA-256 Verification, Anti-Abuse Reader Rating
+& Submission Portal Server.
 
 Serves the Reader Portal (`/` -> `docs/index.html`) and the Online Submission Webpage
-(`/submit.html` -> `docs/submit.html`), AND provides `POST /api/submit` so authors can
-directly upload `*.md`, `*.pdf`, or `*.docx` files + metadata in their browser without Git!
-
-When `--push-github` is enabled (and `gh` CLI is logged in), every valid browser upload
-automatically creates a branch `submit/<slug>`, pushes the manuscript + `metadata.yaml`
-to `l1Ha/AIResearch`, and opens an AI Peer Review Pull Request!
+(`/submit.html` -> `docs/submit.html`), AND provides REST APIs:
+  - `GET  /api/health`          : Gateway health and mode capabilities
+  - `GET  /api/papers`          : Machine-readable published catalog JSON
+  - `POST /api/validate`        : Authoritative server-side pre-flight validation (no disk mutation)
+  - `GET|POST /api/verify`      : Cryptographic SHA-256 manuscript priority verification against published archive
+  - `GET  /api/rate/challenge`  : Issue HMAC-signed, single-use SHA-256 Proof-of-Work challenge for reader ratings
+  - `GET  /api/ratings`         : Fetch live anti-abuse reader rating summary & reviews for an article
+  - `POST /api/rate`            : Submit reader rating protected by PoW + IP rate limit + honeypot + 1-voter-1-vote upsert
+  - `POST /api/submit`          : Direct *.md / *.pdf / *.docx upload (+ optional BibTeX) and automated GitHub PR creation
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import datetime as dt
 import functools
+import hashlib
+import hmac
 import http.server
 import json
+import os
 import re
+import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
+import threading
+import time
+import uuid
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
+from build_catalog import build_catalog
+from reader_ratings import (
+    aggregate_ratings,
+    load_article_ratings_ledger,
+    load_rating_config,
+    upsert_reader_rating,
+)
 from run_code_audit import run_code_audit
 from validate_submission import validate_submission
 from yaml_util import dump_yaml_file
@@ -30,18 +53,211 @@ from yaml_util import dump_yaml_file
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DOCS_DIR = REPO_ROOT / "docs"
 CONFIG_PATH = REPO_ROOT / "config" / "journal_config.yaml"
+GIT_LOCK = threading.Lock()
+RATING_LOCK = threading.Lock()
 
 
 def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=REPO_ROOT, text=True, capture_output=True, check=check)
 
 
+def safe_submission_slug(raw_value: Any) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9\-]+", "-", str(raw_value or "")).strip("-")[:64].strip("-")
+    if not cleaned:
+        ym = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
+        cleaned = f"{ym}-submission-{uuid.uuid4().hex[:6]}"
+    return cleaned
+
+
+def allocate_unique_submission_dir(submissions_root: Path, slug: str) -> tuple[str, Path]:
+    submissions_root.mkdir(parents=True, exist_ok=True)
+    root_resolved = submissions_root.resolve()
+    candidate_slug = slug
+    candidate_dir = (root_resolved / candidate_slug).resolve()
+    if candidate_dir.parent != root_resolved or not candidate_slug:
+        raise ValueError("Invalid submission slug.")
+    if candidate_dir.exists():
+        candidate_slug = f"{slug[:56]}-{uuid.uuid4().hex[:6]}"
+        candidate_dir = (root_resolved / candidate_slug).resolve()
+    if candidate_dir.parent != root_resolved:
+        raise ValueError("Resolved submission path escaped submissions root.")
+    return candidate_slug, candidate_dir
+
+
+def verify_sha256_against_published(
+    published_root: Path,
+    sha256_hex: str,
+    article_id: str | None = None,
+) -> dict[str, Any]:
+    target = sha256_hex.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", target):
+        return {"ok": False, "error": "Invalid SHA-256 hex digest (expected 64 lowercase hex characters)."}
+
+    matches: list[dict[str, Any]] = []
+    if published_root.is_dir():
+        dirs = [published_root / article_id] if article_id else sorted(published_root.iterdir())
+        for pub_dir in dirs:
+            rec_file = pub_dir / "publication_record.json"
+            if not pub_dir.is_dir() or not rec_file.is_file():
+                continue
+            try:
+                rec = json.loads(rec_file.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            art_id = str(rec.get("article_id") or pub_dir.name)
+            cur_sha = str(rec.get("manuscript_sha256") or "").strip().lower()
+            if cur_sha == target:
+                matches.append(
+                    {
+                        "article_id": art_id,
+                        "version": int(rec.get("version", 1)),
+                        "status": rec.get("status", "published"),
+                        "title": (rec.get("metadata") or {}).get("title", ""),
+                        "published_at": rec.get("published_at", ""),
+                        "copyright_holder": (rec.get("copyright") or {}).get("holder", ""),
+                        "paper_license": (rec.get("copyright") or {}).get("paper_license", ""),
+                    }
+                )
+                continue
+            for hist in rec.get("version_history") or []:
+                if str(hist.get("manuscript_sha256") or "").strip().lower() == target:
+                    matches.append(
+                        {
+                            "article_id": art_id,
+                            "version": int(hist.get("version", 1)),
+                            "status": rec.get("status", "published"),
+                            "title": (rec.get("metadata") or {}).get("title", ""),
+                            "published_at": hist.get("published_at", rec.get("published_at", "")),
+                            "copyright_holder": (rec.get("copyright") or {}).get("holder", ""),
+                            "paper_license": (rec.get("copyright") or {}).get("paper_license", ""),
+                        }
+                    )
+                    break
+
+    return {
+        "ok": True,
+        "sha256": target,
+        "article_id_filter": article_id,
+        "matched": len(matches) > 0,
+        "matches": matches,
+    }
+
+
+def _count_leading_zero_bits(digest: bytes) -> int:
+    bits = 0
+    for byte in digest:
+        if byte == 0:
+            bits += 8
+        else:
+            bits += 8 - byte.bit_length()
+            break
+    return bits
+
+
+class RatingAntiAbuseGuard:
+    """In-memory Proof-of-Work challenge issuer, single-use nonce store, and per-IP rate limiter."""
+
+    def __init__(self, secret_key: bytes | None = None) -> None:
+        self._secret = secret_key or os.environ.get("RATING_SECRET_KEY", "").encode("utf-8") or secrets.token_bytes(32)
+        self._lock = threading.Lock()
+        self._used_nonces: dict[str, float] = {}
+        self._ip_events: dict[str, list[float]] = defaultdict(list)
+
+    def _sign(self, payload_str: str) -> str:
+        return hmac.new(self._secret, payload_str.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def make_voter_key(self, client_ip: str, user_agent: str, client_fp: str = "") -> str:
+        raw = f"{client_ip}|{user_agent.strip()[:120]}|{client_fp.strip()[:64]}"
+        return "gw:" + hmac.new(self._secret, raw.encode("utf-8"), hashlib.sha256).hexdigest()[:20]
+
+    def issue_challenge(self, article_id: str, difficulty_bits: int = 14, ttl_seconds: int = 180) -> dict[str, Any]:
+        nonce = secrets.token_hex(12)
+        expires_at = int(time.time()) + ttl_seconds
+        payload_str = f"{article_id}|{nonce}|{difficulty_bits}|{expires_at}"
+        sig = self._sign(payload_str)
+        return {
+            "article_id": article_id,
+            "nonce": nonce,
+            "difficulty_bits": difficulty_bits,
+            "expires_at": expires_at,
+            "token": f"{payload_str}|{sig}",
+        }
+
+    def verify_and_consume_pow(self, token: str, article_id: str, solution: str) -> tuple[bool, str]:
+        parts = str(token or "").split("|")
+        if len(parts) != 5:
+            return False, "Invalid Proof-of-Work challenge token."
+        tok_art, nonce, diff_s, exp_s, sig = parts
+        if tok_art != article_id:
+            return False, "Proof-of-Work challenge does not match target article_id."
+        payload_str = f"{tok_art}|{nonce}|{diff_s}|{exp_s}"
+        expected_sig = self._sign(payload_str)
+        if not hmac.compare_digest(sig, expected_sig):
+            return False, "Invalid Proof-of-Work challenge signature."
+
+        now = time.time()
+        try:
+            difficulty = int(diff_s)
+            expires_at = int(exp_s)
+        except ValueError:
+            return False, "Corrupted Proof-of-Work metadata."
+        if now > expires_at:
+            return False, "Proof-of-Work challenge expired; please request a fresh challenge."
+
+        sol_str = str(solution or "").strip()
+        if not sol_str or len(sol_str) > 64:
+            return False, "Missing or invalid Proof-of-Work solution."
+
+        digest = hashlib.sha256(f"{nonce}:{article_id}:{sol_str}".encode("utf-8")).digest()
+        if _count_leading_zero_bits(digest) < difficulty:
+            return False, f"Proof-of-Work solution failed difficulty check ({difficulty} leading zero bits)."
+
+        with self._lock:
+            # Prune expired used nonces
+            expired = [n for n, exp in self._used_nonces.items() if exp < now]
+            for n in expired:
+                self._used_nonces.pop(n, None)
+            if nonce in self._used_nonces:
+                return False, "Proof-of-Work challenge already consumed (replay blocked)."
+            self._used_nonces[nonce] = float(expires_at)
+
+        return True, ""
+
+    def check_and_record_ip_rate(
+        self,
+        client_ip: str,
+        max_per_hour: int = 5,
+        cooldown_seconds: int = 30,
+    ) -> tuple[bool, str]:
+        now = time.time()
+        hour_ago = now - 3600.0
+        with self._lock:
+            history = [t for t in self._ip_events[client_ip] if t >= hour_ago]
+            self._ip_events[client_ip] = history
+            if history and (now - history[-1]) < cooldown_seconds:
+                wait_s = int(cooldown_seconds - (now - history[-1])) + 1
+                return False, f"Too fast: please wait {wait_s}s before submitting another rating."
+            if len(history) >= max_per_hour:
+                return False, f"Rate limit exceeded: max {max_per_hour} ratings per hour from this network."
+            history.append(now)
+        return True, ""
+
+
+DEFAULT_RATING_GUARD = RatingAntiAbuseGuard()
+
+
 class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
     push_github: bool = False
+    probe_links: bool = False
     upstream_repo: str = "l1Ha/AIResearch"
+    repo_root: Path = REPO_ROOT
+    docs_dir: Path = DOCS_DIR
+    config_path: Path = CONFIG_PATH
+    rating_guard: RatingAntiAbuseGuard = DEFAULT_RATING_GUARD
+    rebuild_catalog_on_rate: bool = True
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, directory=str(DOCS_DIR), **kwargs)
+        super().__init__(*args, directory=str(self.docs_dir), **kwargs)
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -54,126 +270,382 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _read_json_body(self, max_bytes: int = 35 * 1024 * 1024) -> dict[str, Any] | None:
+        content_len = int(self.headers.get("Content-Length", "0"))
+        if content_len <= 0 or content_len > max_bytes:
+            self._send_json(400, {"ok": False, "error": "Payload size invalid or exceeds 25 MB file limit."})
+            return None
+        try:
+            data = json.loads(self.rfile.read(content_len).decode("utf-8"))
+        except Exception as exc:
+            self._send_json(400, {"ok": False, "error": f"Malformed JSON payload: {exc}"})
+            return None
+        if not isinstance(data, dict):
+            self._send_json(400, {"ok": False, "error": "JSON body must be an object."})
+            return None
+        return data
+
+    def _client_ip(self) -> str:
+        forwarded = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        return forwarded or (self.client_address[0] if self.client_address else "127.0.0.1")
+
+    def _stage_payload_files(self, body: dict[str, Any], target_dir: Path) -> tuple[str, dict[str, Any], str]:
+        orig_filename = Path(str(body.get("filename", "paper.md"))).name
+        ext = Path(orig_filename).suffix.lower()
+        if ext not in {".md", ".pdf", ".docx"}:
+            raise ValueError(f"Unsupported file format '{ext}'. Use .md, .pdf, or .docx.")
+        file_b64 = body.get("file_base64")
+        if not isinstance(file_b64, str) or not file_b64:
+            raise ValueError("Missing base64-encoded manuscript file.")
+        file_bytes = base64.b64decode(file_b64)
+        meta = body.get("metadata")
+        if not isinstance(meta, dict):
+            raise ValueError("Missing structured metadata.")
+        meta = json.loads(json.dumps(meta))  # Deep copy
+
+        paper_filename = f"paper{ext}"
+        meta["paper_file"] = paper_filename
+        (target_dir / paper_filename).write_bytes(file_bytes)
+        computed_sha = hashlib.sha256(file_bytes).hexdigest()
+
+        bib_text = str(body.get("references_bib") or "").strip()
+        if bib_text:
+            (target_dir / "references.bib").write_text(bib_text + "\n", encoding="utf-8")
+            meta["bib_file"] = "references.bib"
+
+        dump_yaml_file(meta, target_dir / "metadata.yaml")
+        return paper_filename, meta, computed_sha
+
     def do_OPTIONS(self) -> None:
         self._send_json(200, {"ok": True})
 
     def do_GET(self) -> None:
-        if self.path.split("?")[0] == "/api/health":
+        parsed = urlparse(self.path)
+        path = parsed.path
+
+        if path == "/api/health":
             self._send_json(
                 200,
                 {
                     "ok": True,
-                    "service": "AIResearch Direct Submission Gateway",
+                    "service": "AIResearch Direct Submission, Rating & Verification Gateway",
                     "push_github": self.push_github,
+                    "probe_links": self.probe_links,
                     "upstream_repo": self.upstream_repo,
+                    "endpoints": [
+                        "/api/health",
+                        "/api/papers",
+                        "/api/validate",
+                        "/api/verify",
+                        "/api/rate/challenge",
+                        "/api/ratings",
+                        "/api/rate",
+                        "/api/submit",
+                    ],
                 },
             )
             return
+
+        if path == "/api/papers":
+            catalog_path = self.docs_dir / "data" / "papers.json"
+            if not catalog_path.is_file():
+                self._send_json(404, {"ok": False, "error": "Catalog papers.json not built yet."})
+                return
+            self._send_json(200, json.loads(catalog_path.read_text(encoding="utf-8")))
+            return
+
+        if path == "/api/verify":
+            qs = parse_qs(parsed.query)
+            sha_hex = (qs.get("sha256") or [""])[0]
+            art_id = (qs.get("article_id") or [None])[0]
+            result = verify_sha256_against_published(self.repo_root / "published", sha_hex, article_id=art_id)
+            self._send_json(200 if result.get("ok") else 400, result)
+            return
+
+        if path == "/api/rate/challenge":
+            qs = parse_qs(parsed.query)
+            art_id = str((qs.get("article_id") or [""])[0]).strip().upper()
+            if not re.fullmatch(r"[A-Z]+-\d{4}-\d{4}", art_id):
+                self._send_json(400, {"ok": False, "error": "Invalid or missing article_id."})
+                return
+            rating_cfg = load_rating_config(self.config_path)
+            diff_bits = int(rating_cfg.get("gateway_pow_difficulty_bits", 14))
+            challenge = self.rating_guard.issue_challenge(art_id, difficulty_bits=diff_bits)
+            self._send_json(200, {"ok": True, **challenge})
+            return
+
+        if path == "/api/ratings":
+            qs = parse_qs(parsed.query)
+            art_id = str((qs.get("article_id") or [""])[0]).strip().upper()
+            pub_dir = self.repo_root / "published" / art_id
+            if not art_id or not (pub_dir / "publication_record.json").is_file():
+                self._send_json(404, {"ok": False, "error": f"Published article '{art_id}' not found."})
+                return
+            rating_cfg = load_rating_config(self.config_path)
+            ledger = load_article_ratings_ledger(pub_dir)
+            raw_ratings = ledger.get("ratings") or []
+            summary = aggregate_ratings(
+                raw_ratings,
+                rating_cfg,
+                rejected_attempts=int(ledger.get("rejected_attempts", 0)),
+            )
+            public_reviews = [
+                {
+                    "display_name": r.get("display_name", "Reader"),
+                    "score": r.get("score", 0),
+                    "subscores": r.get("subscores") or {},
+                    "comment": r.get("comment", ""),
+                    "trust_tier": r.get("trust_tier", "verified_gateway"),
+                    "trust_weight": r.get("trust_weight", 0.6),
+                    "source": r.get("source", "gateway"),
+                    "updated_at": r.get("updated_at") or r.get("created_at") or "",
+                }
+                for r in sorted(
+                    raw_ratings,
+                    key=lambda x: str(x.get("updated_at") or x.get("created_at") or ""),
+                    reverse=True,
+                )
+            ]
+            self._send_json(200, {"ok": True, "article_id": art_id, "reader_ratings": {**summary, "reviews": public_reviews}})
+            return
+
         super().do_GET()
 
     def do_POST(self) -> None:
-        if self.path.split("?")[0] != "/api/submit":
+        path = urlparse(self.path).path
+
+        if path == "/api/verify":
+            body = self._read_json_body()
+            if body is None:
+                return
+            sha_hex = str(body.get("sha256") or "").strip()
+            if not sha_hex and isinstance(body.get("file_base64"), str):
+                try:
+                    raw = base64.b64decode(body["file_base64"])
+                    sha_hex = hashlib.sha256(raw).hexdigest()
+                except Exception as exc:
+                    self._send_json(400, {"ok": False, "error": f"Invalid file_base64: {exc}"})
+                    return
+            art_id = str(body.get("article_id") or "").strip() or None
+            result = verify_sha256_against_published(self.repo_root / "published", sha_hex, article_id=art_id)
+            self._send_json(200 if result.get("ok") else 400, result)
+            return
+
+        if path == "/api/rate":
+            body = self._read_json_body(max_bytes=64 * 1024)
+            if body is None:
+                return
+            # 1. Honeypot trap for automated spam bots
+            if str(body.get("website") or "").strip():
+                self._send_json(400, {"ok": False, "error": "Automated bot submission rejected."})
+                return
+
+            art_id = str(body.get("article_id") or "").strip().upper()
+            if not re.fullmatch(r"[A-Z]+-\d{4}-\d{4}", art_id):
+                self._send_json(400, {"ok": False, "error": "Invalid article_id."})
+                return
+
+            # 2. Verify signed single-use SHA-256 Proof-of-Work challenge
+            pow_ok, pow_err = self.rating_guard.verify_and_consume_pow(
+                token=str(body.get("challenge_token") or ""),
+                article_id=art_id,
+                solution=str(body.get("pow_solution") or ""),
+            )
+            if not pow_ok:
+                self._send_json(400, {"ok": False, "error": pow_err})
+                return
+
+            # 3. Per-IP sliding-window rate limit & cooldown
+            rating_cfg = load_rating_config(self.config_path)
+            client_ip = self._client_ip()
+            rate_ok, rate_err = self.rating_guard.check_and_record_ip_rate(
+                client_ip,
+                max_per_hour=int(rating_cfg.get("gateway_max_ratings_per_ip_per_hour", 5)),
+                cooldown_seconds=int(rating_cfg.get("gateway_cooldown_seconds", 30)),
+            )
+            if not rate_ok:
+                self._send_json(429, {"ok": False, "error": rate_err})
+                return
+
+            # 4. Salted HMAC voter identity -> 1-voter-1-vote upsert
+            voter_key = self.rating_guard.make_voter_key(
+                client_ip=client_ip,
+                user_agent=str(self.headers.get("User-Agent") or ""),
+                client_fp=str(body.get("client_fingerprint") or ""),
+            )
+            raw_nick = re.sub(r"[^\w\u4e00-\u9fff\-\. ]+", "", str(body.get("display_name") or "")).strip()[:32]
+            display_name = raw_nick or f"Reader-{voter_key[-6:]}"
+
+            with RATING_LOCK:
+                res = upsert_reader_rating(
+                    published_root=self.repo_root / "published",
+                    article_id=art_id,
+                    voter_profile={
+                        "source": "gateway",
+                        "voter_key": voter_key,
+                        "display_name": display_name,
+                    },
+                    score=body.get("score", 0),
+                    comment=str(body.get("comment") or ""),
+                    config_path=self.config_path,
+                    subscores=body.get("subscores") if isinstance(body.get("subscores"), dict) else None,
+                )
+                if not res.get("accepted"):
+                    self._send_json(400, {"ok": False, "error": res.get("error", "Rating rejected.")})
+                    return
+
+                if self.rebuild_catalog_on_rate:
+                    try:
+                        build_catalog(self.config_path, self.docs_dir)
+                    except Exception:
+                        pass
+
+                ledger = load_article_ratings_ledger(self.repo_root / "published" / art_id)
+                public_reviews = [
+                    {
+                        "display_name": r.get("display_name", "Reader"),
+                        "score": r.get("score", 0),
+                        "subscores": r.get("subscores") or {},
+                        "comment": r.get("comment", ""),
+                        "trust_tier": r.get("trust_tier", "verified_gateway"),
+                        "trust_weight": r.get("trust_weight", 0.6),
+                        "source": r.get("source", "gateway"),
+                        "updated_at": r.get("updated_at") or r.get("created_at") or "",
+                    }
+                    for r in sorted(
+                        ledger.get("ratings") or [],
+                        key=lambda x: str(x.get("updated_at") or x.get("created_at") or ""),
+                        reverse=True,
+                    )
+                ]
+
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "action": res["action"],
+                    "article_id": art_id,
+                    "reader_ratings": {**res["summary"], "reviews": public_reviews},
+                },
+            )
+            return
+
+        if path == "/api/validate":
+            body = self._read_json_body()
+            if body is None:
+                return
+            try:
+                with tempfile.TemporaryDirectory(prefix="airesearch_val_") as tmp:
+                    tmp_dir = Path(tmp)
+                    _, _, computed_sha = self._stage_payload_files(body, tmp_dir)
+                    val = validate_submission(tmp_dir, self.config_path)
+                    att = run_code_audit(tmp_dir, self.config_path, probe_network=self.probe_links)
+                ok = bool(val["valid"]) and att["status"] != "broken_link"
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "valid": ok,
+                        "computed_sha256": computed_sha,
+                        "validation": val,
+                        "attachment_audit": att,
+                    },
+                )
+            except ValueError as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        if path != "/api/submit":
             self._send_json(404, {"ok": False, "error": "Unknown endpoint"})
             return
 
+        body = self._read_json_body()
+        if body is None:
+            return
+
+        sub_dir: Path | None = None
+        submissions_root = (self.repo_root / "submissions").resolve()
         try:
-            content_len = int(self.headers.get("Content-Length", "0"))
-            if content_len <= 0 or content_len > 35 * 1024 * 1024:
-                self._send_json(400, {"ok": False, "error": "Payload size invalid or exceeds 25 MB file limit."})
-                return
+            slug = safe_submission_slug(body.get("slug"))
+            raw_slug, sub_dir = allocate_unique_submission_dir(submissions_root, slug)
+            sub_dir.mkdir(parents=True, exist_ok=False)
 
-            body = json.loads(self.rfile.read(content_len).decode("utf-8"))
-            raw_slug = re.sub(r"[^a-zA-Z0-9\-]+", "-", str(body.get("slug", "submission"))).strip("-")
-            orig_filename = Path(str(body.get("filename", "paper.md"))).name
-            ext = Path(orig_filename).suffix.lower()
-            if ext not in {".md", ".pdf", ".docx"}:
-                self._send_json(400, {"ok": False, "error": f"Unsupported file format '{ext}'. Use .md, .pdf, or .docx."})
-                return
+            paper_filename, meta, computed_sha = self._stage_payload_files(body, sub_dir)
 
-            file_bytes = base64.b64decode(body["file_base64"])
-            meta = body.get("metadata")
-            if not isinstance(meta, dict):
-                self._send_json(400, {"ok": False, "error": "Missing structured metadata."})
-                return
-
-            sub_dir = REPO_ROOT / "submissions" / raw_slug
-            sub_dir.mkdir(parents=True, exist_ok=True)
-
-            paper_filename = f"paper{ext}"
-            meta["paper_file"] = paper_filename
-            (sub_dir / paper_filename).write_bytes(file_bytes)
-            dump_yaml_file(meta, sub_dir / "metadata.yaml")
-
-            # Run authoritative server-side validation
-            val = validate_submission(sub_dir, CONFIG_PATH)
+            val = validate_submission(sub_dir, self.config_path)
             if not val["valid"]:
-                import shutil
-
                 shutil.rmtree(sub_dir, ignore_errors=True)
                 self._send_json(400, {"ok": False, "error": "; ".join(val["errors"]), "validation": val})
                 return
 
-            att = run_code_audit(sub_dir, CONFIG_PATH, probe_network=False)
+            att = run_code_audit(sub_dir, self.config_path, probe_network=self.probe_links)
             if att["status"] == "broken_link":
-                import shutil
-
                 shutil.rmtree(sub_dir, ignore_errors=True)
-                self._send_json(400, {"ok": False, "error": "Invalid external attachment URL format."})
+                self._send_json(
+                    400,
+                    {"ok": False, "error": "Invalid or unreachable external attachment URL.", "attachment_audit": att},
+                )
                 return
 
-            rel_sub = str(sub_dir.relative_to(REPO_ROOT))
+            rel_sub = str(sub_dir.relative_to(self.repo_root.resolve()))
             pr_url = ""
             msg = f"稿件已通过预检并保存至 {rel_sub}。"
 
             if self.push_github:
-                branch = f"submit/{raw_slug}"
-                orig_branch = run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip() or "main"
-                try:
-                    run_cmd(["git", "checkout", "-B", branch])
-                    run_cmd(["git", "add", rel_sub])
-                    run_cmd(
-                        [
-                            "git",
-                            "-c",
-                            "user.name=AIResearch Web Portal",
-                            "-c",
-                            "user.email=portal@airesearch.local",
-                            "commit",
-                            "-m",
-                            f"submission(web): {meta.get('title', raw_slug)}",
-                        ]
-                    )
-                    run_cmd(["git", "push", "-u", "origin", branch, "--force"])
-                    authors_str = ", ".join(a.get("name", "") for a in (meta.get("authors") or []))
-                    pr_body = (
-                        f"## 📄 Web Portal Manuscript Submission\n\n"
-                        f"- **Title**: {meta.get('title', '')}\n"
-                        f"- **Corresponding Email**: `{meta.get('corresponding_email', '')}`\n"
-                        f"- **Authors**: {authors_str}\n"
-                        f"- **Manuscript**: `{rel_sub}/{paper_filename}`\n"
-                        f"- **Code Attachment URL**: {(meta.get('attachments') or {}).get('code_url') or 'None'}\n"
-                    )
-                    pr_res = run_cmd(
-                        [
-                            "gh",
-                            "pr",
-                            "create",
-                            "--repo",
-                            self.upstream_repo,
-                            "--base",
-                            "main",
-                            "--head",
-                            branch,
-                            "--title",
-                            f"[Submission] {meta.get('title', raw_slug)}",
-                            "--body",
-                            pr_body,
-                        ]
-                    )
-                    pr_url = pr_res.stdout.strip()
-                    msg = "已成功上传原稿并在 GitHub 自动创建审稿 Pull Request！"
-                finally:
-                    run_cmd(["git", "checkout", orig_branch], check=False)
+                with GIT_LOCK:
+                    branch = f"submit/{raw_slug}"
+                    orig_branch = run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip() or "main"
+                    try:
+                        run_cmd(["git", "checkout", "-B", branch])
+                        run_cmd(["git", "add", rel_sub])
+                        run_cmd(
+                            [
+                                "git",
+                                "-c",
+                                "user.name=AIResearch Web Portal",
+                                "-c",
+                                "user.email=portal@airesearch.local",
+                                "commit",
+                                "-m",
+                                f"submission(web): {meta.get('title', raw_slug)}",
+                            ]
+                        )
+                        run_cmd(["git", "push", "-u", "origin", branch, "--force"])
+                        authors_str = ", ".join(a.get("name", "") for a in (meta.get("authors") or []))
+                        cp = meta.get("copyright") or {}
+                        pr_body = (
+                            f"## 📄 Web Portal Manuscript Submission\n\n"
+                            f"- **Title**: {meta.get('title', '')}\n"
+                            f"- **Corresponding Email**: `{meta.get('corresponding_email', '')}`\n"
+                            f"- **Authors**: {authors_str}\n"
+                            f"- **Copyright**: `© {cp.get('holder', 'The Author(s)')}` (`{cp.get('paper_license', 'CC-BY-NC-4.0')}`)\n"
+                            f"- **SHA-256**: `{computed_sha}`\n"
+                            f"- **Manuscript**: `{rel_sub}/{paper_filename}`\n"
+                            f"- **Code Attachment URL**: {(meta.get('attachments') or {}).get('code_url') or 'None'}\n"
+                        )
+                        pr_res = run_cmd(
+                            [
+                                "gh",
+                                "pr",
+                                "create",
+                                "--repo",
+                                self.upstream_repo,
+                                "--base",
+                                "main",
+                                "--head",
+                                branch,
+                                "--title",
+                                f"[Submission] {meta.get('title', raw_slug)}",
+                                "--body",
+                                pr_body,
+                            ]
+                        )
+                        pr_url = pr_res.stdout.strip()
+                        msg = "已成功上传原稿并在 GitHub 自动创建审稿 Pull Request！"
+                    finally:
+                        run_cmd(["git", "checkout", orig_branch], check=False)
 
             self._send_json(
                 200,
@@ -182,16 +654,23 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                     "slug": raw_slug,
                     "sub_dir": rel_sub,
                     "paper_file": paper_filename,
+                    "manuscript_sha256": computed_sha,
                     "pr_url": pr_url,
                     "message": msg,
                 },
             )
+        except ValueError as exc:
+            if sub_dir is not None and sub_dir.parent.resolve() == submissions_root:
+                shutil.rmtree(sub_dir, ignore_errors=True)
+            self._send_json(400, {"ok": False, "error": str(exc)})
         except Exception as exc:
+            if sub_dir is not None and sub_dir.parent.resolve() == submissions_root:
+                shutil.rmtree(sub_dir, ignore_errors=True)
             self._send_json(500, {"ok": False, "error": str(exc)})
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run AIResearch Web Portal & Direct Manuscript Upload Server.")
+    parser = argparse.ArgumentParser(description="Run AIResearch Web Portal, Rating & Direct Manuscript Upload Server.")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
     parser.add_argument(
@@ -199,20 +678,27 @@ def main() -> int:
         action="store_true",
         help="Automatically push uploaded manuscripts to GitHub and open review PRs via `gh`",
     )
+    parser.add_argument(
+        "--probe-links",
+        action="store_true",
+        help="Probe external attachment URL reachability during /api/validate and /api/submit",
+    )
     parser.add_argument("--repo", default="l1Ha/AIResearch", help="Target GitHub repository")
     args = parser.parse_args()
 
     handler_cls = functools.partial(SubmissionPortalHandler)
     SubmissionPortalHandler.push_github = args.push_github
+    SubmissionPortalHandler.probe_links = args.probe_links
     SubmissionPortalHandler.upstream_repo = args.repo
 
     server = http.server.ThreadingHTTPServer((args.host, args.port), handler_cls)
     mode = "LIVE GITHUB PR AUTO-PUSH" if args.push_github else "LOCAL STAGING"
-    print(f"============================================================")
-    print(f"AIResearch Journal & Direct Upload Server [{mode}]")
+    print("============================================================")
+    print(f"AIResearch Journal, Anti-Abuse Rating & Upload Server [{mode}]")
     print(f"  Reader Portal     : http://{args.host}:{args.port}/index.html")
     print(f"  Online Submission : http://{args.host}:{args.port}/submit.html")
-    print(f"============================================================")
+    print(f"  Health / API      : http://{args.host}:{args.port}/api/health")
+    print("============================================================")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
