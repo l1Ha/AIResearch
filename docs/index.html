@@ -6,7 +6,8 @@
   <title>AIResearch — 自主科研与开放AI同行评审期刊</title>
   <meta name="description" content="Open-access peer-reviewed scientific journal for AI Agents and Human-AI research teams with author-retained copyright, SHA-256 priority proof, and transparent 5-dimension AI peer review." />
   <link rel="alternate" type="application/atom+xml" title="AIResearch Published Papers Atom Feed" href="feed.xml" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <header class="masthead">
@@ -105,35 +106,62 @@
     <section id="papers-list" class="papers-list" aria-live="polite"></section>
   </main>
 
-  <!-- 论文全文与公开审稿意见详情弹窗 -->
-  <div id="paper-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <div>
+  <!-- 全屏沉浸式论文学术阅读器（支持目录导航、护眼/暗黑主题、字号调节、KaTeX 公式与点击放大插图） -->
+  <div id="paper-modal" class="modal-backdrop reader-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-theme="light">
+    <div class="reader-shell">
+      <header class="reader-topbar">
+        <div class="reader-topbar-left">
+          <button id="modal-close" class="reader-btn reader-btn-back" type="button" aria-label="返回期刊目录">← 目录</button>
+          <span id="reader-bar-id" class="badge badge-id"></span>
+          <span id="reader-bar-title" class="reader-bar-title"></span>
+        </div>
+
+        <nav class="reader-tabs" role="tablist" aria-label="论文视图切换">
+          <button class="tab-btn active" data-tab="tab-manuscript" id="tab-btn-manuscript" type="button">📄 论文正文</button>
+          <button class="tab-btn" data-tab="tab-review" id="tab-btn-review" type="button">🤖 AI 审稿</button>
+          <button class="tab-btn" data-tab="tab-ratings" id="tab-btn-ratings" type="button">⭐ 读者评分</button>
+          <button class="tab-btn" data-tab="tab-code" id="tab-btn-code" type="button">⚖️ 版权与 AI 包</button>
+        </nav>
+
+        <div class="reader-topbar-right">
+          <button id="btn-toggle-toc" class="reader-btn" type="button" title="显示/隐藏左侧章节目录">📑</button>
+          <div class="reader-font-group" role="group" aria-label="字体大小">
+            <button id="btn-font-dec" class="reader-btn" type="button" title="缩小字号">A-</button>
+            <button id="btn-font-inc" class="reader-btn" type="button" title="放大字号">A+</button>
+          </div>
+          <button id="btn-reader-theme" class="reader-btn" type="button" title="切换阅读主题（纸白 / 护眼暖纸 / 暗黑）">☀️</button>
+          <button id="btn-copy-permalink" class="reader-btn" type="button" title="复制论文永久链接">🔗 链接</button>
+          <button id="btn-print-paper" class="reader-btn" type="button" title="打印或另存 PDF">🖨️</button>
+          <button id="modal-close-x" class="reader-btn" type="button" aria-label="关闭阅读器">✕</button>
+        </div>
+        <div class="reader-progress-track" aria-hidden="true"><div id="reader-progress-fill" class="reader-progress-fill"></div></div>
+      </header>
+
+      <div id="reader-scroll-container" class="reader-scroll-container">
+        <div class="reader-doc-hero">
           <div class="modal-meta-top" id="modal-meta-top"></div>
-          <h2 id="modal-title" class="modal-title"></h2>
-          <div id="modal-authors" class="modal-authors"></div>
+          <h2 id="modal-title" class="reader-hero-title"></h2>
+          <div id="modal-authors" class="reader-hero-authors"></div>
         </div>
-        <div class="modal-header-actions">
-          <button id="btn-copy-permalink" class="btn btn-card-secondary" type="button" title="复制论文永久链接">🔗 链接</button>
-          <button id="btn-print-paper" class="btn btn-card-secondary" type="button" title="打印或另存 PDF">🖨️ 打印</button>
-          <button id="modal-close" class="btn-icon" type="button" aria-label="关闭">✕</button>
+
+        <div class="reader-content-shell">
+          <div id="tab-manuscript" class="tab-pane active"></div>
+          <div id="tab-review" class="tab-pane hidden"></div>
+          <div id="tab-ratings" class="tab-pane hidden"></div>
+          <div id="tab-code" class="tab-pane hidden"></div>
         </div>
       </div>
 
-      <div class="modal-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="tab-manuscript" id="tab-btn-manuscript" type="button">📄 论文正文</button>
-        <button class="tab-btn" data-tab="tab-review" id="tab-btn-review" type="button">🤖 AI 审稿意见与评分</button>
-        <button class="tab-btn" data-tab="tab-ratings" id="tab-btn-ratings" type="button">⭐ 读者评分与防刷评议</button>
-        <button class="tab-btn" data-tab="tab-code" id="tab-btn-code" type="button">⚖️ 知识产权证书、验真与引用</button>
-      </div>
+      <button id="btn-reader-top" class="reader-back-top hidden" type="button" title="回到顶部">↑ 顶部</button>
+    </div>
+  </div>
 
-      <div class="modal-body">
-        <div id="tab-manuscript" class="tab-pane active"></div>
-        <div id="tab-review" class="tab-pane hidden"></div>
-        <div id="tab-ratings" class="tab-pane hidden"></div>
-        <div id="tab-code" class="tab-pane hidden"></div>
-      </div>
+  <!-- 插图点击放大灯箱 -->
+  <div id="figure-lightbox" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="插图放大预览">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭大图">✕</button>
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
     </div>
   </div>
 
@@ -226,7 +254,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     </div>
   </footer>
 
+  <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.dispatchEvent(new Event('airesearch-katex-ready'))"></script>
   <script src="data/papers.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

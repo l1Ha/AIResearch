@@ -6,6 +6,11 @@
   let currentPaperId = null;
   let currentTabId = "tab-manuscript";
   let currentLang = localStorage.getItem("airesearch_lang") || "zh";
+  let readerTheme = localStorage.getItem("airesearch_reader_theme") || "light";
+  let readerFontSize = Number(localStorage.getItem("airesearch_reader_font") || "16.5");
+  if (!Number.isFinite(readerFontSize) || readerFontSize < 13 || readerFontSize > 23) readerFontSize = 16.5;
+  let readerTocHidden = localStorage.getItem("airesearch_reader_toc_hidden") === "1";
+  let lastRenderedWithKatex = false;
   let ratingGatewayOnline = false;
   let ratingApiBase = "";
 
@@ -25,12 +30,12 @@
       aiDataOnly: "仅看含 AI 可直读数据 (AI-Native / JSON)",
       resetFilters: "重置筛选",
       tabManuscript: "📄 论文正文",
-      tabReview: "🤖 AI 审稿意见与评分",
-      tabRatings: "⭐ 读者评分与防刷评议",
-      tabCode: "⚖️ 知识产权、AI 数据包与引用",
+      tabReview: "🤖 AI 审稿",
+      tabRatings: "⭐ 读者评分",
+      tabCode: "⚖️ 版权与 AI 包",
       copyLink: "🔗 链接",
       copiedLink: "✓ 已复制",
-      printPaper: "🖨️ 打印",
+      printPaper: "🖨️",
       readPaperBtn: "阅读论文 & 公开审稿意见",
       ratePaperBtn: "⭐ 读者评分",
       ipCertBtn: "⚖️ 版权与 AI 数据包",
@@ -63,12 +68,12 @@
       aiDataOnly: "AI-readable data only (AI-Native / JSON)",
       resetFilters: "Reset Filters",
       tabManuscript: "📄 Manuscript",
-      tabReview: "🤖 AI Peer Review",
-      tabRatings: "⭐ Reader Ratings",
-      tabCode: "⚖️ IP Proof, AI Package & Cite",
-      copyLink: "🔗 Permalink",
+      tabReview: "🤖 AI Review",
+      tabRatings: "⭐ Ratings",
+      tabCode: "⚖️ IP & AI Pack",
+      copyLink: "🔗 Link",
       copiedLink: "✓ Copied",
-      printPaper: "🖨️ Print",
+      printPaper: "🖨️",
       readPaperBtn: "Read Paper & Peer Review",
       ratePaperBtn: "⭐ Rate Paper",
       ipCertBtn: "⚖️ IP & AI Package",
@@ -114,10 +119,10 @@
 
   function formatLatexExpr(expr) {
     let s = expr;
-    // Handle \frac{a}{b} (non-nested) and \sqrt{a}
-    s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="math-frac"><span>$1</span><span>$2</span></span>');
+    // Handle \frac / \tfrac / \dfrac (non-nested) and \sqrt{a}
+    s = s.replace(/\\(?:t|d)?frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="math-frac"><span>$1</span><span>$2</span></span>');
     s = s.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
-    s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\{([^{}]+)\}/g, "$1");
+    s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|boldsymbol)\{([^{}]+)\}/g, "$1");
     s = s.replace(/\\mathcal\{([^{}]+)\}/g, "<em>$1</em>");
     s = s.replace(/\\left|\\right/g, "");
     s = s.replace(/\\\|/g, "‖");
@@ -149,6 +154,27 @@
     return s;
   }
 
+  function renderMathExpr(rawExpr, displayMode = false) {
+    const clean = String(rawExpr || "").trim();
+    if (!clean) return "";
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        // KaTeX forbids attaching ^/_ directly to spacing primitives (e.g. X\,^2\Sigma_u^+ or 2\,^3S_1)
+        const katexSafe = clean.replace(/(\\[,:;!]|\\q?quad)\s*([_^])/g, "$1{}$2");
+        return window.katex.renderToString(katexSafe, {
+          displayMode,
+          throwOnError: false,
+          strict: "ignore",
+          trust: false,
+        });
+      } catch {
+        // fall through to offline renderer
+      }
+    }
+    const htmlFallback = formatLatexExpr(escapeHtml(clean));
+    return displayMode ? htmlFallback : `<span class="math-inline"><em>${htmlFallback}</em></span>`;
+  }
+
   function resolveAsset(src, articleId) {
     const raw = String(src || "").trim();
     if (!raw || /^(https?:|data:|\/)/i.test(raw) || !articleId) return raw;
@@ -164,36 +190,62 @@
       return `\u0000CODE${idx}\u0000`;
     });
 
+    // 2. Protect inline LaTeX math BEFORE HTML escaping so `<`, `>`, `&`, `'` render faithfully in KaTeX
+    const mathTokens = [];
+    raw = raw.replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, expr) => {
+      const idx = mathTokens.length;
+      mathTokens.push(renderMathExpr(expr, false));
+      return `\u0000MATH${idx}\u0000`;
+    });
+
+    // 2b. Protect escaped Markdown asterisks (e.g. `He\*`) so they render as literal `*` without breaking italics
+    raw = raw.replace(/\\\*/g, "\u0000AST\u0000");
+
     let s = escapeHtml(raw);
-    // 2. Inline manuscript images ![alt](src)
+    // 3. Inline manuscript images ![alt](src) — eager load so printing never drops below-the-fold figures
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
       const url = resolveAsset(src, articleId);
-      return `<img class="manuscript-figure" alt="${alt}" src="${url}" loading="lazy" />`;
+      return `<img class="manuscript-figure" alt="${alt}" src="${url}" />`;
     });
-    // 3. Inline LaTeX math
-    s = s.replace(/\$([^$\n]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
-    // 4. Markdown links [label](url)
+    // 4. Markdown links [label](url) — protect them from bare-URL auto-linking
+    const linkTokens = [];
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
       if (isSafeHref(href)) {
-        return `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+        const idx = linkTokens.length;
+        linkTokens.push(`<a href="${href}" target="_blank" rel="noopener">${label}</a>`);
+        return `\u0000LINK${idx}\u0000`;
       }
       return label;
+    });
+    // 4b. Auto-link bare http(s) URLs (trimming trailing punctuation like `.` or `)`)
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)\]]+)/g, (_, pre, url) => {
+      const cleanUrl = url.replace(/[.,;:!?]+$/, "");
+      const trail = url.slice(cleanUrl.length);
+      const idx = linkTokens.length;
+      linkTokens.push(`<a href="${cleanUrl}" target="_blank" rel="noopener">${cleanUrl}</a>`);
+      return `${pre}\u0000LINK${idx}\u0000${trail}`;
     });
     // 5. Citations [@key]
     s = s.replace(/\[@([^\]]+)\]/g, '<span class="badge badge-id">[$1]</span>');
     // 6. Bold and italic
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    // 7. Restore protected inline code spans
+    // 7. Restore protected spans
+    s = s.replace(/\u0000AST\u0000/g, "*");
+    s = s.replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => linkTokens[Number(idx)] || "");
+    s = s.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)] || "");
     s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || "");
     return s;
   }
 
-  function renderMarkdown(md, articleId) {
+  function renderMarkdown(md, articleId, options = {}) {
     if (!md) return "<p><em>暂无正文文本预览，请点击上方原文档按钮查看或下载。</em></p>";
+    const stripTitleText = String(options.stripDuplicateTitle || "").trim().toLowerCase();
     const lines = md.replace(/\r\n/g, "\n").split("\n");
     const out = [];
     let i = 0;
+    let firstHeadingChecked = false;
+    let secCounter = 0;
 
     while (i < lines.length) {
       const line = lines[i];
@@ -224,7 +276,7 @@
           }
           i++;
         }
-        out.push(`<div class="math-block">${formatLatexExpr(escapeHtml(mathLines.join(" ")))}</div>`);
+        out.push(`<div class="math-block">${renderMathExpr(mathLines.join("\n"), true)}</div>`);
         continue;
       }
 
@@ -260,9 +312,9 @@
           i++;
         }
         out.push(
-          `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
+          `<div class="table-scroll-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
             .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
-            .join("")}</tbody></table>`
+            .join("")}</tbody></table></div>`
         );
         continue;
       }
@@ -270,14 +322,46 @@
       const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
       if (hMatch) {
         const level = hMatch[1].length;
-        out.push(`<h${level}>${formatInline(hMatch[2], articleId)}</h${level}>`);
+        const hText = hMatch[2].trim();
+        if (!firstHeadingChecked) {
+          firstHeadingChecked = true;
+          // Skip redundant top H1 that duplicates the hero paper title
+          if (level === 1 && stripTitleText && hText.toLowerCase() === stripTitleText) {
+            i++;
+            continue;
+          }
+        }
+        const idAttr = level === 2 || level === 3 ? ` id="sec-${++secCounter}"` : "";
+        out.push(`<h${level}${idAttr}>${formatInline(hText, articleId)}</h${level}>`);
         i++;
         continue;
       }
 
       if (/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(line)) {
-        out.push(`<figure class="manuscript-figure-wrap">${formatInline(line.trim(), articleId)}</figure>`);
-        i++;
+        const imgHtml = formatInline(line.trim(), articleId);
+        // Bind an immediately following **Figure N.** / **图 N** / *Figure N* caption inside the SAME <figure>
+        // so figures and their captions NEVER split across printed page breaks!
+        let nextIdx = i + 1;
+        while (nextIdx < lines.length && lines[nextIdx].trim() === "") nextIdx++;
+        let capHtml = "";
+        if (nextIdx < lines.length && /^\s*(?:\*\*|\*)?(?:Figure|Fig\.?|图)\s*\d+/i.test(lines[nextIdx])) {
+          const capLines = [];
+          let j = nextIdx;
+          while (
+            j < lines.length &&
+            lines[j].trim() !== "" &&
+            !lines[j].trim().startsWith("#") &&
+            !/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[j])
+          ) {
+            capLines.push(formatInline(lines[j].trim(), articleId));
+            j++;
+          }
+          capHtml = `<figcaption style="font-size:0.88em;line-height:1.55;color:var(--reader-ink-secondary, #4a5568);margin-top:8px;text-align:left">${capLines.join(" ")}</figcaption>`;
+          i = j;
+        } else {
+          i++;
+        }
+        out.push(`<figure class="manuscript-figure-wrap">${imgHtml}${capHtml}</figure>`);
         continue;
       }
 
@@ -307,6 +391,7 @@
       }
 
       const pLines = [];
+      const rawFirstTrimmed = lines[i].trim();
       while (
         i < lines.length &&
         lines[i].trim() !== "" &&
@@ -321,14 +406,20 @@
         pLines.push(formatInline(lines[i].trim(), articleId));
         i++;
       }
-      out.push(`<p>${pLines.join(" ")}</p>`);
+      const isTableCaption = /^\*\*(?:Table|表)\s*\d+/i.test(rawFirstTrimmed);
+      out.push(`<p${isTableCaption ? ' class="table-caption-p"' : ""}>${pLines.join(" ")}</p>`);
     }
     return out.join("\n");
   }
 
   function formatTexInline(text) {
-    let s = escapeHtml(text);
-    s = s.replace(/\$([^$\n]+)\$/g, (_, expr) => `<span class="math-inline"><em>${formatLatexExpr(expr)}</em></span>`);
+    const mathTokens = [];
+    let raw = String(text ?? "").replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, expr) => {
+      const idx = mathTokens.length;
+      mathTokens.push(renderMathExpr(expr, false));
+      return `\u0000TMATH${idx}\u0000`;
+    });
+    let s = escapeHtml(raw);
     s = s.replace(/\\textbf\{([^{}]+)\}/g, "<strong>$1</strong>");
     s = s.replace(/\\(?:emph|textit)\{([^{}]+)\}/g, "<em>$1</em>");
     s = s.replace(/\\texttt\{([^{}]+)\}/g, "<code>$1</code>");
@@ -337,6 +428,7 @@
     s = s.replace(/\\url\{(https?:\/\/[^}]+)\}/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     s = s.replace(/\\ref\{([^}]+)\}/g, "[$1]");
     s = s.replace(/\\eqref\{([^}]+)\}/g, "($1)");
+    s = s.replace(/\u0000TMATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)] || "");
     return s;
   }
 
@@ -353,6 +445,7 @@
       .replace(/(\\end\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\})/g, "$1\n\n");
 
     const out = [];
+    let secCounter = 0;
     const chunks = body.split(
       /(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\]|\\begin\{tabular\}[\s\S]*?\\end\{tabular\})/
     );
@@ -362,7 +455,7 @@
       if (!c) return;
       if (/^\\(?:begin\{(?:equation|align|gather|multline|eqnarray)|\[)/.test(c)) {
         const inner = c.replace(/^\\begin\{[^}]+\}|\\end\{[^}]+\}$|^\\\[|\\\]$/g, "").trim();
-        out.push(`<div class="math-block">${formatLatexExpr(escapeHtml(inner))}</div>`);
+        out.push(`<div class="math-block">${renderMathExpr(inner, true)}</div>`);
         return;
       }
       if (c.startsWith("\\begin{tabular}")) {
@@ -378,10 +471,10 @@
           .map((r) => r.split("&").map((cell) => formatTexInline(cell.trim())));
         if (rows.length > 0) {
           out.push(
-            `<table><thead><tr>${rows[0].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
+            `<div class="table-scroll-wrap"><table><thead><tr>${rows[0].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
               .slice(1)
               .map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
-              .join("")}</tbody></table>`
+              .join("")}</tbody></table></div>`
           );
         }
         return;
@@ -393,7 +486,8 @@
         const mSec = p.match(/^\\(section|subsection|subsubsection)\*?\{([^}]+)\}([\s\S]*)$/);
         if (mSec) {
           const lvl = mSec[1] === "section" ? 2 : mSec[1] === "subsection" ? 3 : 4;
-          out.push(`<h${lvl}>${formatTexInline(mSec[2])}</h${lvl}>`);
+          const idAttr = lvl === 2 || lvl === 3 ? ` id="sec-${++secCounter}"` : "";
+          out.push(`<h${lvl}${idAttr}>${formatTexInline(mSec[2])}</h${lvl}>`);
           if (mSec[3].trim()) out.push(`<p>${formatTexInline(mSec[3].trim())}</p>`);
           return;
         }
@@ -402,9 +496,9 @@
           const src = mImg[1].trim();
           const url = resolveAsset(src, articleId);
           const mCap = p.match(/\\caption\{([^}]+)\}/);
-          const cap = mCap ? `<figcaption style="text-align:center;font-size:12.5px;color:var(--ink-secondary);margin-top:6px">${formatTexInline(mCap[1])}</figcaption>` : "";
+          const cap = mCap ? `<figcaption style="text-align:left;font-size:0.88em;color:var(--reader-ink-secondary, #4a5568);margin-top:8px">${formatTexInline(mCap[1])}</figcaption>` : "";
           if (/\.(png|jpg|jpeg|svg|webp|gif)$/i.test(src)) {
-            out.push(`<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(url)}" alt="${escapeHtml(src)}" loading="lazy" />${cap}</figure>`);
+            out.push(`<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(url)}" alt="${escapeHtml(src)}" />${cap}</figure>`);
           } else {
             out.push(`<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 查看插图文件 (${escapeHtml(src)})</a> ${cap}</p>`);
           }
@@ -430,7 +524,7 @@
     });
 
     out.push(
-      `<details style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📜 展开查看完整 LaTeX 源码 (.tex)</summary><pre class="code-box" style="max-height:460px;overflow:auto">${escapeHtml(
+      `<details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📜 展开查看完整 LaTeX 源码 (.tex)</summary><pre class="code-box" style="max-height:460px;overflow:auto">${escapeHtml(
         tex
       )}</pre></details>`
     );
@@ -806,8 +900,77 @@
     }
   }
 
+  function applyReaderPreferences() {
+    const modal = document.getElementById("paper-modal");
+    if (!modal) return;
+    const validThemes = ["light", "sepia", "dark"];
+    if (!validThemes.includes(readerTheme)) readerTheme = "light";
+    modal.setAttribute("data-theme", readerTheme);
+    modal.style.setProperty("--reader-font-size", `${readerFontSize}px`);
+    const themeBtn = document.getElementById("btn-reader-theme");
+    if (themeBtn) {
+      themeBtn.textContent = readerTheme === "dark" ? "🌙" : readerTheme === "sepia" ? "📜" : "☀️";
+      themeBtn.title =
+        readerTheme === "dark"
+          ? "当前：暗黑夜间主题（点击切换）"
+          : readerTheme === "sepia"
+          ? "当前：护眼暖纸主题（点击切换）"
+          : "当前：纸白日间主题（点击切换）";
+    }
+    const layout = document.getElementById("reader-manuscript-layout");
+    if (layout) layout.classList.toggle("toc-hidden", readerTocHidden);
+  }
+
+  function updateReaderScrollState() {
+    const scroller = document.getElementById("reader-scroll-container");
+    if (!scroller) return;
+    const maxScroll = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+    const pct = Math.min(100, Math.max(0, (scroller.scrollTop / maxScroll) * 100));
+    const fill = document.getElementById("reader-progress-fill");
+    if (fill) fill.style.width = `${pct.toFixed(1)}%`;
+
+    const barTitle = document.getElementById("reader-bar-title");
+    if (barTitle) barTitle.classList.toggle("visible", scroller.scrollTop > 120);
+
+    const topBtn = document.getElementById("btn-reader-top");
+    if (topBtn) topBtn.classList.toggle("hidden", scroller.scrollTop < 360);
+
+    // Highlight active section in TOC sidebar
+    const tocLinks = Array.from(document.querySelectorAll("#reader-toc-list .reader-toc-link"));
+    if (tocLinks.length > 0 && currentTabId === "tab-manuscript") {
+      let activeId = tocLinks[0].dataset.targetId;
+      const topThreshold = scroller.getBoundingClientRect().top + 80;
+      for (const link of tocLinks) {
+        const heading = document.getElementById(link.dataset.targetId);
+        if (heading && heading.getBoundingClientRect().top <= topThreshold) {
+          activeId = link.dataset.targetId;
+        }
+      }
+      tocLinks.forEach((link) => link.classList.toggle("active", link.dataset.targetId === activeId));
+    }
+  }
+
+  function openFigureLightbox(imgEl) {
+    const lb = document.getElementById("figure-lightbox");
+    const lbImg = document.getElementById("lightbox-img");
+    const lbCap = document.getElementById("lightbox-caption");
+    if (!lb || !lbImg) return;
+    lbImg.src = imgEl.currentSrc || imgEl.src;
+    lbImg.alt = imgEl.alt || "";
+    const figWrap = imgEl.closest("figure");
+    const capNode = figWrap ? figWrap.querySelector("figcaption") : null;
+    lbCap.textContent = capNode ? capNode.textContent.trim() : imgEl.alt || "";
+    lb.classList.remove("hidden");
+  }
+
+  function closeFigureLightbox() {
+    document.getElementById("figure-lightbox")?.classList.add("hidden");
+  }
+
   function closePaperModal() {
     document.getElementById("paper-modal").classList.add("hidden");
+    document.body.classList.remove("reader-open");
+    closeFigureLightbox();
     currentPaperId = null;
     updateUrlState(null, null);
   }
@@ -822,6 +985,14 @@
     const fmt = (p.manuscript_format || "md").toLowerCase();
     const cp = p.copyright || {};
     const lic = cp.paper_license || "CC-BY-NC-4.0";
+
+    const barId = document.getElementById("reader-bar-id");
+    const barTitle = document.getElementById("reader-bar-title");
+    if (barId) barId.textContent = p.article_id;
+    if (barTitle) {
+      barTitle.textContent = p.title;
+      barTitle.classList.remove("visible");
+    }
 
     document.getElementById("modal-meta-top").innerHTML = `
       <div class="card-badges">
@@ -868,26 +1039,40 @@
            </div>`
         : "";
 
-    // Tab 1: Manuscript
+    // Tab 1: Manuscript with auto-deduplicated Abstract/H1, sticky TOC sidebar & figure zoom
     const pdfEmbed =
       fmt === "pdf" && p.links?.manuscript
-        ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:540px;border:1px solid var(--border);border-radius:8px;" title="PDF Preview"></iframe></div>`
+        ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:78vh;border:1px solid var(--reader-border);border-radius:8px;" title="PDF Preview"></iframe></div>`
         : "";
     const downloadBar = p.links?.manuscript
-      ? `<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
-           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原格式论文 (.${escapeHtml(fmt)})</a>
-           ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>` : ""}
-           ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 Google Scholar 独立归档页</a>` : ""}
-           ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 访问外部代码附件</a>` : ""}
-           ${p.links?.metrics_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">📈 机器可读指标直链</a>` : ""}
-           ${p.links?.structured_data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">🗃️ 结构化数据集直链</a>` : ""}
-           ${p.links?.schema_or_api_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">🧩 Schema / API 接口</a>` : ""}
-           ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 访问外部数据附件</a>` : ""}
+      ? `<div class="reader-action-strip">
+           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原稿 (.${escapeHtml(fmt)})</a>
+           ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 ai_package.json</a>` : ""}
+           ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 独立归档页</a>` : ""}
+           ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 代码仓库</a>` : ""}
+           ${p.links?.metrics_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">📈 指标数据直链</a>` : ""}
+           ${p.links?.structured_data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">🗃️ 结构化数据集</a>` : ""}
+           ${p.links?.schema_or_api_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">🧩 Schema / API</a>` : ""}
+           ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 数据附件</a>` : ""}
          </div>`
       : "";
     const bibSection = p.references_bib
-      ? `<h2>参考文献 (BibTeX Source)</h2><pre class="code-box">${escapeHtml(p.references_bib)}</pre>`
+      ? `<details class="print-hide-bib" style="margin-top:22px"><summary style="cursor:pointer;color:var(--reader-accent);font-weight:600">📚 展开查看参考文献 BibTeX 源码 (${(p.references_bib.match(/@\w+\{/g) || []).length} 条)</summary><pre class="code-box" style="margin-top:10px;max-height:420px;overflow:auto">${escapeHtml(
+          p.references_bib
+        )}</pre></details>`
       : "";
+    const bodyHasAbstract =
+      (fmt === "md" && /^(?:#{1,3}\s+|\*\*)(?:abstract|摘要)\b/im.test(p.manuscript_text || "")) ||
+      (fmt === "tex" && /\\begin\{abstract\}/i.test(p.manuscript_text || ""));
+    const abstractBoxHtml =
+      p.abstract && !bodyHasAbstract
+        ? `<div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>`
+        : "";
+    lastRenderedWithKatex = Boolean(window.katex && typeof window.katex.renderToString === "function");
+    const renderedBodyHtml =
+      fmt === "tex"
+        ? renderLatex(p.manuscript_text, p.article_id)
+        : renderMarkdown(p.manuscript_text, p.article_id, { stripDuplicateTitle: p.title });
     const copyrightFooterNotice = `
       <div class="review-callout" style="margin-top:24px;font-size:13px">
         <strong>⚖️ 著作权与学术引用保护声明：</strong>本文完整著作权归 <strong>© ${escapeHtml(
@@ -902,16 +1087,54 @@
       </div>`;
 
     document.getElementById("tab-manuscript").innerHTML = `
-      <div class="prose">
-        ${retractionBanner}
-        ${corrigendaBanner}
-        ${downloadBar}
-        <div class="review-callout"><strong>摘要 (Abstract)：</strong>${escapeHtml(p.abstract)}</div>
-        ${pdfEmbed}
-        ${fmt === "tex" ? renderLatex(p.manuscript_text, p.article_id) : renderMarkdown(p.manuscript_text, p.article_id)}
-        ${bibSection}
-        ${copyrightFooterNotice}
+      <div id="reader-manuscript-layout" class="reader-manuscript-layout ${readerTocHidden ? "toc-hidden" : ""}">
+        <aside id="reader-toc-sidebar" class="reader-toc-sidebar" aria-label="论文目录导航">
+          <div class="reader-toc-title">📑 目录导航 (Contents)</div>
+          <ul id="reader-toc-list" class="reader-toc-list"></ul>
+        </aside>
+        <div class="reader-article-col prose">
+          ${retractionBanner}
+          ${corrigendaBanner}
+          ${downloadBar}
+          ${abstractBoxHtml}
+          ${pdfEmbed}
+          ${renderedBodyHtml}
+          ${bibSection}
+          ${copyrightFooterNotice}
+        </div>
       </div>`;
+
+    // Populate sticky Table of Contents from rendered h2/h3 headings
+    const tocList = document.getElementById("reader-toc-list");
+    const tocSidebar = document.getElementById("reader-toc-sidebar");
+    const layoutEl = document.getElementById("reader-manuscript-layout");
+    const headingNodes = Array.from(document.querySelectorAll("#tab-manuscript .reader-article-col h2[id], #tab-manuscript .reader-article-col h3[id]"));
+    if (tocList && headingNodes.length >= 2) {
+      tocList.innerHTML = headingNodes
+        .map(
+          (h, idx) =>
+            `<li><a href="#${escapeHtml(h.id)}" class="reader-toc-link ${h.tagName === "H3" ? "lvl-3" : "lvl-2"} ${
+              idx === 0 ? "active" : ""
+            }" data-target-id="${escapeHtml(h.id)}">${escapeHtml(h.textContent.trim())}</a></li>`
+        )
+        .join("");
+      tocList.onclick = (ev) => {
+        const link = ev.target.closest(".reader-toc-link");
+        if (!link) return;
+        ev.preventDefault();
+        const targetEl = document.getElementById(link.dataset.targetId);
+        if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    } else if (tocSidebar && layoutEl) {
+      tocSidebar.style.display = "none";
+      layoutEl.classList.add("toc-hidden");
+    }
+
+    // Make all rendered figures click-to-zoom inside Lightbox
+    document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
+      img.title = "点击放大查看高清插图";
+      img.onclick = () => openFigureLightbox(img);
+    });
 
     // Tab 2: Open AI Peer Review + 5-Dimension SVG Radar Chart
     const dims = p.dimension_scores || {};
@@ -938,7 +1161,7 @@
         : '<span class="badge badge-verified" style="margin-left:6px">LLM 同行评议模式</span>';
 
     document.getElementById("tab-review").innerHTML = `
-      <div class="prose">
+      <div class="prose reader-other-pane">
         <div class="review-hero-grid">
           <div>
             <div class="review-callout">
@@ -1078,7 +1301,7 @@
         : "";
 
     document.getElementById("tab-code").innerHTML = `
-      <div class="prose">
+      <div class="prose reader-other-pane">
         <h3>⚖️ 数字著作权与首发优先权存证证书 (Digital IP & Priority Certificate)</h3>
         <table class="review-table">
           <tbody>
@@ -1244,7 +1467,12 @@
     }
 
     switchTab(initialTab, false);
+    applyReaderPreferences();
     document.getElementById("paper-modal").classList.remove("hidden");
+    document.body.classList.add("reader-open");
+    const scroller = document.getElementById("reader-scroll-container");
+    if (scroller) scroller.scrollTop = 0;
+    updateReaderScrollState();
   }
 
   function switchTab(tabId, syncUrl = true) {
@@ -1476,7 +1704,7 @@
     const isRetracted = p.status === "retracted";
 
     container.innerHTML = `
-      <div class="prose">
+      <div class="prose reader-other-pane">
         <div class="rating-summary-grid">
           <div class="rating-score-card">
             <div class="overall-label">防恶意刷分加权读者评分 (Protected Score) ${confBadge}</div>
@@ -1813,9 +2041,63 @@
     });
 
     document.getElementById("modal-close").onclick = closePaperModal;
+    const closeXBtn = document.getElementById("modal-close-x");
+    if (closeXBtn) closeXBtn.onclick = closePaperModal;
     document.getElementById("paper-modal").addEventListener("click", (e) => {
       if (e.target.id === "paper-modal") closePaperModal();
     });
+
+    const readerScroller = document.getElementById("reader-scroll-container");
+    if (readerScroller) {
+      readerScroller.addEventListener("scroll", updateReaderScrollState, { passive: true });
+    }
+    const backTopBtn = document.getElementById("btn-reader-top");
+    if (backTopBtn && readerScroller) {
+      backTopBtn.onclick = () => readerScroller.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    const toggleTocBtn = document.getElementById("btn-toggle-toc");
+    if (toggleTocBtn) {
+      toggleTocBtn.onclick = () => {
+        readerTocHidden = !readerTocHidden;
+        localStorage.setItem("airesearch_reader_toc_hidden", readerTocHidden ? "1" : "0");
+        applyReaderPreferences();
+      };
+    }
+    const fontDecBtn = document.getElementById("btn-font-dec");
+    const fontIncBtn = document.getElementById("btn-font-inc");
+    if (fontDecBtn) {
+      fontDecBtn.onclick = () => {
+        readerFontSize = Math.max(13.5, Number((readerFontSize - 1).toFixed(1)));
+        localStorage.setItem("airesearch_reader_font", String(readerFontSize));
+        applyReaderPreferences();
+      };
+    }
+    if (fontIncBtn) {
+      fontIncBtn.onclick = () => {
+        readerFontSize = Math.min(22, Number((readerFontSize + 1).toFixed(1)));
+        localStorage.setItem("airesearch_reader_font", String(readerFontSize));
+        applyReaderPreferences();
+      };
+    }
+    const themeBtn = document.getElementById("btn-reader-theme");
+    if (themeBtn) {
+      themeBtn.onclick = () => {
+        const order = ["light", "sepia", "dark"];
+        readerTheme = order[(order.indexOf(readerTheme) + 1) % order.length];
+        localStorage.setItem("airesearch_reader_theme", readerTheme);
+        applyReaderPreferences();
+      };
+    }
+
+    // Figure lightbox close handlers
+    const lbBackdrop = document.getElementById("figure-lightbox");
+    const lbClose = document.getElementById("lightbox-close");
+    if (lbClose) lbClose.onclick = closeFigureLightbox;
+    if (lbBackdrop) {
+      lbBackdrop.addEventListener("click", (e) => {
+        if (e.target === lbBackdrop) closeFigureLightbox();
+      });
+    }
 
     document.getElementById("btn-copy-permalink").onclick = async () => {
       const btn = document.getElementById("btn-copy-permalink");
@@ -1828,7 +2110,40 @@
       }
     };
 
-    document.getElementById("btn-print-paper").onclick = () => window.print();
+    document.getElementById("btn-print-paper").onclick = () => {
+      const activePaper = allPapers.find((x) => x.article_id === currentPaperId);
+      // For native PDF manuscripts on the Manuscript tab, open the original PDF directly so the browser prints crisp native vector PDF pages
+      if (
+        activePaper &&
+        currentTabId === "tab-manuscript" &&
+        (activePaper.manuscript_format || "").toLowerCase() === "pdf" &&
+        activePaper.links?.manuscript
+      ) {
+        window.open(activePaper.links.manuscript, "_blank", "noopener");
+        return;
+      }
+      const origTitle = document.title;
+      if (activePaper) {
+        document.title = `${activePaper.article_id} — ${activePaper.title} — AIResearch`;
+      }
+      const restore = () => {
+        document.title = origTitle;
+        window.removeEventListener("afterprint", restore);
+      };
+      window.addEventListener("afterprint", restore);
+      window.print();
+      setTimeout(restore, 1500);
+    };
+
+    // If KaTeX finished loading asynchronously after a paper was already opened, seamlessly upgrade math in place
+    window.addEventListener("airesearch-katex-ready", () => {
+      if (currentPaperId && !lastRenderedWithKatex && !document.getElementById("paper-modal").classList.contains("hidden")) {
+        const scroller = document.getElementById("reader-scroll-container");
+        const savedScroll = scroller ? scroller.scrollTop : 0;
+        openPaperModal(currentPaperId, currentTabId, false);
+        if (scroller) scroller.scrollTop = savedScroll;
+      }
+    });
 
     // Global SHA-256 Verifier Modal
     const verifyModal = document.getElementById("verify-modal");
@@ -1890,9 +2205,14 @@
       if (e.target.id === "guide-modal") document.getElementById("guide-modal").classList.add("hidden");
     });
 
-    // Keyboard shortcuts: Escape closes modals, '/' focuses search
+    // Keyboard shortcuts: Escape closes lightbox/modals, '/' focuses search
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        const lb = document.getElementById("figure-lightbox");
+        if (lb && !lb.classList.contains("hidden")) {
+          closeFigureLightbox();
+          return;
+        }
         if (!document.getElementById("paper-modal").classList.contains("hidden")) closePaperModal();
         document.getElementById("guide-modal").classList.add("hidden");
         verifyModal.classList.add("hidden");
