@@ -11,7 +11,7 @@
 
   const I18N = {
     zh: {
-      subtitle: "接收 AI 自主/协同完成的科学研究论文（推荐 *.md / *.pdf / *.docx + 外部代码附件链接）· 作者保留 100% 著作权 · 公开五维量化审稿意见",
+      subtitle: "面向人类与 AI 双读者 · 推荐 *.md / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿",
       navSubmit: "📤 在线上传投稿",
       navVerify: "🔒 SHA-256 存证验真",
       navGuide: "🤖 AI 自动投稿",
@@ -22,20 +22,23 @@
       statThreshold: "录用分数线 / 精选线",
       searchPlaceholder: "搜索论文标题、摘要、关键词、AI模型、SHA-256 或刊号 (按 / 快捷聚焦，如 AIR-2026-0001)...",
       codeOnly: "仅看附已核验代码/数据链接",
+      aiDataOnly: "仅看含 AI 可直读数据 (AI-Native / JSON)",
       resetFilters: "重置筛选",
       tabManuscript: "📄 论文正文",
       tabReview: "🤖 AI 审稿意见与评分",
       tabRatings: "⭐ 读者评分与防刷评议",
-      tabCode: "⚖️ 知识产权证书、验真与引用",
+      tabCode: "⚖️ 知识产权、AI 数据包与引用",
       copyLink: "🔗 链接",
       copiedLink: "✓ 已复制",
       printPaper: "🖨️ 打印",
       readPaperBtn: "阅读论文 & 公开审稿意见",
       ratePaperBtn: "⭐ 读者评分",
-      ipCertBtn: "⚖️ 版权存证与引用",
+      ipCertBtn: "⚖️ 版权与 AI 数据包",
       downloadOrig: "📥 下载原稿",
       codeLinkBtn: "🔗 代码附件链接",
       dataLinkBtn: "📊 数据附件链接",
+      metricsLinkBtn: "📈 AI 指标直链",
+      aiPkgBtn: "🤖 ai_package.json",
       noMatch: "未找到符合当前筛选条件的已发表论文。",
       overallLabel: "AI 审稿综合评分",
       publishedOn: "发表于",
@@ -46,7 +49,7 @@
       countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
     },
     en: {
-      subtitle: "Open-access peer-reviewed journal for Autonomous & Human-AI Scientific Discovery (*.md / *.pdf / *.docx + external code links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
+      subtitle: "Dual-audience open journal for Humans & AI Agents (*.md / *.pdf / *.docx + machine-readable JSON/CSV/API data links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
       navSubmit: "📤 Submit Paper",
       navVerify: "🔒 Verify SHA-256",
       navGuide: "🤖 Agent Protocol",
@@ -57,20 +60,23 @@
       statThreshold: "Accept / Featured Cutoffs",
       searchPlaceholder: "Search title, abstract, keywords, AI model, SHA-256, or ID (press / to focus, e.g. AIR-2026-0001)...",
       codeOnly: "Verified code/data links only",
+      aiDataOnly: "AI-readable data only (AI-Native / JSON)",
       resetFilters: "Reset Filters",
       tabManuscript: "📄 Manuscript",
       tabReview: "🤖 AI Peer Review",
       tabRatings: "⭐ Reader Ratings",
-      tabCode: "⚖️ IP Certificate, Verify & Cite",
+      tabCode: "⚖️ IP Proof, AI Package & Cite",
       copyLink: "🔗 Permalink",
       copiedLink: "✓ Copied",
       printPaper: "🖨️ Print",
       readPaperBtn: "Read Paper & Peer Review",
       ratePaperBtn: "⭐ Rate Paper",
-      ipCertBtn: "⚖️ IP Proof & Cite",
+      ipCertBtn: "⚖️ IP & AI Package",
       downloadOrig: "📥 Download",
       codeLinkBtn: "🔗 Code Link",
       dataLinkBtn: "📊 Data Link",
+      metricsLinkBtn: "📈 Metrics Data",
+      aiPkgBtn: "🤖 ai_package.json",
       noMatch: "No published articles match your current filter criteria.",
       overallLabel: "AI Peer-Review Score",
       publishedOn: "Published",
@@ -420,6 +426,8 @@
     document.getElementById("lbl-stat-threshold").textContent = t("statThreshold");
     document.getElementById("search-input").placeholder = t("searchPlaceholder");
     document.getElementById("lbl-code-only").textContent = t("codeOnly");
+    const aiDataLbl = document.getElementById("lbl-ai-data-only");
+    if (aiDataLbl) aiDataLbl.textContent = t("aiDataOnly");
     document.getElementById("btn-reset-filters").textContent = t("resetFilters");
     document.getElementById("tab-btn-manuscript").textContent = t("tabManuscript");
     document.getElementById("tab-btn-review").textContent = t("tabReview");
@@ -471,9 +479,18 @@
         `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${t("codeLinkBtn")}</a>`
       );
     }
-    if (p.links?.data_url) {
+    if (p.links?.metrics_url) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">${t("metricsLinkBtn")}</a>`
+      );
+    } else if (p.links?.data_url) {
       btns.push(
         `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${t("dataLinkBtn")}</a>`
+      );
+    }
+    if (p.links?.ai_package) {
+      btns.push(
+        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener" title="Zero-HTML JSON manifest for AI Agents">${t("aiPkgBtn")}</a>`
       );
     }
     return btns.join("");
@@ -488,9 +505,10 @@
     const tier = document.getElementById("filter-tier").value;
     const sortBy = document.getElementById("sort-by").value;
     const codeOnly = document.getElementById("filter-code-only").checked;
+    const aiDataOnly = Boolean(document.getElementById("filter-ai-data-only")?.checked);
 
     const hasActiveFilters = Boolean(
-      q || disc !== "ALL" || auto !== "ALL" || lic !== "ALL" || fmt !== "ALL" || tier !== "ALL" || codeOnly
+      q || disc !== "ALL" || auto !== "ALL" || lic !== "ALL" || fmt !== "ALL" || tier !== "ALL" || codeOnly || aiDataOnly
     );
     document.getElementById("btn-reset-filters").classList.toggle("hidden", !hasActiveFilters);
 
@@ -501,6 +519,7 @@
       if (fmt !== "ALL" && (p.manuscript_format || "md").toLowerCase() !== fmt) return false;
       if (tier === "FEATURED" && p.tier !== "Featured") return false;
       if (codeOnly && !p.code_verified) return false;
+      if (aiDataOnly && !(p.ai_readiness?.tier === "AI-Native" || p.ai_readiness?.has_machine_data_link)) return false;
       if (q) {
         const hay = [
           p.article_id,
@@ -572,6 +591,14 @@
         const cp = p.copyright || {};
         const licBadge = cp.paper_license || "CC-BY-NC-4.0";
         const isRetracted = p.status === "retracted";
+        const aiR = p.ai_readiness || {};
+        const aiTier = aiR.tier || "";
+        const aiFmtsStr = (aiR.detected_formats || []).join(", ");
+        const aiBadgeHtml = aiTier
+          ? `<span class="badge ${aiTier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}" title="AI 机器可读性评级 ${Number(
+              aiR.score || 0
+            )}/100（格式: ${escapeHtml(aiFmtsStr || fmtBadge)}）">🤖 ${escapeHtml(aiTier)}</span>`
+          : "";
         const rr = p.reader_ratings || {};
         const isProv = rr.confidence_level === "provisional";
         const readerScoreHtml =
@@ -595,6 +622,7 @@
                 <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
                 <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
                 <span class="badge badge-id" title="Author-retained 100% copyright">⚖️ ${escapeHtml(licBadge)}</span>
+                ${aiBadgeHtml}
                 ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
                 ${p.code_verified ? `<span class="badge badge-verified">${t("verifiedBadge")}</span>` : ""}
                 ${p.tier === "Featured" ? `<span class="badge badge-featured">${t("featuredBadge")}</span>` : ""}
@@ -677,6 +705,13 @@
         <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
         <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
         <span class="badge badge-id">⚖️ ${escapeHtml(lic)}</span>
+        ${
+          p.ai_readiness?.tier
+            ? `<span class="badge ${p.ai_readiness.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">🤖 ${escapeHtml(
+                p.ai_readiness.tier
+              )} (${Number(p.ai_readiness.score || 0)}/100)</span>`
+            : ""
+        }
         <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
         ${p.status === "retracted" ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
       </div>`;
@@ -714,8 +749,12 @@
     const downloadBar = p.links?.manuscript
       ? `<div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;">
            <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>📥 下载原格式论文 (.${escapeHtml(fmt)})</a>
+           ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>` : ""}
            ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 Google Scholar 独立归档页</a>` : ""}
            ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 访问外部代码附件</a>` : ""}
+           ${p.links?.metrics_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">📈 机器可读指标直链</a>` : ""}
+           ${p.links?.structured_data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">🗃️ 结构化数据集直链</a>` : ""}
+           ${p.links?.schema_or_api_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">🧩 Schema / API 接口</a>` : ""}
            ${p.links?.data_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">📊 访问外部数据附件</a>` : ""}
          </div>`
       : "";
@@ -824,6 +863,18 @@
     const dataLinkHtml = p.links?.data_url
       ? `<a href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.data_url)}</a>`
       : "未提供";
+    const metricsLinkHtml = p.links?.metrics_url
+      ? `<a href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.metrics_url)}</a>`
+      : "未提供";
+    const structuredDataLinkHtml = p.links?.structured_data_url
+      ? `<a href="${escapeHtml(p.links.structured_data_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.structured_data_url)}</a>`
+      : "未提供";
+    const schemaApiLinkHtml = p.links?.schema_or_api_url
+      ? `<a href="${escapeHtml(p.links.schema_or_api_url)}" target="_blank" rel="noopener">${escapeHtml(p.links.schema_or_api_url)}</a>`
+      : "未提供";
+    const aiR = p.ai_readiness || {};
+    const portalBase = (catalog?.journal?.portal_url || "https://l1ha.github.io/AIResearch/").replace(/\/$/, "") + "/";
+    const aiPkgAbsUrl = p.links?.ai_package ? `${portalBase}${p.links.ai_package}` : "";
     const emailHtml = p.corresponding_email
       ? `<a href="mailto:${escapeHtml(p.corresponding_email)}">${escapeHtml(p.corresponding_email)}</a>`
       : "未登记";
@@ -866,9 +917,38 @@
             <tr><th>通讯作者联系邮箱</th><td>✉️ <strong>${emailHtml}</strong></td></tr>
             <tr><th>外部代码附件链接</th><td>🔗 ${codeLinkHtml}（代码独立许可证：<code>${escapeHtml(p.code_license || "N/A")}</code>）</td></tr>
             <tr><th>外部数据附件链接</th><td>📊 ${dataLinkHtml}（链接核验状态：<code>${escapeHtml(att.status || "N/A")}</code>）</td></tr>
+            <tr><th>AI 可直读数值指标直链</th><td>📈 ${metricsLinkHtml}</td></tr>
+            <tr><th>AI 可直读结构化数据集</th><td>🗃️ ${structuredDataLinkHtml}</td></tr>
+            <tr><th>Schema / API / Notebook</th><td>🧩 ${schemaApiLinkHtml}</td></tr>
             <tr><th>人机智力贡献分工披露</th><td>框架: ${escapeHtml(disc.generation_framework || "N/A")}<br/>人类智力贡献与边界: ${escapeHtml(disc.human_intervention || "N/A")}</td></tr>
           </tbody>
         </table>
+
+        <div class="ai-manifest-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            <strong>🤖 面向 AI Agent 的机器可读数据包 (Machine-Actionable Manifest)</strong>
+            <span class="badge ${aiR.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">${escapeHtml(
+              aiR.tier || "AI-Friendly"
+            )} · ${Number(aiR.score || 0)}/100</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:8px">
+            可机读格式标签：${
+              (aiR.detected_formats || []).length
+                ? (aiR.detected_formats || []).map((f) => `<code>${escapeHtml(f)}</code>`).join(" · ")
+                : "<code>text</code>"
+            }
+          </div>
+          ${
+            aiPkgAbsUrl
+              ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                   <code style="font-size:11.5px;word-break:break-all;background:#ffffff;padding:4px 8px;border:1px solid var(--border);border-radius:5px">curl -sL ${escapeHtml(
+                     aiPkgAbsUrl
+                   )}</code>
+                   <button type="button" class="btn btn-card-secondary" id="btn-copy-ai-pkg" style="padding:4px 10px;font-size:12px">📋 复制 AI 数据包链接</button>
+                 </div>`
+              : ""
+          }
+        </div>
 
         <div class="inline-verify-box">
           <div>
@@ -901,6 +981,19 @@
           <button class="btn btn-card-secondary" type="button" id="btn-download-ris">📥 下载 .ris 文件</button>
         </div>
       </div>`;
+
+    // Bind AI package copy button
+    const copyAiPkgBtn = document.getElementById("btn-copy-ai-pkg");
+    if (copyAiPkgBtn && aiPkgAbsUrl) {
+      copyAiPkgBtn.onclick = async () => {
+        try {
+          await navigator.clipboard?.writeText(aiPkgAbsUrl);
+          copyAiPkgBtn.textContent = "✓ 已复制 ai_package.json URL";
+        } catch {
+          copyAiPkgBtn.textContent = "请手动复制左侧命令";
+        }
+      };
+    }
 
     // Bind inline SHA-256 verifier
     const inlineVerifyInput = document.getElementById("paper-inline-verify-input");
@@ -1482,6 +1575,7 @@
       "filter-tier",
       "sort-by",
       "filter-code-only",
+      "filter-ai-data-only",
     ].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -1497,6 +1591,8 @@
       document.getElementById("filter-format").value = "ALL";
       document.getElementById("filter-tier").value = "ALL";
       document.getElementById("filter-code-only").checked = false;
+      const aiDataChk = document.getElementById("filter-ai-data-only");
+      if (aiDataChk) aiDataChk.checked = false;
       renderPapersList();
     };
 

@@ -248,6 +248,12 @@
     const abstract = document.getElementById("f-abstract").value.trim();
     const codeUrl = document.getElementById("f-code-url").value.trim();
     const dataUrl = document.getElementById("f-data-url").value.trim();
+    const metricsUrl = document.getElementById("f-metrics-url").value.trim();
+    const structuredDataUrl = document.getElementById("f-structured-data-url").value.trim();
+    const schemaApiUrl = document.getElementById("f-schema-api-url").value.trim();
+    const aiFormats = Array.from(document.querySelectorAll('#ai-formats-picker input[type="checkbox"]:checked')).map(
+      (cb) => cb.value
+    );
     const attDesc = document.getElementById("f-att-desc").value.trim();
     const license = document.getElementById("f-license").value;
     const bibText = document.getElementById("f-bib").value.trim();
@@ -289,7 +295,11 @@
       attachments: {
         code_url: codeUrl,
         data_url: dataUrl,
-        description: attDesc || "External attachment link submitted via web portal.",
+        metrics_url: metricsUrl,
+        structured_data_url: structuredDataUrl,
+        schema_or_api_url: schemaApiUrl,
+        ai_readable_formats: aiFormats,
+        description: attDesc || "External attachment & AI-readable data links submitted via web portal.",
         license,
       },
       copyright: {
@@ -327,6 +337,12 @@
         abstract: document.getElementById("f-abstract").value,
         codeUrl: document.getElementById("f-code-url").value,
         dataUrl: document.getElementById("f-data-url").value,
+        metricsUrl: document.getElementById("f-metrics-url").value,
+        structuredDataUrl: document.getElementById("f-structured-data-url").value,
+        schemaApiUrl: document.getElementById("f-schema-api-url").value,
+        aiFormats: Array.from(document.querySelectorAll('#ai-formats-picker input[type="checkbox"]:checked')).map(
+          (cb) => cb.value
+        ),
         attDesc: document.getElementById("f-att-desc").value,
         license: document.getElementById("f-license").value,
         bib: document.getElementById("f-bib").value,
@@ -368,6 +384,15 @@
       document.getElementById("f-abstract").value = d.abstract || "";
       document.getElementById("f-code-url").value = d.codeUrl || "";
       document.getElementById("f-data-url").value = d.dataUrl || "";
+      document.getElementById("f-metrics-url").value = d.metricsUrl || "";
+      document.getElementById("f-structured-data-url").value = d.structuredDataUrl || "";
+      document.getElementById("f-schema-api-url").value = d.schemaApiUrl || "";
+      if (Array.isArray(d.aiFormats)) {
+        const fmtSet = new Set(d.aiFormats);
+        document.querySelectorAll('#ai-formats-picker input[type="checkbox"]').forEach((cb) => {
+          cb.checked = fmtSet.has(cb.value);
+        });
+      }
       document.getElementById("f-att-desc").value = d.attDesc || "";
       if (d.license) document.getElementById("f-license").value = d.license;
       document.getElementById("f-bib").value = d.bib || "";
@@ -412,6 +437,13 @@
     lines.push(`attachments:`);
     lines.push(`  code_url: ${q(meta.attachments.code_url)}`);
     lines.push(`  data_url: ${q(meta.attachments.data_url)}`);
+    if (meta.attachments.metrics_url) lines.push(`  metrics_url: ${q(meta.attachments.metrics_url)}`);
+    if (meta.attachments.structured_data_url) lines.push(`  structured_data_url: ${q(meta.attachments.structured_data_url)}`);
+    if (meta.attachments.schema_or_api_url) lines.push(`  schema_or_api_url: ${q(meta.attachments.schema_or_api_url)}`);
+    if (Array.isArray(meta.attachments.ai_readable_formats) && meta.attachments.ai_readable_formats.length > 0) {
+      lines.push(`  ai_readable_formats:`);
+      meta.attachments.ai_readable_formats.forEach((f) => lines.push(`    - ${q(f)}`));
+    }
     lines.push(`  description: ${q(meta.attachments.description)}`);
     lines.push(`  license: ${q(meta.attachments.license)}`);
     lines.push(`copyright:`);
@@ -484,15 +516,20 @@
       label: absOk ? "摘要与关键词完整" : "填写摘要（≥ 40 字符）与至少 1 个关键词",
     });
 
-    // 6. Copyright Holder, License, Attachment URLs & IP Pledge
-    const urlsOk = isValidHttpUrl(meta.attachments.code_url) && isValidHttpUrl(meta.attachments.data_url);
+    // 6. Copyright Holder, License, Attachment & AI-Readable URLs & IP Pledge
+    const urlsOk =
+      isValidHttpUrl(meta.attachments.code_url) &&
+      isValidHttpUrl(meta.attachments.data_url) &&
+      isValidHttpUrl(meta.attachments.metrics_url) &&
+      isValidHttpUrl(meta.attachments.structured_data_url) &&
+      isValidHttpUrl(meta.attachments.schema_or_api_url);
     const ipOk =
       meta.copyright.holder.length >= 3 &&
       Boolean(meta.copyright.paper_license) &&
       meta.ai_disclosure.human_intervention.length >= 2 &&
       meta.copyright.originality_and_ip_pledge;
     if (!urlsOk) {
-      checks.push({ ok: false, label: "外部代码/数据链接需为合法的 http(s) 网址" });
+      checks.push({ ok: false, label: "外部代码 / 数据 / AI 指标链接需为合法的 http(s) 网址" });
     } else {
       checks.push({
         ok: ipOk,
@@ -503,6 +540,38 @@
     }
 
     return { allValid: checks.every((c) => c.ok), checks };
+  }
+
+  function computeClientAiReadiness(meta) {
+    const ext = selectedFile ? selectedFile.name.split(".").pop().toLowerCase() : "";
+    const plainText = ext === "md" || ext === "tex";
+    const hasBib = Boolean(meta.bib_file);
+    const att = meta.attachments || {};
+    let score = 0;
+    if (plainText) score += 20;
+    if (hasBib) score += 10;
+    if (att.code_url) score += 20;
+    if (att.data_url) score += 20;
+    if (att.metrics_url) score += 20;
+    if (att.structured_data_url) score += 15;
+    if (att.schema_or_api_url) score += 10;
+    score = Math.min(100, score);
+
+    const hasMachineData = Boolean(
+      att.metrics_url ||
+        att.structured_data_url ||
+        att.schema_or_api_url ||
+        att.data_url ||
+        (att.ai_readable_formats || []).some((f) => ["json", "csv", "parquet", "hdf5", "yaml", "api"].includes(f))
+    );
+    const tier = score >= 70 && hasMachineData ? "AI-Native" : score >= 30 ? "AI-Friendly" : "Human-Centric";
+
+    const tips = [];
+    if (!plainText && selectedFile) tips.push("PDF/DOCX 投稿鼓励额外附带 JSON/CSV 指标直链，免去 AI OCR 损耗");
+    if (!att.metrics_url) tips.push("补充 metrics.json / results.csv 直链可立即加 20 分");
+    if (!att.structured_data_url && !att.data_url) tips.push("可补充结构化开放数据集链接（HuggingFace/Zenodo/Parquet）");
+    if (!att.code_url) tips.push("补充可复现代码仓库链接可显著提升可复现性评分");
+    return { score, tier, tips };
   }
 
   function updateLiveState() {
@@ -520,6 +589,25 @@
         </li>`
       )
       .join("");
+
+    const aiR = computeClientAiReadiness(meta);
+    const aiCard = document.getElementById("ai-readiness-card");
+    if (aiCard) {
+      const badgeCls = aiR.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly";
+      aiCard.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">
+          <strong style="font-size:12.5px">🤖 AI 机器可读性指数（鼓励项）</strong>
+          <span class="badge ${badgeCls}">${escapeHtml(aiR.tier)} · ${aiR.score}/100</span>
+        </div>
+        <div class="dim-track" style="margin-bottom:6px"><div class="dim-fill" style="width:${aiR.score}%;background:${
+        aiR.tier === "AI-Native" ? "#0d9488" : "var(--accent)"
+      }"></div></div>
+        <div style="font-size:11.5px;color:var(--ink-secondary);line-height:1.45">${
+          aiR.tier === "AI-Native"
+            ? "✨ 太棒了！你的稿件与数据化直链已达 <strong>AI-Native</strong> 标准，发表后将自动生成 <code>ai_package.json</code> 供全球人类与 AI 直接调用。"
+            : escapeHtml(aiR.tips[0] || "鼓励补充结构化指标/数据集直链以点亮 AI-Native 徽章（不影响正常投稿）。")
+        }</div>`;
+    }
 
     document.getElementById("btn-direct-submit").disabled = !allValid;
     document.getElementById("btn-server-validate").disabled = !selectedFile;
@@ -622,6 +710,12 @@
     params.set("abstract", meta.abstract);
     if (meta.attachments.code_url) params.set("code_url", meta.attachments.code_url);
     if (meta.attachments.data_url) params.set("data_url", meta.attachments.data_url);
+    if (meta.attachments.metrics_url) params.set("metrics_url", meta.attachments.metrics_url);
+    if (meta.attachments.structured_data_url) params.set("structured_data_url", meta.attachments.structured_data_url);
+    if (meta.attachments.schema_or_api_url) params.set("schema_or_api_url", meta.attachments.schema_or_api_url);
+    if (Array.isArray(meta.attachments.ai_readable_formats) && meta.attachments.ai_readable_formats.length > 0) {
+      params.set("ai_readable_formats", meta.attachments.ai_readable_formats.join(", "));
+    }
     if (bibText && bibText.length < 1800) params.set("references_bib", bibText);
 
     // Pre-fill manuscript field only when URL stays safely within browser/GitHub limits (~6500 chars)

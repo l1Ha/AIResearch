@@ -1319,6 +1319,73 @@ body {
   flex-wrap: wrap;
 }
 
+/* Dual-Audience (Human + AI-Readable) Badges & Form Controls */
+.badge-ai-native {
+  background: #e6f7f5;
+  color: #0f766e;
+  border: 1px solid #99e2d8;
+}
+
+.badge-ai-friendly {
+  background: #eef4ff;
+  color: #1d4ed8;
+  border: 1px solid #c3d9ff;
+}
+
+.ai-encourage-callout {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f0fdfa 0%, #eff6ff 100%);
+  border: 1px solid #99e2d8;
+  color: #134e4a;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ai-format-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ai-format-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fafbfd;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.ai-format-pill:has(input:checked) {
+  background: #e6f7f5;
+  border-color: #0f766e;
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.ai-readiness-box {
+  margin-bottom: 14px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: #f5fbfa;
+  border: 1px solid #bfeae3;
+}
+
+.ai-manifest-box {
+  margin: 14px 0;
+  padding: 13px 16px;
+  border-radius: 8px;
+  background: #f0fdfa;
+  border: 1px solid #99e2d8;
+}
+
 @media (max-width: 760px) {
   .review-hero-grid,
   .rating-summary-grid,

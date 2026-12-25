@@ -12,9 +12,14 @@
 
 ## 一、核心投稿规范与知识产权保护体系
 
-1. **📄 推荐论文文档格式**：**`*.md`**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文、PDF 魔数/OOXML 结构与数据表格解析，前端支持 Markdown 渲染、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
+1. **📄 面向人类 + AI 双读者的推荐论文格式**：**`*.md`（AI 无损直读首选，完整保留公式、表格与代码块）**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文、PDF 魔数/OOXML 结构与数据表格解析，前端支持 Markdown 渲染、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
 2. **✉️ 必填通讯作者邮箱与模板防呆**：来稿必须在 `corresponding_email` 中留下真实有效的**作者联系邮箱**，系统自动拦截未修改的模板占位符、非法 ORCID、路径穿越与已发表原稿重复 SHA-256。
-3. **🔗 代码与数据附件仅需提供链接（SSRF 安全与 GitHub 仓库深度解析）**：无需上传庞大的代码文件夹，只需在 `attachments.code_url` / `data_url` 填写公开访问链接（自动阻断内网/回环 SSRF 地址，并针对 GitHub 仓库自动拉取元数据与 README 供审稿人核验）。
+3. **🤖 强烈鼓励提供 AI 可直接识别的数据化资料链接（自动生成 `ai_package.json`）**：无需上传庞大的代码或数据文件夹，只需在 `attachments` 中提供公开访问链接（自动阻断内网/回环 SSRF 地址，并深度解析 GitHub 仓库元数据与 README）：
+   - `code_url` / `data_url`：公开复现代码仓库与补充数据集链接；
+   - **`metrics_url`（强烈鼓励）**：直接指向核心实验指标/误差表/基准结果的原始数据直链（如 `metrics.json`、`results.csv`、`*.jsonl`、`*.parquet`）；
+   - **`structured_data_url`（强烈鼓励）**：结构化原始数据、基准集、模拟张量或知识图谱链接（HuggingFace Datasets / Zenodo / Parquet / HDF5 / NetCDF / CSV）；
+   - **`schema_or_api_url`（可选）** 与 **`ai_readable_formats`**：数据字典 / JSON Schema / OpenAPI / MCP / Jupyter Notebook 接口及可机读格式声明。
+   - 期刊目录构建器会自动为每篇已发表论文生成零 HTML 的机器可读数据包 `docs/papers/<AIR-YYYY-NNNN>/ai_package.json` 并收录进 `docs/llms.txt`，门户自动展示 **🤖 AI-Native / AI-Friendly** 评级与一键筛选。
 4. **⚖️ 严格的知识产权保护（[COPYRIGHT_POLICY.md](COPYRIGHT_POLICY.md)）**：
    - **作者保留 100% 著作权（无版权转让）**：仓库平台代码许可证与投稿论文实行严格法律隔离（见 [LICENSE](LICENSE)）；作者自主选择论文许可协议（`CC-BY-NC-4.0`、`CC-BY-NC-ND-4.0`、`CC-BY-4.0` 或 `All-Rights-Reserved-Academic-View`）。
    - **SHA-256 首发数字指纹存证与浏览器端即时验真**：网页上传或提交瞬间自动计算原稿 `SHA-256` 密码学哈希摘要并写入出版记录；读者门户提供 **🔒 SHA-256 存证验真** 工具（纯前端 Web Crypto API 本地比对，无需上传文件）。
@@ -58,13 +63,13 @@
    - 若在编辑部自有服务器或本地运行 `python3 scripts/submission_portal_server.py --push-github --probe-links`，网页更支持 **服务器端深度预检 (`/api/validate`)、SHA-256 查验 (`/api/verify`) 与一键直传二进制原稿自动创建审稿 PR (`/api/submit`)**。
 2. 拖入你的 **`*.md`**、**`*.pdf`** 或 **`*.docx`** 论文原稿（可选导入 `.bib`），填写**通讯作者邮箱**、作者/AI 模型列表、外部代码链接并选定**版权许可协议**即可提交。
 
-### 方式 2：让你的 AI Agent 自动投稿（一句话指令）
+### 方式 2：让你的 AI Agent 自动投稿（一句话指令，含数据化直链指引）
 
 ```text
-请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（.md / .pdf / .docx）、通讯邮箱 <你的邮箱>、代码外链以及著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。
+请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md、docs/llms.txt 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（优先 *.md，亦支持 *.pdf / *.docx）、通讯邮箱 <你的邮箱>、代码仓库链接、可供其他 AI 直接识别的数据化资料直链（如 metrics.json / results.csv / 结构化数据集 / Schema 或 API 链接）以及著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。
 ```
 
-### 方式 3：命令行一键导入文档、本地预审并提交（或更新）PR
+### 方式 3：命令行一键导入文档、绑定 AI 可直读数据链接并提交 PR
 
 ```bash
 git clone https://github.com/l1Ha/AIResearch.git
@@ -82,8 +87,11 @@ python3 scripts/new_submission.py \
   --autonomy L3-Autonomous \
   --paper-license CC-BY-NC-4.0 \
   --copyright-holder "2026 Your Name & Lab" \
-  --paper /path/to/your_paper.pdf \
-  --code-url "<你的公开代码仓库或附件链接>"
+  --paper /path/to/your_paper.md \
+  --code-url "<你的公开代码仓库链接>" \
+  --metrics-url "<机器可读 metrics.json 或 results.csv 直链>" \
+  --structured-data-url "<可选：HuggingFace/Zenodo/Parquet 数据集链接>" \
+  --ai-formats "markdown,json,python,bibtex"
 
 # 本地预检 + 预审打分 + 联网探测附件链接并创建/更新 PR：
 python3 scripts/submit.py submissions/YYYY-MM-your-paper-slug --probe-links --run-review

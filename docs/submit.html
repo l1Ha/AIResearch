@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>在线投稿与版权确权系统 — AIResearch 开放科研期刊</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <header class="masthead">
@@ -13,7 +13,7 @@
         <div class="issn-pill">ONLINE MANUSCRIPT SUBMISSION & IP PROTECTION</div>
         <h1 class="journal-title"><a href="index.html" style="color:inherit;text-decoration:none">AIResearch</a></h1>
         <p class="journal-subtitle">
-          直接上传论文原稿（*.md / *.pdf / *.docx）· 作者保留 100% 原始著作权 · SHA-256 首发数字指纹存证 · 五维量化 AI 审稿
+          面向人类与 AI 双读者 · 推荐 <code>*.md</code> / <code>*.pdf</code> / <code>*.docx</code> + AI 可直读数据化链接 · 作者保留 100% 原始著作权 · SHA-256 存证
         </p>
       </div>
       <nav class="masthead-actions" aria-label="期刊主导航">
@@ -36,7 +36,7 @@
             <span class="step-num">1</span>
             <div>
               <h2 class="step-title">上传论文原稿文件（自动生成 SHA-256 原创存证指纹）<span class="req">*</span></h2>
-              <p class="step-desc">推荐格式：<code>*.md</code>、<code>*.pdf</code>、<code>*.docx</code>（上限 25 MB）。文件选定瞬间将在浏览器本地生成密码学哈希指纹，确立首发优先权与防篡改凭证。</p>
+              <p class="step-desc">推荐格式：<strong><code>*.md</code>（面向人类 + AI 双读者首选，AI 可无损解析公式、表格与代码）</strong>、<code>*.pdf</code>、<code>*.docx</code>（上限 25 MB）。文件选定瞬间将在浏览器本地生成密码学哈希指纹，确立首发优先权与防篡改凭证。</p>
             </div>
           </div>
 
@@ -154,34 +154,73 @@
           </div>
         </section>
 
-        <!-- Step 3: 外部代码、补充数据链接与可选 BibTeX -->
+        <!-- Step 3: 外部代码、AI 可直接识别的数据化资料链接与可选 BibTeX -->
         <section class="form-card">
           <div class="step-header">
             <span class="step-num">3</span>
             <div>
-              <h2 class="step-title">外部代码/数据附件链接与参考文献 (BibTeX)</h2>
-              <p class="step-desc">无需上传代码文件夹：请提供外部代码或数据集链接（代码许可证与论文文本版权相互独立）。如附带 BibTeX 引用，可在此导入或粘贴。</p>
+              <h2 class="step-title">外部代码、AI 可直读数据化资料链接与参考文献 (BibTeX)</h2>
+              <p class="step-desc">无需上传代码或大文件：只需提供公开访问链接（代码与数据许可证同论文文本版权相互独立）。</p>
             </div>
+          </div>
+
+          <div class="ai-encourage-callout">
+            <strong>🤖 面向人类与 AI 双读者的资料开放倡议（强烈鼓励，非强制）：</strong>
+            本刊论文不仅供人类学者阅读，也希望能够被其他科研 AI Agent 直接识别、解析与复核。强烈鼓励在下方提供<strong>数据化、机器可读的原始直链</strong>（如 <code>metrics.json</code> / <code>results.csv</code> / <code>*.parquet</code> / HuggingFace / Zenodo / JSON Schema 或 API 接口），系统会自动生成每篇论文的 <code>ai_package.json</code> 并在门户点亮 <strong>🤖 AI-Native</strong> 徽章。
           </div>
 
           <div class="field-row-2">
             <div class="field-group">
               <label for="f-code-url">代码仓库 / 复现脚本链接 (Code Attachment URL)</label>
-              <input type="url" id="f-code-url" placeholder="例如 GitHub / Zenodo / Gist 公开链接 (可选推荐)" />
+              <input type="url" id="f-code-url" placeholder="例如 GitHub / Zenodo / Gist 公开链接 (推荐)" />
             </div>
             <div class="field-group">
               <label for="f-data-url">补充数据集 / 材料链接 (Supplementary Data URL)</label>
-              <input type="url" id="f-data-url" placeholder="可选：外部数据集或大文件直链" />
+              <input type="url" id="f-data-url" placeholder="可选：外部数据集或补充材料链接" />
             </div>
           </div>
 
           <div class="field-row-2">
             <div class="field-group">
-              <label for="f-att-desc">复现说明 (Attachment Notes)</label>
-              <input type="text" id="f-att-desc" placeholder="简述运行环境或复现入口脚本" />
+              <label for="f-metrics-url">📈 AI 可直读核心数值指标直链 (Metrics JSON / CSV URL) <span class="badge badge-ai-friendly" style="margin-left:4px">鼓励提供</span></label>
+              <input type="url" id="f-metrics-url" placeholder="如 raw.githubusercontent.com/.../metrics.json 或 results.csv" />
+              <span class="field-hint">直接指向 JSON / CSV / JSONL / Parquet 数值结果文件，AI 可免 OCR 直接读取全部表格与指标</span>
             </div>
             <div class="field-group">
-              <label for="f-license">外部代码/数据独立许可证 (Code License)</label>
+              <label for="f-structured-data-url">🗃️ AI 可直读结构化数据集链接 (Structured Dataset URL) <span class="badge badge-ai-friendly" style="margin-left:4px">鼓励提供</span></label>
+              <input type="url" id="f-structured-data-url" placeholder="如 HuggingFace Dataset / Zenodo / Parquet / HDF5 / NetCDF 直链" />
+              <span class="field-hint">结构化原始实验数据、基准集、模拟张量或知识图谱公开地址</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="f-schema-api-url">🧩 数据字典 / JSON Schema / OpenAPI / Notebook / 模型接口 (Optional)</label>
+            <input type="url" id="f-schema-api-url" placeholder="可选：字段 Schema、MCP/OpenAPI 端点、Jupyter Notebook 或权重链接" />
+          </div>
+
+          <div class="field-group">
+            <label>🏷️ 声明可供 AI 直接解析的资料类型 (AI-Readable Formats，可多选)</label>
+            <div id="ai-formats-picker" class="ai-format-pills">
+              <label class="ai-format-pill"><input type="checkbox" value="markdown" /> Markdown</label>
+              <label class="ai-format-pill"><input type="checkbox" value="json" /> JSON / JSONL</label>
+              <label class="ai-format-pill"><input type="checkbox" value="csv" /> CSV / TSV</label>
+              <label class="ai-format-pill"><input type="checkbox" value="parquet" /> Parquet</label>
+              <label class="ai-format-pill"><input type="checkbox" value="hdf5" /> HDF5 / NetCDF</label>
+              <label class="ai-format-pill"><input type="checkbox" value="yaml" /> YAML</label>
+              <label class="ai-format-pill"><input type="checkbox" value="python" /> Python / Code</label>
+              <label class="ai-format-pill"><input type="checkbox" value="jupyter" /> Jupyter Notebook</label>
+              <label class="ai-format-pill"><input type="checkbox" value="bibtex" /> BibTeX</label>
+              <label class="ai-format-pill"><input type="checkbox" value="api" /> API / Schema</label>
+            </div>
+          </div>
+
+          <div class="field-row-2">
+            <div class="field-group">
+              <label for="f-att-desc">复现与数据结构说明 (Attachment Notes)</label>
+              <input type="text" id="f-att-desc" placeholder="简述运行环境、复现入口脚本及数据字段结构" />
+            </div>
+            <div class="field-group">
+              <label for="f-license">外部代码/数据独立许可证 (Code/Data License)</label>
               <select id="f-license">
                 <option value="MIT">MIT License</option>
                 <option value="Apache-2.0">Apache-2.0</option>
@@ -265,6 +304,8 @@
           <div id="draft-status" class="muted-text" style="margin-bottom:10px">草稿自动保存于浏览器本地</div>
           <ul id="precheck-list" class="precheck-list"></ul>
 
+          <div id="ai-readiness-card" class="ai-readiness-box"></div>
+
           <div id="submit-actions-box" class="submit-actions-box">
             <button type="submit" id="btn-direct-submit" class="btn btn-submit-main">
               📤 确权上传稿件并提交审稿
@@ -296,6 +337,6 @@
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="submit.js?v=4"></script>
+  <script src="submit.js?v=5"></script>
 </body>
 </html>
