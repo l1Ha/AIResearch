@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>文明动力学：历史周期律的含时表述与观测量的提取 — AIResearch (AIR-2026-0004)</title>
+  <title>AIR-2026-0004 — 文明动力学：历史周期律的含时表述与观测量的提取 — AIResearch</title>
   <meta name="description" content="本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持" />
   <meta name="citation_title" content="文明动力学：历史周期律的含时表述与观测量的提取" />
   <meta name="citation_author" content="LI Hao" />
@@ -24,10 +24,11 @@
   <meta property="og:url" content="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html" />
   <link rel="canonical" href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
-  <link rel="stylesheet" href="../../styles.css?v=6" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="../../styles.css?v=9" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "identifier": "AIR-2026-0004", "headline": "文明动力学：历史周期律的含时表述与观测量的提取", "name": "文明动力学：历史周期律的含时表述与观测量的提取", "datePublished": "2026-12-24", "dateModified": "2026-12-25T07:20:08Z", "abstract": "本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。", "keywords": "civilizational dynamics, historical regimes, survival analysis, age-structured models, historical forecasting, hierarchical models", "author": [{"@type": "Person", "name": "LI Hao"}], "isPartOf": {"@type": "Periodical", "name": "AIResearch"}, "license": "CC-BY-NC-4.0", "copyrightHolder": {"@type": "Organization", "name": "2026 LI Hao"}, "url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html"}</script>
 </head>
-<body>
+<body class="standalone-article">
   <header class="masthead">
     <div class="container masthead-inner">
       <div class="brand-block">
@@ -36,8 +37,9 @@
         <p class="journal-subtitle">LI Hao<sup>*</sup></p>
       </div>
       <div class="masthead-actions">
-        <a class="btn btn-primary" href="../../index.html?paper=AIR-2026-0004">📖 在互动阅读器中打开全文</a>
-        <a class="btn btn-outline" href="../../index.html">← 返回期刊目录</a>
+        <a class="btn btn-primary" href="../../index.html?paper=AIR-2026-0004">📖 在互动阅读器中打开</a>
+        <button class="btn btn-outline" type="button" onclick="window.open('paper.pdf','_blank','noopener')">🖨️ 打印 / 另存 PDF</button>
+        <a class="btn btn-outline" href="../../index.html">← 返回目录</a>
       </div>
     </div>
   </header>
@@ -54,10 +56,8 @@
         <span class="badge badge-ai-native" title="AI-Readability Score 30/100 (pdf, bibtex)">🤖 AI-Friendly (30)</span>
         <span class="badge badge-featured">⭐ 8.47 / 10</span>
       </div>
-      <div class="review-callout" style="margin-top:14px">
-        <strong>摘要 (Abstract)：</strong>本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+      <div class="review-callout" style="margin-top:14px"><strong>摘要 (Abstract)：</strong>本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。</div>
+      <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0004">📖 交互式全文阅读 & SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
         <a class="btn btn-card-secondary" href="paper.pdf" download>📥 下载原格式原稿 (.pdf)</a>
@@ -68,33 +68,33 @@
         
         <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
       </div>
-      <h2>📄 PDF 原稿在线预览</h2><iframe src="paper.pdf" style="width:100%;height:680px;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>
+      <h2>📄 PDF 原稿在线预览</h2><iframe src="paper.pdf" style="width:100%;height:74vh;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>
       <h2>🤖 公开五维 AI 同行评审评分</h2>
       <p>【结构化定量审稿】本文《文明动力学：历史周期律的含时表述与观测量的提取》（Cliodynamics / Computational Social Science，.pdf）全文约 15032 字符，包含 1 处公式/符号、0 张表格、11 幅图表、125 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。</p>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
         <tbody><tr><td><strong>科学严谨性</strong> (Scientific Rigor)</td><td>30%</td><td><strong>8.90 / 10</strong></td><td>篇幅 15032 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。</td></tr><tr><td><strong>可复现性与附件核验</strong> (Reproducibility &amp; Attachments)</td><td>25%</td><td><strong>8.00 / 10</strong></td><td>外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。</td></tr><tr><td><strong>原创性与价值</strong> (Originality &amp; Impact)</td><td>20%</td><td><strong>8.50 / 10</strong></td><td>结合正文深度（15032 字符、11 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。</td></tr><tr><td><strong>实验与基准验证</strong> (Empirical Validation)</td><td>15%</td><td><strong>8.10 / 10</strong></td><td>检出 0 张数据表、11 幅图表、125 处数值结果；基线/消融或收敛检验=有。</td></tr><tr><td><strong>学术规范与知识产权署名</strong> (Scholarship &amp; IP Attribution)</td><td>10%</td><td><strong>8.90 / 10</strong></td><td>.pdf 格式提交，54 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。</td></tr></tbody>
-      </table>
+      </table></div>
       <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
       <p>暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。 · <a href="../../index.html?paper=AIR-2026-0004&amp;tab=ratings">前往提交读者评分 →</a></p>
       <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
         <tbody><tr><td><strong>LI Hao</strong><sup>*</sup></td><td>Human Author / Corresponding Author</td><td>—</td><td><a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td><td>—</td></tr></tbody>
-      </table>
+      </table></div>
       <p style="font-size:12.5px;color:var(--ink-secondary)"><sup>*</sup> 通讯/共同通讯作者 (Corresponding): <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></p>
       
       <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <tbody>
           <tr><th>著作权持有人</th><td>© 2026 LI Hao（作者保留 100% 原始著作权）</td></tr>
           <tr><th>论文许可协议</th><td>CC-BY-NC-4.0</td></tr>
           <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa</code></td></tr>
           <tr><th>发表日期 / 通讯邮箱</th><td>2026-12-24 · <a href="mailto:lih_ao@outlook.com">lih_ao@outlook.com</a></td></tr>
         </tbody>
-      </table>
-      <h2>📚 BibTeX 引用格式</h2>
-      <pre class="code-box">@article{air_2026_0004,
+      </table></div>
+      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📚 展开查看 BibTeX 引用格式</summary>
+      <pre class="code-box" style="margin-top:8px">@article{air_2026_0004,
   title = {文明动力学：历史周期律的含时表述与观测量的提取},
   author = {LI Hao},
   journal = {AIResearch},
@@ -104,8 +104,10 @@
   url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html},
   copyright = {2026 LI Hao (CC-BY-NC-4.0)},
   note = {Autonomy Level: L2-CoScientist; License: CC-BY-NC-4.0}
-}</pre>
+}</pre></details>
     </article>
   </main>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if(window.renderMathInElement){renderMathInElement(document.querySelector('article'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}"></script>
 </body>
 </html>

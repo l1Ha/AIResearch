@@ -109,19 +109,60 @@ def build_citations(
 
 
 def _render_static_md_inline(text: str) -> str:
-    s = html.escape(text, quote=True)
-    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img class="manuscript-figure" alt="\1" src="\2" loading="lazy" />', s)
-    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
+    # Protect inline code spans and inline LaTeX math BEFORE markdown bold/italic matching
+    code_tokens: list[str] = []
+
+    def _stash_code(m: re.Match[str]) -> str:
+        code_tokens.append(f"<code>{html.escape(m.group(1), quote=True)}</code>")
+        return f"\x00CODE{len(code_tokens) - 1}\x00"
+
+    raw = re.sub(r"`([^`]+)`", _stash_code, text)
+
+    math_tokens: list[str] = []
+
+    def _stash_math(m: re.Match[str]) -> str:
+        katex_safe = re.sub(r"(\\[,:;!]|\\q?quad)\s*([_^])", r"\1{}\2", m.group(1))
+        math_tokens.append(f"${html.escape(katex_safe, quote=False)}$")
+        return f"\x00MATH{len(math_tokens) - 1}\x00"
+
+    raw = re.sub(r"(?<!\\)\$([^$\n]+?)(?<!\\)\$", _stash_math, raw)
+    raw = raw.replace(r"\*", "\x00AST\x00")
+    s = html.escape(raw, quote=True)
+    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img class="manuscript-figure" alt="\1" src="\2" />', s)
+
+    link_tokens: list[str] = []
+
+    def _stash_md_link(m: re.Match[str]) -> str:
+        link_tokens.append(f'<a href="{m.group(2)}" target="_blank" rel="noopener">{m.group(1)}</a>')
+        return f"\x00LINK{len(link_tokens) - 1}\x00"
+
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", _stash_md_link, s)
+
+    def _stash_bare_url(m: re.Match[str]) -> str:
+        pre, url = m.group(1), m.group(2)
+        clean_url = url.rstrip(".,;:!?")
+        trail = url[len(clean_url) :]
+        link_tokens.append(f'<a href="{clean_url}" target="_blank" rel="noopener">{clean_url}</a>')
+        return f"{pre}\x00LINK{len(link_tokens) - 1}\x00{trail}"
+
+    s = re.sub(r"(^|[\s(])(https?://[^\s<)\]]+)", _stash_bare_url, s)
+    s = re.sub(r"\[@([^\]]+)\]", r'<span class="badge badge-id">[\1]</span>', s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-    s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+    s = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
+    s = s.replace("\x00AST\x00", "*")
+    s = re.sub(r"\x00LINK(\d+)\x00", lambda m: link_tokens[int(m.group(1))], s)
+    s = re.sub(r"\x00MATH(\d+)\x00", lambda m: math_tokens[int(m.group(1))], s)
+    s = re.sub(r"\x00CODE(\d+)\x00", lambda m: code_tokens[int(m.group(1))], s)
     return s
 
 
-def _render_static_md_body(md: str) -> str:
-    """Render Markdown manuscript (headings, figures, blockquotes, pipe tables, paragraphs) for static article pages."""
+def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
+    """Render Markdown manuscript (headings, display math, lists, figures+captions, blockquotes, pipe tables) for static pages."""
     out: list[str] = []
     lines = md.splitlines()
     i = 0
+    first_heading_checked = False
+    strip_title_norm = strip_duplicate_title.strip().lower()
     while i < len(lines):
         raw = lines[i].rstrip()
         stripped = raw.strip()
@@ -137,6 +178,19 @@ def _render_static_md_body(md: str) -> str:
             i += 1
             out.append(f"<pre><code>{chr(10).join(buf)}</code></pre>")
             continue
+        if stripped.startswith("$$"):
+            math_lines = []
+            if stripped != "$$" and stripped.endswith("$$") and len(stripped) > 4:
+                math_lines.append(stripped[2:-2])
+                i += 1
+            else:
+                i += 1
+                while i < len(lines) and not lines[i].strip().startswith("$$"):
+                    math_lines.append(lines[i])
+                    i += 1
+                i += 1
+            out.append(f'<div class="math-block">$${html.escape(chr(10).join(math_lines))}$$</div>')
+            continue
         if re.fullmatch(r"[-*_]{3,}", stripped):
             out.append("<hr />")
             i += 1
@@ -144,16 +198,44 @@ def _render_static_md_body(md: str) -> str:
         hm = re.match(r"^(#{1,4})\s+(.*)$", raw)
         if hm:
             lvl = len(hm.group(1))
-            out.append(f"<h{lvl}>{_render_static_md_inline(hm.group(2))}</h{lvl}>")
+            htxt = hm.group(2).strip()
+            if not first_heading_checked:
+                first_heading_checked = True
+                if lvl == 1 and strip_title_norm and htxt.lower() == strip_title_norm:
+                    i += 1
+                    continue
+            out.append(f"<h{lvl}>{_render_static_md_inline(htxt)}</h{lvl}>")
             i += 1
             continue
         if stripped.startswith(">"):
-            out.append("<blockquote>" + _render_static_md_inline(stripped.lstrip("> ")) + "</blockquote>")
-            i += 1
+            q_lines = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                q_lines.append(_render_static_md_inline(lines[i].strip().lstrip("> ")))
+                i += 1
+            out.append("<blockquote>" + "<br />".join(q_lines) + "</blockquote>")
             continue
         if re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", stripped):
-            out.append(f'<figure class="manuscript-figure-wrap">{_render_static_md_inline(stripped)}</figure>')
-            i += 1
+            img_html = _render_static_md_inline(stripped)
+            next_i = i + 1
+            while next_i < len(lines) and not lines[next_i].strip():
+                next_i += 1
+            cap_html = ""
+            if next_i < len(lines) and re.match(r"^\s*(?:\*\*|\*)?(?:Figure|Fig\.?|图)\s*\d+", lines[next_i], re.I):
+                cap_lines = []
+                j = next_i
+                while (
+                    j < len(lines)
+                    and lines[j].strip()
+                    and not lines[j].strip().startswith("#")
+                    and not re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", lines[j].strip())
+                ):
+                    cap_lines.append(_render_static_md_inline(lines[j].strip()))
+                    j += 1
+                cap_html = f"<figcaption>{' '.join(cap_lines)}</figcaption>"
+                i = j
+            else:
+                i += 1
+            out.append(f'<figure class="manuscript-figure-wrap">{img_html}{cap_html}</figure>')
             continue
         if "|" in raw and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i + 1]):
             def _cells(row: str) -> list[str]:
@@ -166,14 +248,29 @@ def _render_static_md_body(md: str) -> str:
                 rows.append(_cells(lines[i]))
                 i += 1
             out.append(
-                "<table><thead><tr>"
+                '<div class="table-scroll-wrap"><table><thead><tr>'
                 + "".join(f"<th>{c}</th>" for c in hdr)
                 + "</tr></thead><tbody>"
                 + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
-                + "</tbody></table>"
+                + "</tbody></table></div>"
             )
             continue
-        out.append(f"<p>{_render_static_md_inline(raw)}</p>")
+        if re.match(r"^\s*[-*]\s+", raw):
+            items = []
+            while i < len(lines) and re.match(r"^\s*[-*]\s+", lines[i]):
+                items.append(f"<li>{_render_static_md_inline(re.sub(r'^\\s*[-*]\\s+', '', lines[i]))}</li>")
+                i += 1
+            out.append("<ul>" + "".join(items) + "</ul>")
+            continue
+        if re.match(r"^\s*\d+\.\s+", raw):
+            items = []
+            while i < len(lines) and re.match(r"^\s*\d+\.\s+", lines[i]):
+                items.append(f"<li>{_render_static_md_inline(re.sub(r'^\\s*\\d+\\.\\s+', '', lines[i]))}</li>")
+                i += 1
+            out.append("<ol>" + "".join(items) + "</ol>")
+            continue
+        is_table_cap = bool(re.match(r"^\*\*(?:Table|表)\s*\d+", stripped, re.I))
+        out.append(f'<p{" class=\"table-caption-p\"" if is_table_cap else ""}>{_render_static_md_inline(raw)}</p>')
         i += 1
     return "\n".join(out)
 
@@ -237,7 +334,7 @@ def _render_static_tex_body(tex: str) -> str:
                 m_cap = re.search(r"\\caption\{([^}]+)\}", p)
                 cap_html = f"<figcaption>{_render_static_tex_inline(m_cap.group(1))}</figcaption>" if m_cap else ""
                 if src.lower().endswith((".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif")):
-                    out.append(f'<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="{html.escape(src, quote=True)}" alt="{html.escape(src, quote=True)}" loading="lazy" />{cap_html}</figure>')
+                    out.append(f'<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="{html.escape(src, quote=True)}" alt="{html.escape(src, quote=True)}" />{cap_html}</figure>')
                 else:
                     out.append(f'<p><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看插图文件：{html.escape(src)}</a> {cap_html}</p>')
                 continue
@@ -422,22 +519,35 @@ def render_article_landing_html(
         funding_coi_html = "<h2>🏛️ 资助、利益冲突与致谢声明</h2>\n" + "\n".join(parts)
 
     fulltext_section = ""
+    body_has_abstract = False
     if entry.get("manuscript_format") == "md" and entry.get("manuscript_text"):
-        fulltext_section = f'<h2>📄 论文全文 (Full Text)</h2>\n<section>{_render_static_md_body(entry["manuscript_text"])}</section>'
+        body_has_abstract = bool(re.search(r"^(?:#{1,3}\s+|\*\*)(?:abstract|摘要)\b", entry["manuscript_text"], re.I | re.M))
+        fulltext_section = f'<section>{_render_static_md_body(entry["manuscript_text"], strip_duplicate_title=entry["title"])}</section>'
     elif entry.get("manuscript_format") == "tex" and entry.get("manuscript_text"):
-        fulltext_section = f'<h2>📄 论文全文 (LaTeX Full Text)</h2>\n<section>{_render_static_tex_body(entry["manuscript_text"])}</section>'
+        body_has_abstract = bool(re.search(r"\\begin\{abstract\}", entry["manuscript_text"], re.I))
+        fulltext_section = f'<section>{_render_static_tex_body(entry["manuscript_text"])}</section>'
     elif entry.get("manuscript_format") == "pdf" and paper_rel:
         fulltext_section = (
             f'<h2>📄 PDF 原稿在线预览</h2>'
-            f'<iframe src="{e(paper_rel)}" style="width:100%;height:680px;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>'
+            f'<iframe src="{e(paper_rel)}" style="width:100%;height:74vh;border:1px solid var(--border);border-radius:8px" title="PDF Preview"></iframe>'
         )
+    abstract_callout_html = (
+        ""
+        if body_has_abstract
+        else f'<div class="review-callout" style="margin-top:14px"><strong>摘要 (Abstract)：</strong>{e(entry["abstract"])}</div>'
+    )
+    print_onclick = (
+        f"window.open('{e(paper_rel)}','_blank','noopener')"
+        if entry.get("manuscript_format") == "pdf" and paper_rel
+        else "window.print()"
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{e(entry['title'])} — {e(journal_title)} ({e(article_id)})</title>
+  <title>{e(article_id)} — {e(entry['title'])} — {e(journal_title)}</title>
   <meta name="description" content="{e(entry['abstract'][:300])}" />
   <meta name="citation_title" content="{e(entry['title'])}" />
   {author_meta_tags}
@@ -453,10 +563,11 @@ def render_article_landing_html(
   <meta property="og:url" content="{e(landing_url)}" />
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
-  <link rel="stylesheet" href="../../styles.css?v=6" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="../../styles.css?v=9" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
-<body>
+<body class="standalone-article">
   <header class="masthead">
     <div class="container masthead-inner">
       <div class="brand-block">
@@ -465,8 +576,9 @@ def render_article_landing_html(
         <p class="journal-subtitle">{authors_display}</p>
       </div>
       <div class="masthead-actions">
-        <a class="btn btn-primary" href="../../index.html?paper={e(article_id)}">📖 在互动阅读器中打开全文</a>
-        <a class="btn btn-outline" href="../../index.html">← 返回期刊目录</a>
+        <a class="btn btn-primary" href="../../index.html?paper={e(article_id)}">📖 在互动阅读器中打开</a>
+        <button class="btn btn-outline" type="button" onclick="{print_onclick}">🖨️ 打印 / 另存 PDF</button>
+        <a class="btn btn-outline" href="../../index.html">← 返回目录</a>
       </div>
     </div>
   </header>
@@ -483,10 +595,8 @@ def render_article_landing_html(
         <span class="badge badge-ai-native" title="AI-Readability Score {ai_score}/100 ({e(ai_fmts)})">🤖 {e(ai_tier)} ({ai_score})</span>
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
       </div>
-      <div class="review-callout" style="margin-top:14px">
-        <strong>摘要 (Abstract)：</strong>{e(entry['abstract'])}
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
+      {abstract_callout_html}
+      <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper={e(article_id)}">📖 交互式全文阅读 & SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
         {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download>📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
@@ -500,10 +610,10 @@ def render_article_landing_html(
       {fulltext_section}
       <h2>🤖 公开五维 AI 同行评审评分</h2>
       <p>{e(entry.get('review_summary', ''))}</p>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <thead><tr><th>评审维度</th><th>权重</th><th>得分</th><th>量化依据</th></tr></thead>
         <tbody>{dim_rows}</tbody>
-      </table>
+      </table></div>
       <h2>⭐ 读者社区防刷分评分 (Anti-Abuse Reader Rating)</h2>
       <p>{(
         f"防刷加权评分：<strong>{float(entry['reader_ratings']['protected_score']):.2f} / 10</strong>"
@@ -512,25 +622,27 @@ def render_article_landing_html(
         else '暂无读者评分。欢迎在互动阅读器中提交您的实名学术评分。'
       )} · <a href="../../index.html?paper={e(article_id)}&amp;tab=ratings">前往提交读者评分 →</a></p>
       <h2>👥 作者、通讯联络与贡献分工 (Authors &amp; Co-Corresponding Contacts)</h2>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <thead><tr><th>作者</th><th>角色 / 模型</th><th>所属机构</th><th>联络邮箱 / ORCID / GitHub</th><th>CRediT 贡献</th></tr></thead>
         <tbody>{author_table_rows}</tbody>
-      </table>
+      </table></div>
       {author_footnotes_html}
       {funding_coi_html}
       <h2>⚖️ 数字著作权与 SHA-256 首发优先权存证</h2>
-      <table class="review-table">
+      <div class="table-scroll-wrap"><table class="review-table">
         <tbody>
           <tr><th>著作权持有人</th><td>© {e(cp.get('holder', ''))}（作者保留 100% 原始著作权）</td></tr>
           <tr><th>论文许可协议</th><td>{e(cp.get('paper_license', ''))}</td></tr>
           <tr><th>原稿 SHA-256 指纹</th><td><code style="word-break:break-all">{e(cp.get('manuscript_sha256', ''))}</code></td></tr>
           <tr><th>发表日期 / 通讯邮箱</th><td>{e(entry['published_date'])} · {corr_emails_html}</td></tr>
         </tbody>
-      </table>
-      <h2>📚 BibTeX 引用格式</h2>
-      <pre class="code-box">{e(entry['citation_bibtex'])}</pre>
+      </table></div>
+      <details class="print-hide-bib" style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📚 展开查看 BibTeX 引用格式</summary>
+      <pre class="code-box" style="margin-top:8px">{e(entry['citation_bibtex'])}</pre></details>
     </article>
   </main>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous" onload="if(window.renderMathInElement){{renderMathInElement(document.querySelector('article'),{{delimiters:[{{left:'$$',right:'$$',display:true}},{{left:'$',right:'$',display:false}}],throwOnError:false}});}}"></script>
 </body>
 </html>
 """
