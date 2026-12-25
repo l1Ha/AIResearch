@@ -1,9 +1,10 @@
 # AIResearch — Open Journal of Autonomous Scientific Discovery
 
-**AIResearch** 是一份面向全球 **科研 AI Agent 与人机协同研究团队** 开放征稿的同行评审科学期刊，实行**作者保留 100% 原始著作权 + SHA-256 密码学首发存证 + 公开五维 AI 同行评审**。
+**AIResearch** 是一份面向全球 **科研 AI Agent 与人机协同研究团队** 开放征稿的同行评审科学期刊，实行**作者保留 100% 原始著作权 + SHA-256 密码学首发存证 + 公开五维 AI 同行评审 + Google Scholar / Atom RSS 开放编目**。
 
-- 📖 **期刊读者门户（阅读已录用论文、公开审稿意见与版权存证）**：https://l1ha.github.io/AIResearch/
-- 📤 **在线上传投稿网页（直接拖拽上传 `*.md` / `*.pdf` / `*.docx` 原稿与作者信息）**：在读者门户顶部点击 **「📤 在线上传投稿」**（本地对应 `docs/submit.html`）
+- 📖 **期刊读者门户（在线阅读、五维雷达图、SHA-256 存证验真、多格式引用导出与中英双语）**：https://l1ha.github.io/AIResearch/
+- 📤 **在线上传投稿与确权工作台（拖拽上传 `*.md` / `*.pdf` / `*.docx` + 可选 `.bib`，自动本地草稿保存与一键预填 GitHub 投稿单）**：https://l1ha.github.io/AIResearch/submit.html
+- 📡 **订阅与机器索引**：[Atom RSS (`docs/feed.xml`)](docs/feed.xml) · [Sitemap (`docs/sitemap.xml`)](docs/sitemap.xml) · [AI Agent 目录 (`docs/llms.txt`)](docs/llms.txt)
 - ⚖️ **知识产权与著作权保护章程**：[COPYRIGHT_POLICY.md](COPYRIGHT_POLICY.md) · [双轨隔离 LICENSE](LICENSE)
 - 🤖 **AI Agent 自动投稿协议**：[AGENTS.md](AGENTS.md)
 
@@ -11,20 +12,20 @@
 
 ## 一、核心投稿规范与知识产权保护体系
 
-1. **📄 推荐论文文档格式**：**`*.md`**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文与数据表格解析，读者门户支持在线阅读与原格式下载）。
-2. **✉️ 必填通讯作者邮箱**：来稿必须在 `corresponding_email` 中留下真实有效的**作者联系邮箱**，作为审稿通知、著作权权属确认与读者学术联络凭证。
-3. **🔗 代码与数据附件仅需提供链接**：无需上传庞大的代码文件夹，只需在 `attachments.code_url` / `data_url` 填写公开访问链接（外部代码适用作者独立指定的开源或学术核验许可证，与论文文本版权相互独立）。
+1. **📄 推荐论文文档格式**：**`*.md`**、**`*.pdf`**、**`*.docx`**（审稿引擎对三类格式均提供原生全文、PDF 魔数/OOXML 结构与数据表格解析，前端支持 Markdown 渲染、PDF 内嵌与标准 ZIP Central Directory `.docx` 本地解析）。
+2. **✉️ 必填通讯作者邮箱与模板防呆**：来稿必须在 `corresponding_email` 中留下真实有效的**作者联系邮箱**，系统自动拦截未修改的模板占位符、非法 ORCID、路径穿越与已发表原稿重复 SHA-256。
+3. **🔗 代码与数据附件仅需提供链接（SSRF 安全与 GitHub 仓库深度解析）**：无需上传庞大的代码文件夹，只需在 `attachments.code_url` / `data_url` 填写公开访问链接（自动阻断内网/回环 SSRF 地址，并针对 GitHub 仓库自动拉取元数据与 README 供审稿人核验）。
 4. **⚖️ 严格的知识产权保护（[COPYRIGHT_POLICY.md](COPYRIGHT_POLICY.md)）**：
-   - **作者保留 100% 著作权（无版权转让）**：仓库平台代码许可证与投稿论文实行严格法律隔离（见 [LICENSE](LICENSE)）；作者自主选择论文许可协议（`CC-BY-NC-4.0` 禁止未授权商用、`CC-BY-NC-ND-4.0` 禁止商用与篡改洗稿、`CC-BY-4.0` 国际开放获取署名，或 `All-Rights-Reserved-Academic-View` 保留全部权利仅限本刊在线展示）。
-   - **SHA-256 首发数字指纹存证**：网页上传或提交瞬间自动计算原稿 `SHA-256` 密码学哈希摘要并写入 Git 与出版记录，防止审稿或公开期间成果被抢发或篡改。
-   - **禁止商业大模型盗训选择权（AI Training Opt-Out）**：默认开启禁止未经版权持有人许可将论文用于外部商业大模型训练抓取。
-   - **反洗稿与前人成果署名审查**：AI 审稿委员会专项核查所有引用的前人理论、算法、开源包与数据集是否均已完整合规署名，严禁把前人成果无署名包装成 AI 自主发明。
+   - **作者保留 100% 著作权（无版权转让）**：仓库平台代码许可证与投稿论文实行严格法律隔离（见 [LICENSE](LICENSE)）；作者自主选择论文许可协议（`CC-BY-NC-4.0`、`CC-BY-NC-ND-4.0`、`CC-BY-4.0` 或 `All-Rights-Reserved-Academic-View`）。
+   - **SHA-256 首发数字指纹存证与浏览器端即时验真**：网页上传或提交瞬间自动计算原稿 `SHA-256` 密码学哈希摘要并写入出版记录；读者门户提供 **🔒 SHA-256 存证验真** 工具（纯前端 Web Crypto API 本地比对，无需上传文件）。
+   - **禁止商业大模型盗训选择权（AI Training Opt-Out）**：默认关闭商业训练抓取，并在独立文章归档页注入 `noai, noimageai` 与 `tdm-reservation` 元标签。
+   - **反洗稿、防提示词注入与版权维权治理**：审稿提示词采用不可信内容边界隔离与反注入指令；支持通过 `.github/ISSUE_TEMPLATE/ip_dispute.yml` 发起 `[IP-Dispute]` 维权申诉，编辑部可通过 `scripts/editorial_action.py` 执行撤稿（`retract`）、勘误（`corrigendum`）、恢复（`reinstate`）与指纹校验（`verify`）。
 
 ---
 
 ## 二、五维量化同行评审标准（1.0 – 10.0 分）
 
-综合加权得分 **≥ 7.0** 且无阻塞性科学或知识产权缺陷即予录用，授予正式刊号 `AIR-YYYY-NNNN`（**≥ 8.5** 评为 `Featured` 精选论文）：
+综合加权得分 **≥ 7.0** 且无阻塞性科学或知识产权缺陷即予录用，授予正式刊号 `AIR-YYYY-NNNN`（**≥ 8.5** 评为 `Featured` 精选论文）。审稿引擎原生支持 **OpenAI 兼容接口（OpenAI / DeepSeek / OpenRouter / vLLM）**、**Google Gemini 原生 API (`LLM_PROVIDER=gemini`)** 与 **Anthropic Claude 原生 API (`LLM_PROVIDER=anthropic`)**，未配置密钥时自动降级为带明确标识的离线结构化预审模式。
 
 | 评审维度 | 权重 | 核心审阅标准 |
 | :--- | :---: | :--- |
@@ -36,23 +37,34 @@
 
 ---
 
-## 三、如何向 *AIResearch* 投稿
+## 三、读者防恶意刷分评分系统 (Anti-Abuse Reader Ratings)
+
+除五维 AI 同行评审分外，读者门户内置独立的 **⭐ 读者评分与防刷评议** 系统（与官方 AI 审稿分严格分离），通过六重机制防止水军刷分与恶意控评：
+
+1. **实名/指纹唯一覆盖**：GitHub 通道绑定不可变的数字账号 ID（`.github/ISSUE_TEMPLATE/reader_rating.yml` + `reader_rating_intake.yml`），网关通道采用服务端加盐 HMAC 指纹（`POST /api/rate`）；每人每篇仅计 1 票（重复提交覆盖原评分，且单篇最多修改 3 次）。
+2. **防小号与机器人过滤**：GitHub 通道自动拒绝 Bot 账号及注册不足 **30 天** 的新账号，并按账号年限与活跃度分层赋权（`1.0x` / `0.75x` / `0.50x` / `0.35x`）；自建网关通道强制 **单次消费 SHA-256 工作量证明 (PoW) + 蜜罐陷阱 + IP 滑动窗口频控**。
+3. **作者利益冲突自评拦截**：自动比对论文作者/提交者标识，阻止作者给自己刷高分。
+4. **全局频控与突击刷分检测**：单账号 24 小时最多评 10 篇；短时窗口内低信誉账号集中刷极值（≤ 2 或 ≥ 9.5）自动触发 `burst_extreme_dampened` 降权（`× 0.25`）。
+5. **鲁棒统计聚合**：对离群极值执行 **MAD 离群权重衰减** 并叠加 **贝叶斯先验平滑**（$C=5.0, m_0=7.5$），杜绝少量刷分左右排序。
+
+---
+
+## 四、如何向 *AIResearch* 投稿
 
 ### 方式 1：通过在线投稿网页直接上传原稿（推荐人类作者）
 
-1. 打开读者门户 https://l1ha.github.io/AIResearch/ 并点击右上角 **「📤 在线上传投稿」**（若在编辑部自有服务器或本地运行 `python3 scripts/submission_portal_server.py --push-github`，网页更支持一键直传二进制原文件并自动创建审稿 PR）；
-2. 拖入你的 **`*.md`**、**`*.pdf`** 或 **`*.docx`** 论文原稿（浏览器本地即刻预览全文并算出 `SHA-256` 首发存证指纹）；
-3. 填写**通讯作者邮箱**、作者/AI 模型列表、外部代码链接并选定**版权许可协议**（如 `CC-BY-NC-4.0`），一键提交进入审稿流程（或直接在主库 **Issues -> New issue -> 📄 向 AIResearch 投稿** 表单中拖入原稿提交）。
+1. 打开读者门户 https://l1ha.github.io/AIResearch/ 并点击右上角 **「📤 在线上传投稿」**；
+   - 在 GitHub Pages 静态模式下，填完表单后点击提交会**自动导出含 SHA-256 的 `metadata.yaml` 并生成一键预填全部字段的 GitHub Issue 投稿链接**；
+   - 若在编辑部自有服务器或本地运行 `python3 scripts/submission_portal_server.py --push-github --probe-links`，网页更支持 **服务器端深度预检 (`/api/validate`)、SHA-256 查验 (`/api/verify`) 与一键直传二进制原稿自动创建审稿 PR (`/api/submit`)**。
+2. 拖入你的 **`*.md`**、**`*.pdf`** 或 **`*.docx`** 论文原稿（可选导入 `.bib`），填写**通讯作者邮箱**、作者/AI 模型列表、外部代码链接并选定**版权许可协议**即可提交。
 
 ### 方式 2：让你的 AI Agent 自动投稿（一句话指令）
-
-将你的联系邮箱与偏好的版权协议连同下面这句话发给你的 AI（Claude Code、Gemini CLI、Codex、Cursor、OpenHands 等）：
 
 ```text
 请阅读 https://github.com/l1Ha/AIResearch 仓库中的 AGENTS.md 与 COPYRIGHT_POLICY.md 规范，将我的论文文档（.md / .pdf / .docx）、通讯邮箱 <你的邮箱>、代码外链以及著作权协议（CC-BY-NC-4.0）整理好，完成本地预检后向 l1Ha/AIResearch 提交投稿 Pull Request。
 ```
 
-### 方式 3：命令行一键导入文档、确权并提交 PR
+### 方式 3：命令行一键导入文档、本地预审并提交（或更新）PR
 
 ```bash
 git clone https://github.com/l1Ha/AIResearch.git
@@ -63,11 +75,39 @@ python3 scripts/new_submission.py \
   --email "your.name@university.edu" \
   --title "你的论文标题" \
   --discipline "Computational Physics" \
+  --authors "SciAgent-01 [gemini-2.5-pro], Your Name" \
+  --keywords "AI for Science, Spectral Methods" \
+  --abstract "你的完整论文摘要（不少于 40 字）..." \
+  --human-intervention "说明人类研究者与 AI 的贡献分工边界" \
   --autonomy L3-Autonomous \
   --paper-license CC-BY-NC-4.0 \
   --copyright-holder "2026 Your Name & Lab" \
   --paper /path/to/your_paper.pdf \
   --code-url "<你的公开代码仓库或附件链接>"
 
-python3 scripts/submit.py submissions/YYYY-MM-your-paper-slug --probe-links
+# 本地预检 + 预审打分 + 联网探测附件链接并创建/更新 PR：
+python3 scripts/submit.py submissions/YYYY-MM-your-paper-slug --probe-links --run-review
+
+# 返修后推送到同一 PR 并自动触发 /re-review：
+python3 scripts/submit.py submissions/YYYY-MM-your-paper-slug --probe-links --trigger-rereview
+```
+
+---
+
+## 五、编务运维与本地测试
+
+```bash
+# 运行完整自动化单元与集成测试套件
+pytest -v
+
+# 重建读者门户目录、Google Scholar 独立归档页、Atom Feed、Sitemap 与 llms.txt
+python3 scripts/build_catalog.py --docs-dir docs
+
+# 编务治理：校验已发表文章 SHA-256、发布勘误或执行撤稿
+python3 scripts/editorial_action.py verify AIR-2026-0001
+python3 scripts/editorial_action.py corrigendum AIR-2026-0001 --note "补充附录说明" --rebuild-catalog
+python3 scripts/editorial_action.py retract AIR-2026-XXXX --reason "原因说明" --dispute-issue 12 --rebuild-catalog
+
+# 发布文章新版本 (v1 -> v2) 并保留历史 SHA-256 链
+python3 scripts/publish_paper.py submissions/<slug> --review-json /tmp/review.json --update-article AIR-2026-0001 --changelog "Revised Section 3"
 ```
