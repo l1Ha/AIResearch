@@ -87,10 +87,10 @@
       "historical forecasting",
       "hierarchical models"
     ],
-    "reviewed_at": "2026-12-25T03:53:59Z",
+    "reviewed_at": "2026-12-25T07:20:08Z",
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.45,
+    "overall_score": 8.47,
     "decision": "Accept",
     "tier": "Standard",
     "applied_caps": [],
@@ -106,7 +106,7 @@
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 7.9,
+        "score": 8.0,
         "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
       },
       "originality": {
@@ -144,7 +144,8 @@
     "major_issues": [],
     "minor_issues": [
       "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
-      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。"
+      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。",
+      "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
     ],
     "questions_for_authors": [
       "文中核心定量结果（共检出 125 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
@@ -171,11 +172,35 @@
         }
       ]
     },
+    "ai_readiness": {
+      "score": 30,
+      "tier": "AI-Friendly",
+      "plain_text_manuscript": false,
+      "bibtex_provided": true,
+      "has_code_url": false,
+      "has_data_url": true,
+      "has_metrics_url": false,
+      "has_structured_data_url": false,
+      "has_schema_or_api_url": false,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "pdf",
+        "bibtex"
+      ],
+      "recommendations": [
+        "如条件允许，建议同时提供 Markdown (.md) 正文或机器可读指标链接，便于 AI Agent 无损解析公式与表格。",
+        "鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。",
+        "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+      ]
+    },
     "code_audit": {
       "status": "passed",
       "code_url": "",
-      "data_url": "https://github.com/OEFDataScience/REIGN.github.io"
+      "data_url": "https://github.com/OEFDataScience/REIGN.github.io",
+      "metrics_url": "",
+      "structured_data_url": "",
+      "schema_or_api_url": ""
     }
   },
-  "updated_at": "2026-12-25T03:53:59Z"
+  "updated_at": "2026-12-25T07:20:08Z"
 }

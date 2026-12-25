@@ -103,7 +103,7 @@
       "photoionization",
       "GPU acceleration"
     ],
-    "reviewed_at": "2026-12-25T03:53:58Z",
+    "reviewed_at": "2026-12-25T07:20:08Z",
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
     "overall_score": 8.7,
@@ -159,7 +159,8 @@
     ],
     "major_issues": [],
     "minor_issues": [
-      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。"
+      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
+      "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
     ],
     "questions_for_authors": [
       "文中核心定量结果（共检出 57 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
@@ -186,10 +187,33 @@
         }
       ]
     },
+    "ai_readiness": {
+      "score": 50,
+      "tier": "AI-Friendly",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": false,
+      "has_metrics_url": false,
+      "has_structured_data_url": false,
+      "has_schema_or_api_url": false,
+      "has_machine_data_link": false,
+      "detected_formats": [
+        "markdown",
+        "bibtex"
+      ],
+      "recommendations": [
+        "鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。",
+        "如涉及数据集或模拟输出，鼓励通过 data_url 或 structured_data_url 提供结构化开放数据链接（CSV/Parquet/HDF5/Zenodo/HuggingFace）。"
+      ]
+    },
     "code_audit": {
       "status": "passed",
       "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
-      "data_url": ""
+      "data_url": "",
+      "metrics_url": "",
+      "structured_data_url": "",
+      "schema_or_api_url": ""
     }
   },
   "corrections": [
@@ -201,5 +225,5 @@
       "supersedes_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
     }
   ],
-  "updated_at": "2026-12-25T03:53:59Z"
+  "updated_at": "2026-12-25T07:20:08Z"
 }

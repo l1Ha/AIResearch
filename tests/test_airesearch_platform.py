@@ -944,7 +944,15 @@ def test_gateway_rate_pow_replay_honeypot_and_cooldown(tmp_path: Path) -> None:
         assert st_hp == 400
         assert "bot" in body_hp["error"].lower()
 
-        # 3. Wrong PoW rejected
+        # 3. Wrong PoW rejected (pick a candidate guaranteed to fail leading-zero check)
+        bad_pow_sol = next(
+            f"wrong-pow-{i}"
+            for i in range(200)
+            if submission_portal_server._count_leading_zero_bits(
+                hashlib.sha256(f"{ch['nonce']}:AIR-2026-0001:wrong-pow-{i}".encode("utf-8")).digest()
+            )
+            < int(ch["difficulty_bits"])
+        )
         st_bad_pow, _ = post_json(
             "/api/rate",
             {
@@ -952,7 +960,7 @@ def test_gateway_rate_pow_replay_honeypot_and_cooldown(tmp_path: Path) -> None:
                 "score": 9,
                 "comment": "Invalid proof of work attempt should fail cleanly.",
                 "challenge_token": ch["token"],
-                "pow_solution": "definitely-wrong-solution-zzz",
+                "pow_solution": bad_pow_sol,
             },
         )
         assert st_bad_pow == 400
@@ -1187,3 +1195,100 @@ def test_published_archives_integrity_and_benchmark_invariants() -> None:
         sig = ai_reviewer.inspect_manuscript_signals((published_root / art_id / "paper.md").read_text(encoding="utf-8"), val)
         assert sig["table_count"] == 3, f"{art_id} expected 3 tables, got {sig['table_count']}"
         assert sig["figure_count"] == 2, f"{art_id} expected 2 figures, got {sig['figure_count']}"
+        assert val["ai_readiness"]["tier"] == "AI-Native"
+        pkg_path = REPO_ROOT / "docs" / "papers" / art_id / "ai_package.json"
+        assert pkg_path.is_file(), f"Missing generated ai_package.json for {art_id}"
+        pkg = json.loads(pkg_path.read_text(encoding="utf-8"))
+        assert pkg["schema_version"] == "airesearch.ai-package.v1"
+        assert pkg["machine_readable_links"]["metrics_url"].endswith(".json")
+
+
+def test_ai_readable_resources_validation_audit_issue_parser_and_package(tmp_path: Path) -> None:
+    # 1. Submission with machine-readable metrics_url & structured_data_url earns AI-Native tier
+    sub_native = create_valid_submission(
+        tmp_path / "2026-12-ai-native",
+        overrides={
+            "attachments": {
+                "code_url": "https://github.com/l1Ha/AIResearch",
+                "data_url": "https://zenodo.org/records/123456",
+                "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+                "structured_data_url": "https://huggingface.co/datasets/org/benchmark-parquet",
+                "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/schema.json",
+                "ai_readable_formats": ["markdown", "json", "parquet", "python"],
+                "license": "MIT",
+            }
+        },
+    )
+    val_native = validate_submission.validate_submission(sub_native, CONFIG_PATH)
+    assert val_native["valid"] is True
+    assert val_native["ai_readiness"]["tier"] == "AI-Native"
+    assert val_native["ai_readiness"]["score"] >= 90
+    assert "json" in val_native["ai_readiness"]["detected_formats"]
+    assert "hf-dataset" in val_native["ai_readiness"]["detected_formats"]
+
+    audit_native = run_code_audit.run_code_audit(sub_native, CONFIG_PATH, probe_network=False)
+    assert audit_native["status"] == "link_provided"
+    assert audit_native["machine_readable_links_count"] >= 3
+    assert "json" in audit_native["detected_machine_formats"]
+
+    # 2. Invalid metrics_url is rejected cleanly
+    sub_bad_url = create_valid_submission(
+        tmp_path / "2026-12-bad-metrics",
+        overrides={
+            "attachments": {
+                "code_url": "https://github.com/l1Ha/AIResearch",
+                "metrics_url": "ftp://not-http/metrics.json",
+                "license": "MIT",
+            }
+        },
+    )
+    val_bad = validate_submission.validate_submission(sub_bad_url, CONFIG_PATH)
+    assert val_bad["valid"] is False
+    assert any("metrics_url" in err for err in val_bad["errors"])
+
+    # 3. Bare submission without data links stays valid (encouraged, not forced) but emits AI-readability tip
+    sub_bare = create_valid_submission(
+        tmp_path / "2026-12-bare-docx",
+        overrides={"attachments": {"code_url": "", "data_url": "", "license": "Not Applicable"}},
+    )
+    # Replace paper.md with valid DOCX + remove bib to test Human-Centric encouragement path
+    (sub_bare / "paper.md").unlink()
+    docx_p = sub_bare / "paper.docx"
+    make_minimal_docx(docx_p)
+    meta_bare = yaml_util.load_yaml_file(sub_bare / "metadata.yaml")
+    meta_bare["paper_file"] = "paper.docx"
+    meta_bare["bib_file"] = ""
+    meta_bare["copyright"]["manuscript_sha256"] = validate_submission.compute_sha256(docx_p)
+    yaml_util.dump_yaml_file(meta_bare, sub_bare / "metadata.yaml")
+    val_bare = validate_submission.validate_submission(sub_bare, CONFIG_PATH)
+    assert val_bare["valid"] is True, val_bare["errors"]
+    assert val_bare["ai_readiness"]["tier"] == "Human-Centric"
+    assert any("AI-Readability tip" in w for w in val_bare["warnings"])
+
+    # 4. Issue Form parser extracts all new AI-readable resource fields
+    issue_body = """### 论文标题 (Paper Title)
+AI-Native Benchmark Paper
+
+### AI 机器可读数值指标直链 (Encouraged: JSON / CSV / Parquet Metrics URL)
+https://raw.githubusercontent.com/org/repo/main/metrics.json
+
+### AI 机器可读结构化数据集链接 (Encouraged: Structured Data / HuggingFace / Zenodo URL)
+https://huggingface.co/datasets/org/sci-data
+
+### 数据字典 / Schema / API / Notebook 链接 (Optional: Schema / API / Notebook URL)
+https://raw.githubusercontent.com/org/repo/main/schema.json
+
+### AI 可直接解析的资料格式标签 (Optional: AI-Readable Formats，逗号分隔)
+markdown, json, parquet, python
+"""
+    parsed = intake_issue.parse_issue_form(issue_body)
+    assert parsed["metrics_url"].endswith("metrics.json")
+    assert "huggingface.co" in parsed["structured_data_url"]
+    assert parsed["schema_or_api_url"].endswith("schema.json")
+    assert "parquet" in parsed["ai_readable_formats"]
+
+    # 5. Live docs/llms.txt exposes per-article ai_package.json & AI-native submission guidance
+    llms_text = (REPO_ROOT / "docs" / "llms.txt").read_text(encoding="utf-8")
+    assert "ai_package.json" in llms_text
+    assert "--metrics-url" in llms_text
+    assert "AIR-2026-0001/ai_package.json" in llms_text

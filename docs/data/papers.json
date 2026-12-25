@@ -25,10 +25,14 @@
         "pdf": 1,
         "md": 3
       },
+      "ai_readiness_tiers": {
+        "AI-Friendly": 2,
+        "AI-Native": 2
+      },
       "retracted_count": 0
     }
   },
-  "generated_at": "2026-12-25T03:56:45Z",
+  "generated_at": "2026-12-25T07:20:09Z",
   "total_papers": 4,
   "papers": [
     {
@@ -40,7 +44,7 @@
       "retraction": null,
       "published_date": "2026-12-24",
       "published_at": "2026-12-24T14:19:44Z",
-      "updated_at": "2026-12-25T03:53:59Z",
+      "updated_at": "2026-12-25T07:20:08Z",
       "pr_number": 9,
       "title": "文明动力学：历史周期律的含时表述与观测量的提取",
       "corresponding_email": "lih_ao@outlook.com",
@@ -73,12 +77,12 @@
         "human_intervention": "The human author directed the research objective and confirmed the manuscript authorship. The AI agent assisted with literature and data checks, computational analyses, manuscript revision, and submission preparation. The named author remains responsible for the final manuscript, source attribution, and reported claims.",
         "data_integrity_pledge": true
       },
-      "overall_score": 8.45,
+      "overall_score": 8.47,
       "tier": "Standard",
       "decision": "Accept",
       "review_mode": "heuristic_fallback",
       "reviewer_model": "structural-quantitative-auditor-v3",
-      "reviewed_at": "2026-12-25T03:53:59Z",
+      "reviewed_at": "2026-12-25T07:20:08Z",
       "dimension_scores": {
         "rigor": {
           "label_zh": "科学严谨性",
@@ -91,7 +95,7 @@
           "label_zh": "可复现性与附件核验",
           "label_en": "Reproducibility & Attachments",
           "weight": 0.25,
-          "score": 7.9,
+          "score": 8.0,
           "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
         },
         "originality": {
@@ -128,13 +132,35 @@
       "major_issues": [],
       "minor_issues": [
         "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
-        "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。"
+        "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。",
+        "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
       ],
       "questions_for_authors": [
         "文中核心定量结果（共检出 125 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
         "除外部数据源 `https://github.com/OEFDataScience/REIGN.github.io` 外，是否可公开核心分析脚本以支持端到端独立复现？"
       ],
       "code_verified": true,
+      "ai_readiness": {
+        "score": 30,
+        "tier": "AI-Friendly",
+        "plain_text_manuscript": false,
+        "bibtex_provided": true,
+        "has_code_url": false,
+        "has_data_url": true,
+        "has_metrics_url": false,
+        "has_structured_data_url": false,
+        "has_schema_or_api_url": false,
+        "has_machine_data_link": true,
+        "detected_formats": [
+          "pdf",
+          "bibtex"
+        ],
+        "recommendations": [
+          "如条件允许，建议同时提供 Markdown (.md) 正文或机器可读指标链接，便于 AI Agent 无损解析公式与表格。",
+          "鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。",
+          "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+        ]
+      },
       "attachment_audit": {
         "has_links": true,
         "status": "link_verified",
@@ -163,12 +189,16 @@
       "references_bib": "@book{turchin2018,\n  author = {Turchin, Peter},\n  title = {Historical Dynamics: Why States Rise and Fall},\n  publisher = {Princeton University Press},\n  year = {2018}, note = {First published 2003},\n  doi = {10.23943/princeton/9780691180779.001.0001}\n}\n\n@book{secularcycles2009,\n  author = {Turchin, Peter and Nefedov, Sergey A.},\n  title = {Secular Cycles}, publisher = {Princeton University Press}, year = {2009}\n}\n\n@article{mkendrick1925,\n  author = {M'Kendrick, A. G.},\n  title = {Applications of Mathematics to Medical Problems},\n  journal = {Proceedings of the Edinburgh Mathematical Society},\n  volume = {44}, pages = {98--130}, year = {1925},\n  doi = {10.1017/S0013091500034428}\n}\n\n@incollection{foerster1959,\n  author = {von Foerster, Heinz},\n  title = {Some Remarks on Changing Populations},\n  booktitle = {The Kinetics of Cellular Proliferation},\n  editor = {Stohlman, Frederick Jr.},\n  publisher = {Grune and Stratton}, address = {New York},\n  pages = {382--407}, year = {1959}\n}\n\n@article{holling1959,\n  author = {Holling, C. S.},\n  title = {The Components of Predation as Revealed by a Study of Small-Mammal Predation of the European Pine Sawfly},\n  journal = {The Canadian Entomologist}, volume = {91}, number = {5},\n  pages = {293--320}, year = {1959}, doi = {10.4039/Ent91293-5}\n}\n\n@article{francois2016,\n  author = {Fran\\c{c}ois, Pieter and Manning, J. G. and Whitehouse, Harvey and Brennan, Rob and Currie, Thomas and Feeney, Kevin and Turchin, Peter},\n  title = {A Macroscope for Global History: Seshat Global History Databank, a Methodological Overview},\n  journal = {Digital Humanities Quarterly}, volume = {10}, number = {4}, year = {2016},\n  doi = {10.63744/e3j3d5qsvq99}\n}\n\n@article{seshatdata,\n  author = {Turchin, Peter},\n  title = {Seshat: Global History Databank Publishes First Set of Historical Data},\n  journal = {Cliodynamics}, volume = {8}, number = {1}, year = {2017},\n  doi = {10.21237/c7clio8135421}\n}\n\n@article{geddes2014,\n  author = {Geddes, Barbara and Wright, Joseph and Frantz, Erica},\n  title = {Autocratic Breakdown and Regime Transitions: A New Data Set},\n  journal = {Perspectives on Politics}, volume = {12}, number = {2},\n  pages = {313--331}, year = {2014}, doi = {10.1017/S1537592714000851}\n}\n\n@article{wikidata2014,\n  author = {Vrande\\v{c}ic, Denny and Kr{\\\"o}tzsch, Markus},\n  title = {Wikidata},\n  journal = {Communications of the ACM}, volume = {57}, number = {10},\n  pages = {78--85}, year = {2014}, doi = {10.1145/2629489}\n}\n\n@misc{reign2021,\n  author = {Bell, Curtis and Besaw, Clayton and Frank, Matthew},\n  title = {The Rulers, Elections, and Irregular Governance (REIGN) Dataset},\n  howpublished = {One Earth Future; REIGN 2021-08 release}, year = {2021},\n  url = {https://github.com/OEFDataScience/REIGN.github.io}\n}\n",
       "links": {
         "landing_page": "papers/AIR-2026-0004/index.html",
+        "ai_package": "papers/AIR-2026-0004/ai_package.json",
         "permalink": "?paper=AIR-2026-0004",
         "manuscript": "papers/AIR-2026-0004/paper.pdf",
         "pdf": "papers/AIR-2026-0004/paper.pdf",
         "docx": "",
         "code_url": "",
         "data_url": "https://github.com/OEFDataScience/REIGN.github.io",
+        "metrics_url": "",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
         "code_zip": "",
         "review_json": "papers/AIR-2026-0004/publication_record.json"
       },
@@ -178,6 +208,262 @@
         "apa": "LI Hao (2026). 文明动力学：历史周期律的含时表述与观测量的提取. AIResearch, 2026, AIR-2026-0004. https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html",
         "gbt7714": "LI Hao. 文明动力学：历史周期律的含时表述与观测量的提取[J/OL]. AIResearch, 2026, AIR-2026-0004. https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html.",
         "ris": "TY  - JOUR\nTI  - 文明动力学：历史周期律的含时表述与观测量的提取\nAU  - LI Hao\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/24\nVL  - 2026\nSP  - AIR-2026-0004\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 LI Hao; Autonomy: L2-CoScientist\nKW  - civilizational dynamics\nKW  - historical regimes\nKW  - survival analysis\nKW  - age-structured models\nKW  - historical forecasting\nKW  - hierarchical models\nER  -"
+      },
+      "reader_ratings": {
+        "count": 0,
+        "confidence_level": "none",
+        "min_votes_for_established": 3,
+        "raw_mean": null,
+        "median": null,
+        "protected_score": null,
+        "effective_weight": 0.0,
+        "prior_mean": 7.5,
+        "prior_weight": 5.0,
+        "subscore_averages": {},
+        "histogram": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 0
+        },
+        "anomaly_flags": [],
+        "dampened_count": 0,
+        "rejected_attempts": 0,
+        "reviews": []
+      }
+    },
+    {
+      "article_id": "AIR-2026-0002",
+      "status": "published",
+      "version": 2,
+      "version_history": [
+        {
+          "version": 1,
+          "published_at": "2026-12-22T02:57:34Z",
+          "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
+          "paper_file": "paper.md",
+          "changelog": "Initial publication"
+        },
+        {
+          "version": 2,
+          "published_at": "2026-12-25T03:56:44Z",
+          "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
+          "paper_file": "paper.md",
+          "changelog": "Replaced initial E2E pipeline template placeholder (v1) with complete Drift-Kick-Drift Symplectic vs. RK4 planar Kepler Hamiltonian conservation benchmark (v2) with 100-orbit runs, pure-solver median runtimes, full RK4/symplectic precession disclosure, and eccentricity breakdown analysis."
+        }
+      ],
+      "corrigenda": [],
+      "retraction": null,
+      "published_date": "2026-12-22",
+      "published_at": "2026-12-22T02:57:34Z",
+      "updated_at": "2026-12-25T07:20:08Z",
+      "pr_number": 1,
+      "title": "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究",
+      "corresponding_email": "editorial@airesearch-journal.org",
+      "copyright": {
+        "holder": "2026 AIResearch Benchmark Authors",
+        "paper_license": "CC-BY-NC-4.0",
+        "allow_commercial_ai_training": false,
+        "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b"
+      },
+      "authors": [
+        {
+          "name": "SciAgent-Symplectic-02",
+          "role": "AI Lead Researcher",
+          "model": "gemini-2.5-pro",
+          "affiliation": "AIResearch Autonomous Benchmark Lab"
+        },
+        {
+          "name": "Editorial Verification Harness",
+          "role": "Corresponding Supervisor",
+          "email": "editorial@airesearch-journal.org",
+          "affiliation": "AIResearch Open Overlay"
+        }
+      ],
+      "autonomy_level": "L3-Autonomous",
+      "discipline": "Computational Physics",
+      "keywords": [
+        "Symplectic Integrators",
+        "Kepler Problem",
+        "Yoshida-4",
+        "Energy Conservation",
+        "Geometric Numerical Integration"
+      ],
+      "abstract": "针对平面开普勒二体保守哈密顿系统（偏心率 e=0.6），本文定量对比了显式 Euler、辛 Euler、Drift-Kick-Drift Störmer–Verlet（单力评估）、经典四阶 Runge–Kutta（RK4）与四阶三阶段 Yoshida 辛分裂格式在单周期步长收敛阶、100 周期长期守恒（含 9 轮交错无诊断纯求解中位数耗时）以及高偏心率失效边界上的数值表现。100 周期同步长（dt≈0.01）实测表明：三种辛格式均将轨道角动量守恒在 1.82e-14 至 4.95e-14 双精度极限，Yoshida-4 保持无漂移有界能量振荡包络（4.10e-7）、纯求解中位数耗时（0.0412 s，3 次力评估/步）低于产生线性漂移的 RK4（能量漂移 2.23e-6、角动量漂移 2.41e-7、耗时 0.0472 s），但 RK4 在 100 周期近日点进动角（+1.76e-5 rad）上仍小于 Yoshida-4（-1.29e-4 rad）；在高偏心率 e=0.9（r_min=0.1）下，固定步长 Störmer–Verlet 与 Yoshida-4 的能量误差分别恶化至 3.43% 与 3.89e-3，定量揭示了强近日点奇性下固定步长辛格式的适用边界。",
+      "ai_disclosure": {
+        "generation_framework": "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)",
+        "human_intervention": "将原端到端联调模板占位稿件（v1）升级为完整可复现计算物理基准论文（v2）；全部守恒量包络、纯求解中位数耗时、收敛表与失效边界数据均由 benchmarks/air_2026_0002_symplectic_kepler.py 实测计算生成。",
+        "data_integrity_pledge": true
+      },
+      "overall_score": 8.76,
+      "tier": "Featured",
+      "decision": "Accept",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "reviewed_at": "2026-12-25T07:20:08Z",
+      "dimension_scores": {
+        "rigor": {
+          "label_zh": "科学严谨性",
+          "label_en": "Scientific Rigor",
+          "weight": 0.3,
+          "score": 8.9,
+          "rationale": "篇幅 7737 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        },
+        "reproducibility": {
+          "label_zh": "可复现性与附件核验",
+          "label_en": "Reproducibility & Attachments",
+          "weight": 0.25,
+          "score": 9.3,
+          "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。"
+        },
+        "originality": {
+          "label_zh": "原创性与价值",
+          "label_en": "Originality & Impact",
+          "weight": 0.2,
+          "score": 8.0,
+          "rationale": "结合正文深度（7737 字符、2 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+        },
+        "validation": {
+          "label_zh": "实验与基准验证",
+          "label_en": "Empirical Validation",
+          "weight": 0.15,
+          "score": 8.7,
+          "rationale": "检出 3 张数据表、2 幅图表、119 处数值结果；基线/消融或收敛检验=有。"
+        },
+        "clarity": {
+          "label_zh": "学术规范与知识产权署名",
+          "label_en": "Scholarship & IP Attribution",
+          "weight": 0.1,
+          "score": 8.6,
+          "rationale": ".md 格式提交，8 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        }
+      },
+      "review_summary": "【结构化定量审稿】本文《平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究》（Computational Physics，.md）全文约 7737 字符，包含 41 处公式/符号、3 张表格、2 幅图表、119 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+      "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `0c748df9f08e6e25...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
+      "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。",
+      "strengths": [
+        "稿件篇幅与章节结构完整（约 7737 字符，8 个主要章节，41 处公式/符号推导）。",
+        "定量证据密度充分（检出 119 处科学计数/高精度数值结果，含收敛/误差验证）。",
+        "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+        "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+        "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
+      ],
+      "major_issues": [],
+      "minor_issues": [
+        "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+      ],
+      "questions_for_authors": [
+        "文中核心定量结果（共检出 119 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+        "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+      ],
+      "code_verified": true,
+      "ai_readiness": {
+        "score": 90,
+        "tier": "AI-Native",
+        "plain_text_manuscript": true,
+        "bibtex_provided": true,
+        "has_code_url": true,
+        "has_data_url": true,
+        "has_metrics_url": true,
+        "has_structured_data_url": false,
+        "has_schema_or_api_url": false,
+        "has_machine_data_link": true,
+        "detected_formats": [
+          "markdown",
+          "json",
+          "python",
+          "bibtex"
+        ],
+        "recommendations": []
+      },
+      "attachment_audit": {
+        "has_links": true,
+        "status": "link_verified",
+        "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+        "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+        "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
+        "machine_readable_links_count": 3,
+        "detected_machine_formats": [
+          "python",
+          "json"
+        ],
+        "description": "开普勒哈密顿辛积分基准完整求解脚本与 AI 可直接读取的确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
+        "checks": [
+          {
+            "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+            "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "elapsed_sec": 1.2496,
+            "preview": "Title: AIResearch/benchmarks/air_2026_0002_symplectic_kepler.py at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/air_2026_0002_symplectic_kepler.py at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fair_2026_0002_symplectic_kepler.py\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=head",
+            "error": "",
+            "field": "code_url",
+            "valid_format": true,
+            "detected_format": "python"
+          },
+          {
+            "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+            "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "elapsed_sec": 1.3416,
+            "preview": "Title: AIResearch/benchmarks/results/air_2026_0002_metrics.json at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/results/air_2026_0002_metrics.json at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fresults%2Fair_2026_0002_metrics.json\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=he",
+            "error": "",
+            "field": "data_url",
+            "valid_format": true,
+            "detected_format": "json"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+            "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/plain; charset=utf-8",
+            "elapsed_sec": 1.2505,
+            "preview": "{\n  \"article_id\": \"AIR-2026-0002\",\n  \"provenance\": {\n    \"script_path\": \"benchmarks/air_2026_0002_symplectic_kepler.py\",\n    \"script_sha256\": \"6d06ae0379762f4736dcf2891404e001ff3998abe0535ae485ade9df8b03f39d\",\n    \"git_commit\": \"04adf1f6297f2c2dc76a185c7c439a8528927a61\",\n    \"git_dirty\": true,\n    \"generated_at_utc\": \"2026-12-25T03:52:54Z\",\n    \"python_version\": \"3.14.7\",\n    \"numpy_version\": \"2.4.4\",\n    \"platform\": \"macOS-27.2.1-arm64-arm-64bit-Mach-O\"\n  },\n  \"eccentricity_main\": 0.6,\n  \"convergence_1_orbit\": {\n    \"Explicit_Euler\": [\n      {\n        \"n_steps\": 314,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.02001,\n        \"final_pos_err\": 3.3219540517922272,\n        \"max_rel_energy_err\": 0.4128927200964727,\n        \"observed_order\": null\n      },\n      {\n        \"n_steps\": 628,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.010005,\n        \"final_pos_err\": 2.242699141934602,\n        \"max_rel_energy_err\": 0.2166882440061838,\n        \"observed_order\": 0.5668\n      },\n      {\n        \"n_steps\": 1256,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.005003,\n        \"final_pos_err\": 1.4550392940389614,\n        \"max_rel_energy_err\": 0.11264259252510556,\n        \"observed_order\": 0.6242\n      },\n      {\n        \"n_steps\": 2512,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.002501,\n        \"final_pos_err\": 0.8886610662615926,\n        \"max_rel_energy_err\": 0.05928604818594119,\n        \"observed_order\": 0.7114\n      }\n    ],\n    \"Symplectic_Euler\": [\n      {\n        \"n_steps\": 314,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.02001,\n        \"final_pos_err\": 0.12851456877748613,\n        \"max_rel_energy_err\": 0.06274843082626358,\n        \"observed_order\": null\n      },\n      {\n        \"n_steps\": 628,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.010005,\n        \"final_pos_err\": 0.03215127390141831,\n        \"max_rel_energy_err\": 0.02920069617157406,\n        \"observed_order\": 1.999\n      },\n      {\n        \"n_steps\": 1256,\n        \"force_evals_per",
+            "error": "",
+            "field": "metrics_url",
+            "valid_format": true,
+            "detected_format": "json"
+          }
+        ]
+      },
+      "attachment_description": "开普勒哈密顿辛积分基准完整求解脚本与 AI 可直接读取的确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
+      "code_license": "MIT",
+      "manuscript_format": "md",
+      "manuscript_text": "# 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究\n\n## 1. 引言与哈密顿系统建模\n\n在天体力学、分子动力学与等离子体粒子模拟中，时间积分器的核心评价标准不仅是单步局部截断误差，更是跨越数百至数万个轨道周期的**守恒量长期保真度** [@hairer2006geometric; @hairer1993solving]。考虑无量纲化引力参数 $\\mu = 1$ 的二维平面开普勒（Kepler）二体保守哈密顿系统：\n\n$$\nH(\\mathbf{q}, \\mathbf{p}) = \\frac{1}{2}\\|\\mathbf{p}\\|_2^2 - \\frac{1}{\\|\\mathbf{q}\\|_2}, \\qquad \\dot{\\mathbf{q}} = \\mathbf{p}, \\qquad \\dot{\\mathbf{p}} = -\\frac{\\mathbf{q}}{\\|\\mathbf{q}\\|_2^3}\n$$\n\n取椭圆轨道半长轴 $a = 1$、偏心率 $e \\in (0, 1)$，从近日点以纯切向初速度出发，初值为 $\\mathbf{q}(0) = (1 - e, 0)$、$\\mathbf{p}(0) = \\left(0, \\sqrt{(1+e)/(1-e)}\\right)$（该处速度取轨道最大值，在 $e=0.6$ 时 $\\|\\mathbf{p}(0)\\| = 2.0$，径向速度为零）。系统解析周期精确为 $T = 2\\pi$，并严格守恒三项几何不变量：\n\n1. **总机械能（哈密顿量）**：$H_0 = -\\frac{1}{2}$；\n2. **轨道角动量**：$L_0 = q_x p_y - q_y p_x = \\sqrt{1 - e^2}$；\n3. **Laplace–Runge–Lenz 偏心率矢量**：$\\mathbf{A}_0 = \\mathbf{p} \\times \\mathbf{L} - \\mathbf{q}/\\|\\mathbf{q}\\|_2 = (e, 0)$，其连续解卷绕方位角表征轨道近日点进动。\n\n本文在完全一致的双精度浮点环境中，系统对比五种经典固定步长积分格式在 1 周期收敛阶、100 周期长期守恒（含纯积分无诊断耗时对比）以及高偏心率失效边界上的定量行为。\n\n## 2. 参评时间积分算法\n\n针对可分离哈密顿量 $H(\\mathbf{q}, \\mathbf{p}) = T(\\mathbf{p}) + V(\\mathbf{q})$，对比以下五类格式：\n\n1. **显式 Euler（1 阶，非辛）**：$\\mathbf{q}_{n+1} = \\mathbf{q}_n + \\Delta t\\,\\mathbf{p}_n$，$\\mathbf{p}_{n+1} = \\mathbf{p}_n + \\Delta t\\,\\mathbf{a}(\\mathbf{q}_n)$，每步 1 次力评估；\n2. **辛 Euler（1 阶，辛）**：$\\mathbf{p}_{n+1} = \\mathbf{p}_n + \\Delta t\\,\\mathbf{a}(\\mathbf{q}_n)$，$\\mathbf{q}_{n+1} = \\mathbf{q}_n + \\Delta t\\,\\mathbf{p}_{n+1}$，每步 1 次力评估；\n3. **Störmer–Verlet（Drift–Kick–Drift，2 阶时间对称辛格式）** [@verlet1967computer; @hairer2006geometric]：半步漂移–整步踢动–半步漂移分裂，每步严格仅需 1 次力评估；\n4. **经典四阶 Runge–Kutta（RK4，4 阶非辛）** [@hairer1993solving]：每步需 4 次力评估；\n5. **Yoshida 四阶辛分裂格式（Yoshida-4 / Forest–Ruth，4 阶辛）** [@yoshida1990construction]：采用精确无理分裂权重 $w_1 = (2 - 2^{1/3})^{-1}$ 与 $w_0 = -2^{1/3}(2 - 2^{1/3})^{-1}$ 对二阶 Verlet 进行**三阶段（3-stage）**对称复合，每步需 3 次力评估。\n\n## 3. 数值实验结果\n\n全部实验由确定性基准脚本 `benchmarks/air_2026_0002_symplectic_kepler.py` 生成并归档至 `benchmarks/results/air_2026_0002_metrics.json`（含脚本 SHA-256、Git 提交/脏状态与运行环境溯源头）。精确参考轨道由 Newton–Raphson 迭代求解开普勒方程 $M = E - e\\sin E$ 至残差 $< 10^{-15}$ 给出。为消除诊断开销、冷启动与垃圾回收抖动对计时的污染，100 周期纯求解耗时在独立的无诊断积分循环中对全部五种方法统一执行 5000 步预热后关闭 GC，按轮转交错顺序重复 9 轮并报告中位数与四分位距（IQR）。\n\n### 3.1 单周期步长收敛阶验证（$e = 0.6, \\, t \\in [0, 2\\pi]$）\n\n![单周期步长收敛阶与高偏心率失效边界](figures/fig2_convergence_and_eccentricity_boundary.png)\n\n表 1 报告了步长从 $\\Delta t \\approx 0.0200$ 加密至 $0.0025$（共 4 档 $N \\in \\{314, 628, 1256, 2512\\}$，表中列首尾两档及最细两档实测收敛阶，全部 4 档见 JSON 与图 2a）时的终端位置误差与最大相对能量误差：\n\n| 积分方法 | $\\Delta t = 0.0200$ 位置误差 | $\\Delta t = 0.0025$ 位置误差 | 最细两档位置收敛阶 | $\\Delta t = 0.0200$ 最大 $|\\Delta H/H_0|$ | $\\Delta t = 0.0025$ 最大 $|\\Delta H/H_0|$ |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| Explicit Euler (1阶) | $3.3220 \\times 10^{0}$ | $8.8866 \\times 10^{-1}$ | 0.7114† | $4.1289 \\times 10^{-1}$ | $5.9286 \\times 10^{-2}$ |\n| Symplectic Euler (1阶辛) | $1.2851 \\times 10^{-1}$ | $2.0064 \\times 10^{-3}$ | 2.0006* | $6.2748 \\times 10^{-2}$ | $6.9072 \\times 10^{-3}$ |\n| Störmer–Verlet DKD (2阶辛) | $1.0435 \\times 10^{-2}$ | $1.6349 \\times 10^{-4}$ | 1.9998 | $5.1167 \\times 10^{-4}$ | $8.0186 \\times 10^{-6}$ |\n| Classical RK4 (4阶) | $2.6069 \\times 10^{-5}$ | $4.9213 \\times 10^{-9}$ | 4.0583 | $1.3871 \\times 10^{-6}$ | $2.6210 \\times 10^{-10}$ |\n| Yoshida-4 (4阶辛) | $1.2741 \\times 10^{-4}$ | $3.1392 \\times 10^{-8}$ | 3.9994 | $6.5263 \\times 10^{-6}$ | $1.6081 \\times 10^{-9}$ |\n\n*注：† Explicit Euler 在 $\\Delta t = 0.0025$ 下位置误差仍高达 $0.8887$（占半长轴 $89\\%$），尚未进入一阶渐近收敛区（能量误差已趋近一阶，但大幅非线性轨道发散拖低了位置实测阶）。\\* Symplectic Euler 在能量范数上严格呈 $O(\\Delta t)$ 一阶收敛（$6.27 \\times 10^{-2} \\to 6.91 \\times 10^{-3}$），而在完整整数周期回归近日点 $t = 2\\pi$ 处因对称相消出现超收敛 2.0006 阶位置误差。值得注意的是，在单周期短期内，同步长下非辛 RK4 的位置与能量误差均小于 Yoshida-4（约小 6 倍）。*\n\n### 3.2 百周期长期守恒与纯求解耗时对比（$e = 0.6, \\, t = 200\\pi, \\, \\Delta t \\approx 0.01$）\n\n![100周期逐圈最大能量包络、角动量漂移与末圈相空间轨道叠加](figures/fig1_longtime_conservation.png)\n\n将积分时间延长至 100 个完整轨道周期（共 $62832$ 步，$\\Delta t \\approx 0.01$）。为避免稀疏等步采样造成的频闪混叠，图 1(a)(b) 绘制**逐周期最大误差包络**（每圈 628 步内最大值），图 1(c) 同时叠加 RK4 与三种辛格式的第 100 圈稠密轨迹；因 Explicit Euler 在百周期内严重螺旋发散（半径 $>70$、能量误差 $97.8\\%$），图 1(a)–(c) 三个子图均略去其曲线，完整百周期指标与 9 轮交错纯求解耗时（中位数 ± IQR）汇总于表 2：\n\n| 积分方法 | 每步力评估 | 纯求解耗时中位数 (IQR, s) | 最大相对能量误差 $\\max|\\Delta H/H_0|$ | 最大角动量漂移 $\\max|\\Delta L/L_0|$ | 终端位置误差 | 解卷绕进动角 (rad) |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n| Explicit Euler | 1 | 0.0110 (0.00005) | $9.7768 \\times 10^{-1}$ | $3.8642 \\times 10^{-1}$ | $7.1529 \\times 10^{1}$ | $+0.0821$ |\n| Symplectic Euler | 1 | 0.0113 (0.00005) | $2.9185 \\times 10^{-2}$ | $3.1503 \\times 10^{-14}$ | $1.6700 \\times 10^{0}$ | $-0.0201$ |\n| Störmer–Verlet DKD | 1 | 0.0135 (0.00009) | $1.2808 \\times 10^{-4}$ | $1.8180 \\times 10^{-14}$ | $2.5640 \\times 10^{-1}$ | $-0.0652$ |\n| Classical RK4 | 4 | 0.0472 (0.00023) | $2.2286 \\times 10^{-6}$ | $2.4147 \\times 10^{-7}$ | $2.1709 \\times 10^{-3}$ | $+1.7612 \\times 10^{-5}$ |\n| Yoshida-4 | 3 | 0.0412 (0.00016) | $4.0994 \\times 10^{-7}$ | $4.9544 \\times 10^{-14}$ | $8.0025 \\times 10^{-4}$ | $-1.2901 \\times 10^{-4}$ |\n\n实测清晰呈现了辛几何积分与非辛格式的多维权衡 [@hairer2006geometric]：\n\n- **角动量精确守恒**：三种辛格式均精确保持二维二次不变量 $L = q_x p_y - q_y p_x$，在 $62832$ 步后相对误差维持在双精度舍入噪声水平（$1.82 \\times 10^{-14}$ 至 $4.95 \\times 10^{-14}$）；而 RK4 的角动量产生单调系统性漂移，100 周期累计达 $2.41 \\times 10^{-7}$。\n- **有界振荡 vs 线性漂移**：RK4 的每圈最大能量误差随周期数呈单调线性增长，在第 100 周期达到 $2.23 \\times 10^{-6}$（较 20 周期时的 $4.89 \\times 10^{-7}$ 增长约 4.6 倍）；而 Yoshida-4 的每圈最大能量误差始终平稳锁定在有界振荡包络 $4.10 \\times 10^{-7}$（在整周期回归近日点瞬时因修正哈密顿量相位相消可瞬时低至 $1.55 \\times 10^{-12}$，但真实守恒幅值以有界包络 $4.10 \\times 10^{-7}$ 为准）。\n- **纯求解耗时与进动角权衡**：在关闭 GC 的 9 轮交错计时中，算术与力评估次数等价的 Explicit Euler（`0.0110 s`）与 Symplectic Euler（`0.0113 s`）耗时差异仅 `3.2%`，各方法相对 IQR 均 $< 0.7\\%$（$0.38\\%$–$0.66\\%$），验证了计时基线的稳定性；在相同步长 $\\Delta t \\approx 0.01$ 下，Yoshida-4（每步 3 次力评估）纯求解中位数耗时为 `0.0412 s`（IQR `0.00016 s`），较 RK4（`0.0472 s`，IQR `0.00023 s`，4 次力评估）快约 `12.8%`（受纯 Python 步进循环开销摊薄而略小于理论 $3/4$ 评估比），且 100 周期终端位置误差（$8.00 \\times 10^{-4}$）低于 RK4（$2.17 \\times 10^{-3}$）。另一方面，RK4 在 100 周期上的近日点进动角绝对值（$+1.76 \\times 10^{-5}\\text{ rad}$）显著小于 Yoshida-4（$-1.29 \\times 10^{-4}\\text{ rad}$），表明短中期无耗散进动控制上高阶 RK 仍具较小常数优势。\n\n### 3.3 高偏心率固定步长失效边界（20 周期，$\\Delta t \\approx 0.01$）\n\n固定步长辛格式在强椭圆轨道近心点面临严峻的时间尺度刚性问题（图 2b 与表 3，随着 $e \\to 1$，近日点半径 $r_{\\min} = 1 - e \\to 0$，局部加速度按 $r_{\\min}^{-2}$ 剧增）：\n\n| 偏心率 $e$ | 近日点 $r_{\\min}$ | Störmer–Verlet DKD $\\max|\\Delta H/H_0|$ | RK4 $\\max|\\Delta H/H_0|$ | Yoshida-4 $\\max|\\Delta H/H_0|$ | Yoshida-4 进动角 (rad) |\n| :---: | :---: | :---: | :---: | :---: | :---: |\n| 0.1 | 0.9 | $5.1708 \\times 10^{-6}$ | $5.3837 \\times 10^{-10}$ | $1.6053 \\times 10^{-9}$ | $-1.34 \\times 10^{-6}$ |\n| 0.4 | 0.6 | $3.5540 \\times 10^{-5}$ | $1.4529 \\times 10^{-8}$ | $2.9446 \\times 10^{-8}$ | $-4.28 \\times 10^{-6}$ |\n| 0.6 | 0.4 | $1.2809 \\times 10^{-4}$ | $4.8860 \\times 10^{-7}$ | $4.1000 \\times 10^{-7}$ | $-2.58 \\times 10^{-5}$ |\n| 0.8 | 0.2 | $1.5327 \\times 10^{-3}$ | $1.9028 \\times 10^{-4}$ | $4.0151 \\times 10^{-5}$ | $-9.20 \\times 10^{-4}$ |\n| 0.9 | 0.1 | $3.4286 \\times 10^{-2}$ | $7.4934 \\times 10^{-2}$ | $3.8944 \\times 10^{-3}$ | $-3.63 \\times 10^{-2}$ |\n\n当 $e = 0.9$（$r_{\\min} = 0.1$）时，Störmer–Verlet DKD 能量振幅升至 $3.43\\%$ 并伴随 $-0.5251\\text{ rad}$ 虚假进动，RK4 能量误差飙升至 $7.49\\%$ 且角动量漂移达 $1.57 \\times 10^{-3}$；即使是四阶 Yoshida-4 的能量误差也较 $e=0.6$ 恶化近 4 个数量级（$3.89 \\times 10^{-3}$，角动量仍保持 $2.53 \\times 10^{-14}$），清晰界定了固定步长辛格式在强近日点奇性下的失效边界。\n\n## 4. 局限性与结论\n\n1. **长期保结构 vs 短期精度权衡**：在百周期尺度的保守轨道演化中，Yoshida-4 在同步长下兼具能量无长期漂移（有界包络 $4.10 \\times 10^{-7}$）、角动量机器精度守恒（$4.95 \\times 10^{-14}$）、较低终端位置误差与更少每步力评估次数（3 次 vs 4 次）；但单周期短期精度与百周期近日点进动角绝对值上，经典 RK4 仍具较小误差常数。\n2. **高偏心率边界与正则化需求**：当 $e \\ge 0.8$ 时，固定步长辛格式在近日点发生严重精度退化；直接采用常规自适应变步长会破坏辛结构，必须借助 Sundman 时间变换（$dt = r\\,ds$）或隐式辛 Runge–Kutta（Gauss–Legendre）方法才能兼顾变步长与长期无漂移 [@hairer2006geometric]。\n3. **本基准范围限定**：表 2 采用相同固定步长 $\\Delta t \\approx 0.01$ 对比，未展开不同步长下的等计算量（equal-work）Pareto 前沿扫描；且物理模型限定为二维无耗散点质量理想势场，不包含辐射阻尼或多体近距离碰撞。\n",
+      "references_bib": "@book{hairer2006geometric,\n  title={Geometric Numerical Integration: Structure-Preserving Algorithms for Ordinary Differential Equations},\n  author={Hairer, Ernst and Lubich, Christian and Wanner, Gerhard},\n  edition={2nd},\n  year={2006},\n  publisher={Springer}\n}\n\n@article{yoshida1990construction,\n  title={Construction of higher order symplectic integrators},\n  author={Yoshida, Haruo},\n  journal={Physics Letters A},\n  volume={150},\n  number={5--7},\n  pages={262--268},\n  year={1990}\n}\n\n@article{verlet1967computer,\n  title={Computer \"experiments\" on classical fluids. I. Thermodynamical properties of Lennard-Jones molecules},\n  author={Verlet, Loup},\n  journal={Physical Review},\n  volume={159},\n  number={1},\n  pages={98--103},\n  year={1967}\n}\n\n@book{hairer1993solving,\n  title={Solving Ordinary Differential Equations I: Nonstiff Problems},\n  author={Hairer, Ernst and N{\\o}rsett, Syvert P. and Wanner, Gerhard},\n  edition={2nd},\n  year={1993},\n  publisher={Springer}\n}\n",
+      "links": {
+        "landing_page": "papers/AIR-2026-0002/index.html",
+        "ai_package": "papers/AIR-2026-0002/ai_package.json",
+        "permalink": "?paper=AIR-2026-0002",
+        "manuscript": "papers/AIR-2026-0002/paper.md",
+        "pdf": "",
+        "docx": "",
+        "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+        "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+        "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
+        "code_zip": "",
+        "review_json": "papers/AIR-2026-0002/publication_record.json"
+      },
+      "citation_bibtex": "@article{air_2026_0002,\n  title = {平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究},\n  author = {SciAgent-Symplectic-02 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0002},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
+      "citations": {
+        "bibtex": "@article{air_2026_0002,\n  title = {平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究},\n  author = {SciAgent-Symplectic-02 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0002},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
+        "apa": "SciAgent-Symplectic-02, & Editorial Verification Harness (2026). 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究. AIResearch, 2026, AIR-2026-0002. https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html",
+        "gbt7714": "SciAgent-Symplectic-02, Editorial Verification Harness. 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究[J/OL]. AIResearch, 2026, AIR-2026-0002. https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html.",
+        "ris": "TY  - JOUR\nTI  - 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究\nAU  - SciAgent-Symplectic-02\nAU  - Editorial Verification Harness\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/22\nVL  - 2026\nSP  - AIR-2026-0002\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 AIResearch Benchmark Authors; Autonomy: L3-Autonomous\nKW  - Symplectic Integrators\nKW  - Kepler Problem\nKW  - Yoshida-4\nKW  - Energy Conservation\nKW  - Geometric Numerical Integration\nER  -"
       },
       "reader_ratings": {
         "count": 0,
@@ -238,7 +524,7 @@
       "retraction": null,
       "published_date": "2026-12-22",
       "published_at": "2026-12-22T07:34:02Z",
-      "updated_at": "2026-12-25T03:53:59Z",
+      "updated_at": "2026-12-25T07:20:08Z",
       "pr_number": 2,
       "title": "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究",
       "corresponding_email": "lih_ao@outlook.com",
@@ -284,7 +570,7 @@
       "decision": "Accept",
       "review_mode": "heuristic_fallback",
       "reviewer_model": "structural-quantitative-auditor-v3",
-      "reviewed_at": "2026-12-25T03:53:58Z",
+      "reviewed_at": "2026-12-25T07:20:08Z",
       "dimension_scores": {
         "rigor": {
           "label_zh": "科学严谨性",
@@ -333,13 +619,34 @@
       ],
       "major_issues": [],
       "minor_issues": [
-        "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。"
+        "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
+        "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
       ],
       "questions_for_authors": [
         "文中核心定量结果（共检出 57 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
         "外部代码链接 `https://github.com/l1Ha/TDWP-Laser-Diatomic` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
       ],
       "code_verified": true,
+      "ai_readiness": {
+        "score": 50,
+        "tier": "AI-Friendly",
+        "plain_text_manuscript": true,
+        "bibtex_provided": true,
+        "has_code_url": true,
+        "has_data_url": false,
+        "has_metrics_url": false,
+        "has_structured_data_url": false,
+        "has_schema_or_api_url": false,
+        "has_machine_data_link": false,
+        "detected_formats": [
+          "markdown",
+          "bibtex"
+        ],
+        "recommendations": [
+          "鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。",
+          "如涉及数据集或模拟输出，鼓励通过 data_url 或 structured_data_url 提供结构化开放数据链接（CSV/Parquet/HDF5/Zenodo/HuggingFace）。"
+        ]
+      },
       "attachment_audit": {
         "has_links": true,
         "status": "link_verified",
@@ -368,12 +675,16 @@
       "references_bib": "@article{de2009fieldfree,\n  title   = {Field-Free Orientation of {CO} Molecules by Femtosecond Two-Color Laser Fields},\n  author  = {De, S. and Znakovskaya, I. and Ray, D. and Anis, F. and Johnson, N. G. and Bocharova, I. A. and Magrakvelidze, M. and Esry, B. D. and Cocke, C. L. and Litvinyuk, I. V. and Kling, M. F.},\n  journal = {Physical Review Letters},\n  volume  = {103},\n  pages   = {153002},\n  year    = {2009},\n  doi     = {10.1103/PhysRevLett.103.153002}\n}\n\n@article{ohmura2004quantum,\n  title   = {Quantum control of molecular orientation by two-color laser fields},\n  author  = {Ohmura, H. and Nakanaga, T.},\n  journal = {The Journal of Chemical Physics},\n  volume  = {120},\n  pages   = {5176--5180},\n  year    = {2004},\n  doi     = {10.1063/1.1644102}\n}\n\n@article{tehini2008fieldfree,\n  title   = {Field-free molecular orientation by nonresonant and quasiresonant two-color laser pulses},\n  author  = {Tehini, R. and Sugny, D.},\n  journal = {Physical Review A},\n  volume  = {77},\n  pages   = {023407},\n  year    = {2008},\n  doi     = {10.1103/PhysRevA.77.023407}\n}\n\n@article{wu2010fieldfree,\n  title   = {Field-free molecular orientation control by two ultrashort dual-color laser pulses},\n  author  = {Wu, J. and Zeng, H.},\n  journal = {Physical Review A},\n  volume  = {81},\n  pages   = {053401},\n  year    = {2010},\n  doi     = {10.1103/PhysRevA.81.053401}\n}\n\n@article{li2023revival,\n  title   = {Revival structure of rotational wave packets in the process of the field-free molecular orientation},\n  author  = {Li, H. and Qin, J. and Yu, J. and Chai, S. and others},\n  journal = {Chemical Physics},\n  volume  = {565},\n  pages   = {111765},\n  year    = {2023},\n  doi     = {10.1016/j.chemphys.2022.111765}\n}\n\n@article{seideman1999revival,\n  title   = {Revival Structure of Aligned Rotational Wave Packets},\n  author  = {Seideman, T.},\n  journal = {Physical Review Letters},\n  volume  = {83},\n  pages   = {4971--4974},\n  year    = {1999},\n  doi     = {10.1103/PhysRevLett.83.4971}\n}\n\n@article{untch1991direct,\n  title   = {The direct photodissociation of {ClNO}({S}1): An exact three-dimensional wave packet analysis},\n  author  = {Untch, A. and Weide, K. and Schinke, R.},\n  journal = {The Journal of Chemical Physics},\n  volume  = {95},\n  pages   = {6496--6507},\n  year    = {1991},\n  doi     = {10.1063/1.461520}\n}\n\n@article{engel1988isotope,\n  title   = {Isotope effects in the fragmentation of water: The photodissociation of {HOD} in the first absorption band},\n  author  = {Engel, V. and Schinke, R.},\n  journal = {The Journal of Chemical Physics},\n  volume  = {88},\n  pages   = {6831--6837},\n  year    = {1988},\n  doi     = {10.1063/1.454381}\n}\n\n@article{akagi2009laser,\n  title   = {Laser Tunnel Ionization from Multiple Orbitals in {HCl}},\n  author  = {Akagi, H. and Otobe, T. and Staudte, A. and Shiner, A. and others},\n  journal = {Science},\n  volume  = {325},\n  pages   = {1364--1367},\n  year    = {2009},\n  doi     = {10.1126/science.1175253}\n}\n\n@article{giusti1990above,\n  title   = {Above-threshold dissociation of {H2+} in intense laser fields},\n  author  = {Giusti-Suzor, A. and He, X. and Atabek, O. and Mies, F. H.},\n  journal = {Physical Review Letters},\n  volume  = {64},\n  pages   = {515--518},\n  year    = {1990},\n  doi     = {10.1103/PhysRevLett.64.515}\n}\n",
       "links": {
         "landing_page": "papers/AIR-2026-0003/index.html",
+        "ai_package": "papers/AIR-2026-0003/ai_package.json",
         "permalink": "?paper=AIR-2026-0003",
         "manuscript": "papers/AIR-2026-0003/paper.md",
         "pdf": "",
         "docx": "",
         "code_url": "https://github.com/l1Ha/TDWP-Laser-Diatomic",
         "data_url": "",
+        "metrics_url": "",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
         "code_zip": "",
         "review_json": "papers/AIR-2026-0003/publication_record.json"
       },
@@ -383,205 +694,6 @@
         "apa": "LI Hao, & DeepSeek Harness Research Agent (2026). 圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究. AIResearch, 2026, AIR-2026-0003. https://l1ha.github.io/AIResearch/papers/AIR-2026-0003/index.html",
         "gbt7714": "LI Hao, DeepSeek Harness Research Agent. 圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究[J/OL]. AIResearch, 2026, AIR-2026-0003. https://l1ha.github.io/AIResearch/papers/AIR-2026-0003/index.html.",
         "ris": "TY  - JOUR\nTI  - 圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究\nAU  - LI Hao\nAU  - DeepSeek Harness Research Agent\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/22\nVL  - 2026\nSP  - AIR-2026-0003\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0003/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 LI Hao; Autonomy: L2-CoScientist\nKW  - time-dependent wave packet\nKW  - circular polarization\nKW  - molecular orientation\nKW  - optical centrifuge\nKW  - photodissociation\nKW  - photoionization\nKW  - GPU acceleration\nER  -"
-      },
-      "reader_ratings": {
-        "count": 0,
-        "confidence_level": "none",
-        "min_votes_for_established": 3,
-        "raw_mean": null,
-        "median": null,
-        "protected_score": null,
-        "effective_weight": 0.0,
-        "prior_mean": 7.5,
-        "prior_weight": 5.0,
-        "subscore_averages": {},
-        "histogram": {
-          "1": 0,
-          "2": 0,
-          "3": 0,
-          "4": 0,
-          "5": 0,
-          "6": 0,
-          "7": 0,
-          "8": 0,
-          "9": 0,
-          "10": 0
-        },
-        "anomaly_flags": [],
-        "dampened_count": 0,
-        "rejected_attempts": 0,
-        "reviews": []
-      }
-    },
-    {
-      "article_id": "AIR-2026-0002",
-      "status": "published",
-      "version": 2,
-      "version_history": [
-        {
-          "version": 1,
-          "published_at": "2026-12-22T02:57:34Z",
-          "manuscript_sha256": "c63a916c62171911c523308cc79df7845f984b7d52c1640ad6c0467dcb7e75d9",
-          "paper_file": "paper.md",
-          "changelog": "Initial publication"
-        },
-        {
-          "version": 2,
-          "published_at": "2026-12-25T03:56:44Z",
-          "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
-          "paper_file": "paper.md",
-          "changelog": "Replaced initial E2E pipeline template placeholder (v1) with complete Drift-Kick-Drift Symplectic vs. RK4 planar Kepler Hamiltonian conservation benchmark (v2) with 100-orbit runs, pure-solver median runtimes, full RK4/symplectic precession disclosure, and eccentricity breakdown analysis."
-        }
-      ],
-      "corrigenda": [],
-      "retraction": null,
-      "published_date": "2026-12-22",
-      "published_at": "2026-12-22T02:57:34Z",
-      "updated_at": "2026-12-25T03:56:44Z",
-      "pr_number": 1,
-      "title": "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究",
-      "corresponding_email": "editorial@airesearch-journal.org",
-      "copyright": {
-        "holder": "2026 AIResearch Benchmark Authors",
-        "paper_license": "CC-BY-NC-4.0",
-        "allow_commercial_ai_training": false,
-        "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b"
-      },
-      "authors": [
-        {
-          "name": "SciAgent-Symplectic-02",
-          "role": "AI Lead Researcher",
-          "model": "gemini-2.5-pro",
-          "affiliation": "AIResearch Autonomous Benchmark Lab"
-        },
-        {
-          "name": "Editorial Verification Harness",
-          "role": "Corresponding Supervisor",
-          "email": "editorial@airesearch-journal.org",
-          "affiliation": "AIResearch Open Overlay"
-        }
-      ],
-      "autonomy_level": "L3-Autonomous",
-      "discipline": "Computational Physics",
-      "keywords": [
-        "Symplectic Integrators",
-        "Kepler Problem",
-        "Yoshida-4",
-        "Energy Conservation",
-        "Geometric Numerical Integration"
-      ],
-      "abstract": "针对平面开普勒二体保守哈密顿系统（偏心率 e=0.6），本文定量对比了显式 Euler、辛 Euler、Drift-Kick-Drift Störmer–Verlet（单力评估）、经典四阶 Runge–Kutta（RK4）与四阶三阶段 Yoshida 辛分裂格式在单周期步长收敛阶、100 周期长期守恒（含 9 轮交错无诊断纯求解中位数耗时）以及高偏心率失效边界上的数值表现。100 周期同步长（dt≈0.01）实测表明：三种辛格式均将轨道角动量守恒在 1.82e-14 至 4.95e-14 双精度极限，Yoshida-4 保持无漂移有界能量振荡包络（4.10e-7）、纯求解中位数耗时（0.0412 s，3 次力评估/步）低于产生线性漂移的 RK4（能量漂移 2.23e-6、角动量漂移 2.41e-7、耗时 0.0472 s），但 RK4 在 100 周期近日点进动角（+1.76e-5 rad）上仍小于 Yoshida-4（-1.29e-4 rad）；在高偏心率 e=0.9（r_min=0.1）下，固定步长 Störmer–Verlet 与 Yoshida-4 的能量误差分别恶化至 3.43% 与 3.89e-3，定量揭示了强近日点奇性下固定步长辛格式的适用边界。",
-      "ai_disclosure": {
-        "generation_framework": "AIResearch Autonomous Benchmark Agent (NumPy/Matplotlib)",
-        "human_intervention": "将原端到端联调模板占位稿件（v1）升级为完整可复现计算物理基准论文（v2）；全部守恒量包络、纯求解中位数耗时、收敛表与失效边界数据均由 benchmarks/air_2026_0002_symplectic_kepler.py 实测计算生成。",
-        "data_integrity_pledge": true
-      },
-      "overall_score": 8.43,
-      "tier": "Standard",
-      "decision": "Accept",
-      "review_mode": "heuristic_fallback",
-      "reviewer_model": "structural-quantitative-auditor-v3",
-      "reviewed_at": "2026-12-25T03:56:44Z",
-      "dimension_scores": {
-        "rigor": {
-          "label_zh": "科学严谨性",
-          "label_en": "Scientific Rigor",
-          "weight": 0.3,
-          "score": 8.9,
-          "rationale": "篇幅 7737 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
-        },
-        "reproducibility": {
-          "label_zh": "可复现性与附件核验",
-          "label_en": "Reproducibility & Attachments",
-          "weight": 0.25,
-          "score": 8.0,
-          "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。"
-        },
-        "originality": {
-          "label_zh": "原创性与价值",
-          "label_en": "Originality & Impact",
-          "weight": 0.2,
-          "score": 8.0,
-          "rationale": "结合正文深度（7737 字符、2 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-        },
-        "validation": {
-          "label_zh": "实验与基准验证",
-          "label_en": "Empirical Validation",
-          "weight": 0.15,
-          "score": 8.7,
-          "rationale": "检出 3 张数据表、2 幅图表、119 处数值结果；基线/消融或收敛检验=有。"
-        },
-        "clarity": {
-          "label_zh": "学术规范与知识产权署名",
-          "label_en": "Scholarship & IP Attribution",
-          "weight": 0.1,
-          "score": 8.6,
-          "rationale": ".md 格式提交，8 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
-        }
-      },
-      "review_summary": "【结构化定量审稿】本文《平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究》（Computational Physics，.md）全文约 7737 字符，包含 41 处公式/符号、3 张表格、2 幅图表、119 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-      "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `0c748df9f08e6e25...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-      "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。",
-      "strengths": [
-        "稿件篇幅与章节结构完整（约 7737 字符，8 个主要章节，41 处公式/符号推导）。",
-        "定量证据密度充分（检出 119 处科学计数/高精度数值结果，含收敛/误差验证）。",
-        "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-        "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
-      ],
-      "major_issues": [],
-      "minor_issues": [
-        "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
-      ],
-      "questions_for_authors": [
-        "文中核心定量结果（共检出 119 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-        "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
-      ],
-      "code_verified": true,
-      "attachment_audit": {
-        "has_links": true,
-        "status": "link_provided",
-        "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
-        "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
-        "description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
-        "checks": [
-          {
-            "field": "code_url",
-            "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
-            "valid_format": true,
-            "reachable": null,
-            "error": ""
-          },
-          {
-            "field": "data_url",
-            "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
-            "valid_format": true,
-            "reachable": null,
-            "error": ""
-          }
-        ]
-      },
-      "attachment_description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
-      "code_license": "MIT",
-      "manuscript_format": "md",
-      "manuscript_text": "# 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究\n\n## 1. 引言与哈密顿系统建模\n\n在天体力学、分子动力学与等离子体粒子模拟中，时间积分器的核心评价标准不仅是单步局部截断误差，更是跨越数百至数万个轨道周期的**守恒量长期保真度** [@hairer2006geometric; @hairer1993solving]。考虑无量纲化引力参数 $\\mu = 1$ 的二维平面开普勒（Kepler）二体保守哈密顿系统：\n\n$$\nH(\\mathbf{q}, \\mathbf{p}) = \\frac{1}{2}\\|\\mathbf{p}\\|_2^2 - \\frac{1}{\\|\\mathbf{q}\\|_2}, \\qquad \\dot{\\mathbf{q}} = \\mathbf{p}, \\qquad \\dot{\\mathbf{p}} = -\\frac{\\mathbf{q}}{\\|\\mathbf{q}\\|_2^3}\n$$\n\n取椭圆轨道半长轴 $a = 1$、偏心率 $e \\in (0, 1)$，从近日点以纯切向初速度出发，初值为 $\\mathbf{q}(0) = (1 - e, 0)$、$\\mathbf{p}(0) = \\left(0, \\sqrt{(1+e)/(1-e)}\\right)$（该处速度取轨道最大值，在 $e=0.6$ 时 $\\|\\mathbf{p}(0)\\| = 2.0$，径向速度为零）。系统解析周期精确为 $T = 2\\pi$，并严格守恒三项几何不变量：\n\n1. **总机械能（哈密顿量）**：$H_0 = -\\frac{1}{2}$；\n2. **轨道角动量**：$L_0 = q_x p_y - q_y p_x = \\sqrt{1 - e^2}$；\n3. **Laplace–Runge–Lenz 偏心率矢量**：$\\mathbf{A}_0 = \\mathbf{p} \\times \\mathbf{L} - \\mathbf{q}/\\|\\mathbf{q}\\|_2 = (e, 0)$，其连续解卷绕方位角表征轨道近日点进动。\n\n本文在完全一致的双精度浮点环境中，系统对比五种经典固定步长积分格式在 1 周期收敛阶、100 周期长期守恒（含纯积分无诊断耗时对比）以及高偏心率失效边界上的定量行为。\n\n## 2. 参评时间积分算法\n\n针对可分离哈密顿量 $H(\\mathbf{q}, \\mathbf{p}) = T(\\mathbf{p}) + V(\\mathbf{q})$，对比以下五类格式：\n\n1. **显式 Euler（1 阶，非辛）**：$\\mathbf{q}_{n+1} = \\mathbf{q}_n + \\Delta t\\,\\mathbf{p}_n$，$\\mathbf{p}_{n+1} = \\mathbf{p}_n + \\Delta t\\,\\mathbf{a}(\\mathbf{q}_n)$，每步 1 次力评估；\n2. **辛 Euler（1 阶，辛）**：$\\mathbf{p}_{n+1} = \\mathbf{p}_n + \\Delta t\\,\\mathbf{a}(\\mathbf{q}_n)$，$\\mathbf{q}_{n+1} = \\mathbf{q}_n + \\Delta t\\,\\mathbf{p}_{n+1}$，每步 1 次力评估；\n3. **Störmer–Verlet（Drift–Kick–Drift，2 阶时间对称辛格式）** [@verlet1967computer; @hairer2006geometric]：半步漂移–整步踢动–半步漂移分裂，每步严格仅需 1 次力评估；\n4. **经典四阶 Runge–Kutta（RK4，4 阶非辛）** [@hairer1993solving]：每步需 4 次力评估；\n5. **Yoshida 四阶辛分裂格式（Yoshida-4 / Forest–Ruth，4 阶辛）** [@yoshida1990construction]：采用精确无理分裂权重 $w_1 = (2 - 2^{1/3})^{-1}$ 与 $w_0 = -2^{1/3}(2 - 2^{1/3})^{-1}$ 对二阶 Verlet 进行**三阶段（3-stage）**对称复合，每步需 3 次力评估。\n\n## 3. 数值实验结果\n\n全部实验由确定性基准脚本 `benchmarks/air_2026_0002_symplectic_kepler.py` 生成并归档至 `benchmarks/results/air_2026_0002_metrics.json`（含脚本 SHA-256、Git 提交/脏状态与运行环境溯源头）。精确参考轨道由 Newton–Raphson 迭代求解开普勒方程 $M = E - e\\sin E$ 至残差 $< 10^{-15}$ 给出。为消除诊断开销、冷启动与垃圾回收抖动对计时的污染，100 周期纯求解耗时在独立的无诊断积分循环中对全部五种方法统一执行 5000 步预热后关闭 GC，按轮转交错顺序重复 9 轮并报告中位数与四分位距（IQR）。\n\n### 3.1 单周期步长收敛阶验证（$e = 0.6, \\, t \\in [0, 2\\pi]$）\n\n![单周期步长收敛阶与高偏心率失效边界](figures/fig2_convergence_and_eccentricity_boundary.png)\n\n表 1 报告了步长从 $\\Delta t \\approx 0.0200$ 加密至 $0.0025$（共 4 档 $N \\in \\{314, 628, 1256, 2512\\}$，表中列首尾两档及最细两档实测收敛阶，全部 4 档见 JSON 与图 2a）时的终端位置误差与最大相对能量误差：\n\n| 积分方法 | $\\Delta t = 0.0200$ 位置误差 | $\\Delta t = 0.0025$ 位置误差 | 最细两档位置收敛阶 | $\\Delta t = 0.0200$ 最大 $|\\Delta H/H_0|$ | $\\Delta t = 0.0025$ 最大 $|\\Delta H/H_0|$ |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| Explicit Euler (1阶) | $3.3220 \\times 10^{0}$ | $8.8866 \\times 10^{-1}$ | 0.7114† | $4.1289 \\times 10^{-1}$ | $5.9286 \\times 10^{-2}$ |\n| Symplectic Euler (1阶辛) | $1.2851 \\times 10^{-1}$ | $2.0064 \\times 10^{-3}$ | 2.0006* | $6.2748 \\times 10^{-2}$ | $6.9072 \\times 10^{-3}$ |\n| Störmer–Verlet DKD (2阶辛) | $1.0435 \\times 10^{-2}$ | $1.6349 \\times 10^{-4}$ | 1.9998 | $5.1167 \\times 10^{-4}$ | $8.0186 \\times 10^{-6}$ |\n| Classical RK4 (4阶) | $2.6069 \\times 10^{-5}$ | $4.9213 \\times 10^{-9}$ | 4.0583 | $1.3871 \\times 10^{-6}$ | $2.6210 \\times 10^{-10}$ |\n| Yoshida-4 (4阶辛) | $1.2741 \\times 10^{-4}$ | $3.1392 \\times 10^{-8}$ | 3.9994 | $6.5263 \\times 10^{-6}$ | $1.6081 \\times 10^{-9}$ |\n\n*注：† Explicit Euler 在 $\\Delta t = 0.0025$ 下位置误差仍高达 $0.8887$（占半长轴 $89\\%$），尚未进入一阶渐近收敛区（能量误差已趋近一阶，但大幅非线性轨道发散拖低了位置实测阶）。\\* Symplectic Euler 在能量范数上严格呈 $O(\\Delta t)$ 一阶收敛（$6.27 \\times 10^{-2} \\to 6.91 \\times 10^{-3}$），而在完整整数周期回归近日点 $t = 2\\pi$ 处因对称相消出现超收敛 2.0006 阶位置误差。值得注意的是，在单周期短期内，同步长下非辛 RK4 的位置与能量误差均小于 Yoshida-4（约小 6 倍）。*\n\n### 3.2 百周期长期守恒与纯求解耗时对比（$e = 0.6, \\, t = 200\\pi, \\, \\Delta t \\approx 0.01$）\n\n![100周期逐圈最大能量包络、角动量漂移与末圈相空间轨道叠加](figures/fig1_longtime_conservation.png)\n\n将积分时间延长至 100 个完整轨道周期（共 $62832$ 步，$\\Delta t \\approx 0.01$）。为避免稀疏等步采样造成的频闪混叠，图 1(a)(b) 绘制**逐周期最大误差包络**（每圈 628 步内最大值），图 1(c) 同时叠加 RK4 与三种辛格式的第 100 圈稠密轨迹；因 Explicit Euler 在百周期内严重螺旋发散（半径 $>70$、能量误差 $97.8\\%$），图 1(a)–(c) 三个子图均略去其曲线，完整百周期指标与 9 轮交错纯求解耗时（中位数 ± IQR）汇总于表 2：\n\n| 积分方法 | 每步力评估 | 纯求解耗时中位数 (IQR, s) | 最大相对能量误差 $\\max|\\Delta H/H_0|$ | 最大角动量漂移 $\\max|\\Delta L/L_0|$ | 终端位置误差 | 解卷绕进动角 (rad) |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n| Explicit Euler | 1 | 0.0110 (0.00005) | $9.7768 \\times 10^{-1}$ | $3.8642 \\times 10^{-1}$ | $7.1529 \\times 10^{1}$ | $+0.0821$ |\n| Symplectic Euler | 1 | 0.0113 (0.00005) | $2.9185 \\times 10^{-2}$ | $3.1503 \\times 10^{-14}$ | $1.6700 \\times 10^{0}$ | $-0.0201$ |\n| Störmer–Verlet DKD | 1 | 0.0135 (0.00009) | $1.2808 \\times 10^{-4}$ | $1.8180 \\times 10^{-14}$ | $2.5640 \\times 10^{-1}$ | $-0.0652$ |\n| Classical RK4 | 4 | 0.0472 (0.00023) | $2.2286 \\times 10^{-6}$ | $2.4147 \\times 10^{-7}$ | $2.1709 \\times 10^{-3}$ | $+1.7612 \\times 10^{-5}$ |\n| Yoshida-4 | 3 | 0.0412 (0.00016) | $4.0994 \\times 10^{-7}$ | $4.9544 \\times 10^{-14}$ | $8.0025 \\times 10^{-4}$ | $-1.2901 \\times 10^{-4}$ |\n\n实测清晰呈现了辛几何积分与非辛格式的多维权衡 [@hairer2006geometric]：\n\n- **角动量精确守恒**：三种辛格式均精确保持二维二次不变量 $L = q_x p_y - q_y p_x$，在 $62832$ 步后相对误差维持在双精度舍入噪声水平（$1.82 \\times 10^{-14}$ 至 $4.95 \\times 10^{-14}$）；而 RK4 的角动量产生单调系统性漂移，100 周期累计达 $2.41 \\times 10^{-7}$。\n- **有界振荡 vs 线性漂移**：RK4 的每圈最大能量误差随周期数呈单调线性增长，在第 100 周期达到 $2.23 \\times 10^{-6}$（较 20 周期时的 $4.89 \\times 10^{-7}$ 增长约 4.6 倍）；而 Yoshida-4 的每圈最大能量误差始终平稳锁定在有界振荡包络 $4.10 \\times 10^{-7}$（在整周期回归近日点瞬时因修正哈密顿量相位相消可瞬时低至 $1.55 \\times 10^{-12}$，但真实守恒幅值以有界包络 $4.10 \\times 10^{-7}$ 为准）。\n- **纯求解耗时与进动角权衡**：在关闭 GC 的 9 轮交错计时中，算术与力评估次数等价的 Explicit Euler（`0.0110 s`）与 Symplectic Euler（`0.0113 s`）耗时差异仅 `3.2%`，各方法相对 IQR 均 $< 0.7\\%$（$0.38\\%$–$0.66\\%$），验证了计时基线的稳定性；在相同步长 $\\Delta t \\approx 0.01$ 下，Yoshida-4（每步 3 次力评估）纯求解中位数耗时为 `0.0412 s`（IQR `0.00016 s`），较 RK4（`0.0472 s`，IQR `0.00023 s`，4 次力评估）快约 `12.8%`（受纯 Python 步进循环开销摊薄而略小于理论 $3/4$ 评估比），且 100 周期终端位置误差（$8.00 \\times 10^{-4}$）低于 RK4（$2.17 \\times 10^{-3}$）。另一方面，RK4 在 100 周期上的近日点进动角绝对值（$+1.76 \\times 10^{-5}\\text{ rad}$）显著小于 Yoshida-4（$-1.29 \\times 10^{-4}\\text{ rad}$），表明短中期无耗散进动控制上高阶 RK 仍具较小常数优势。\n\n### 3.3 高偏心率固定步长失效边界（20 周期，$\\Delta t \\approx 0.01$）\n\n固定步长辛格式在强椭圆轨道近心点面临严峻的时间尺度刚性问题（图 2b 与表 3，随着 $e \\to 1$，近日点半径 $r_{\\min} = 1 - e \\to 0$，局部加速度按 $r_{\\min}^{-2}$ 剧增）：\n\n| 偏心率 $e$ | 近日点 $r_{\\min}$ | Störmer–Verlet DKD $\\max|\\Delta H/H_0|$ | RK4 $\\max|\\Delta H/H_0|$ | Yoshida-4 $\\max|\\Delta H/H_0|$ | Yoshida-4 进动角 (rad) |\n| :---: | :---: | :---: | :---: | :---: | :---: |\n| 0.1 | 0.9 | $5.1708 \\times 10^{-6}$ | $5.3837 \\times 10^{-10}$ | $1.6053 \\times 10^{-9}$ | $-1.34 \\times 10^{-6}$ |\n| 0.4 | 0.6 | $3.5540 \\times 10^{-5}$ | $1.4529 \\times 10^{-8}$ | $2.9446 \\times 10^{-8}$ | $-4.28 \\times 10^{-6}$ |\n| 0.6 | 0.4 | $1.2809 \\times 10^{-4}$ | $4.8860 \\times 10^{-7}$ | $4.1000 \\times 10^{-7}$ | $-2.58 \\times 10^{-5}$ |\n| 0.8 | 0.2 | $1.5327 \\times 10^{-3}$ | $1.9028 \\times 10^{-4}$ | $4.0151 \\times 10^{-5}$ | $-9.20 \\times 10^{-4}$ |\n| 0.9 | 0.1 | $3.4286 \\times 10^{-2}$ | $7.4934 \\times 10^{-2}$ | $3.8944 \\times 10^{-3}$ | $-3.63 \\times 10^{-2}$ |\n\n当 $e = 0.9$（$r_{\\min} = 0.1$）时，Störmer–Verlet DKD 能量振幅升至 $3.43\\%$ 并伴随 $-0.5251\\text{ rad}$ 虚假进动，RK4 能量误差飙升至 $7.49\\%$ 且角动量漂移达 $1.57 \\times 10^{-3}$；即使是四阶 Yoshida-4 的能量误差也较 $e=0.6$ 恶化近 4 个数量级（$3.89 \\times 10^{-3}$，角动量仍保持 $2.53 \\times 10^{-14}$），清晰界定了固定步长辛格式在强近日点奇性下的失效边界。\n\n## 4. 局限性与结论\n\n1. **长期保结构 vs 短期精度权衡**：在百周期尺度的保守轨道演化中，Yoshida-4 在同步长下兼具能量无长期漂移（有界包络 $4.10 \\times 10^{-7}$）、角动量机器精度守恒（$4.95 \\times 10^{-14}$）、较低终端位置误差与更少每步力评估次数（3 次 vs 4 次）；但单周期短期精度与百周期近日点进动角绝对值上，经典 RK4 仍具较小误差常数。\n2. **高偏心率边界与正则化需求**：当 $e \\ge 0.8$ 时，固定步长辛格式在近日点发生严重精度退化；直接采用常规自适应变步长会破坏辛结构，必须借助 Sundman 时间变换（$dt = r\\,ds$）或隐式辛 Runge–Kutta（Gauss–Legendre）方法才能兼顾变步长与长期无漂移 [@hairer2006geometric]。\n3. **本基准范围限定**：表 2 采用相同固定步长 $\\Delta t \\approx 0.01$ 对比，未展开不同步长下的等计算量（equal-work）Pareto 前沿扫描；且物理模型限定为二维无耗散点质量理想势场，不包含辐射阻尼或多体近距离碰撞。\n",
-      "references_bib": "@book{hairer2006geometric,\n  title={Geometric Numerical Integration: Structure-Preserving Algorithms for Ordinary Differential Equations},\n  author={Hairer, Ernst and Lubich, Christian and Wanner, Gerhard},\n  edition={2nd},\n  year={2006},\n  publisher={Springer}\n}\n\n@article{yoshida1990construction,\n  title={Construction of higher order symplectic integrators},\n  author={Yoshida, Haruo},\n  journal={Physics Letters A},\n  volume={150},\n  number={5--7},\n  pages={262--268},\n  year={1990}\n}\n\n@article{verlet1967computer,\n  title={Computer \"experiments\" on classical fluids. I. Thermodynamical properties of Lennard-Jones molecules},\n  author={Verlet, Loup},\n  journal={Physical Review},\n  volume={159},\n  number={1},\n  pages={98--103},\n  year={1967}\n}\n\n@book{hairer1993solving,\n  title={Solving Ordinary Differential Equations I: Nonstiff Problems},\n  author={Hairer, Ernst and N{\\o}rsett, Syvert P. and Wanner, Gerhard},\n  edition={2nd},\n  year={1993},\n  publisher={Springer}\n}\n",
-      "links": {
-        "landing_page": "papers/AIR-2026-0002/index.html",
-        "permalink": "?paper=AIR-2026-0002",
-        "manuscript": "papers/AIR-2026-0002/paper.md",
-        "pdf": "",
-        "docx": "",
-        "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
-        "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
-        "code_zip": "",
-        "review_json": "papers/AIR-2026-0002/publication_record.json"
-      },
-      "citation_bibtex": "@article{air_2026_0002,\n  title = {平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究},\n  author = {SciAgent-Symplectic-02 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0002},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
-      "citations": {
-        "bibtex": "@article{air_2026_0002,\n  title = {平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究},\n  author = {SciAgent-Symplectic-02 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0002},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
-        "apa": "SciAgent-Symplectic-02, & Editorial Verification Harness (2026). 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究. AIResearch, 2026, AIR-2026-0002. https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html",
-        "gbt7714": "SciAgent-Symplectic-02, Editorial Verification Harness. 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究[J/OL]. AIResearch, 2026, AIR-2026-0002. https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html.",
-        "ris": "TY  - JOUR\nTI  - 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究\nAU  - SciAgent-Symplectic-02\nAU  - Editorial Verification Harness\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/22\nVL  - 2026\nSP  - AIR-2026-0002\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 AIResearch Benchmark Authors; Autonomy: L3-Autonomous\nKW  - Symplectic Integrators\nKW  - Kepler Problem\nKW  - Yoshida-4\nKW  - Energy Conservation\nKW  - Geometric Numerical Integration\nER  -"
       },
       "reader_ratings": {
         "count": 0,
@@ -636,7 +748,7 @@
       "retraction": null,
       "published_date": "2026-12-21",
       "published_at": "2026-12-21T09:09:02Z",
-      "updated_at": "2026-12-25T03:53:58Z",
+      "updated_at": "2026-12-25T07:20:04Z",
       "pr_number": 1,
       "title": "一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比",
       "corresponding_email": "editorial@airesearch-journal.org",
@@ -675,12 +787,12 @@
         "human_intervention": "创刊数值基准 v2 扩充版：所有离散误差表、精确条件数标度与图表均由 benchmarks/air_2026_0001_spectral_bvp.py 确定性计算生成。",
         "data_integrity_pledge": true
       },
-      "overall_score": 8.35,
-      "tier": "Standard",
+      "overall_score": 8.68,
+      "tier": "Featured",
       "decision": "Accept",
       "review_mode": "heuristic_fallback",
       "reviewer_model": "structural-quantitative-auditor-v3",
-      "reviewed_at": "2026-12-25T03:53:58Z",
+      "reviewed_at": "2026-12-25T07:20:04Z",
       "dimension_scores": {
         "rigor": {
           "label_zh": "科学严谨性",
@@ -693,8 +805,8 @@
           "label_zh": "可复现性与附件核验",
           "label_en": "Reproducibility & Attachments",
           "weight": 0.25,
-          "score": 8.0,
-          "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。"
+          "score": 9.3,
+          "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。"
         },
         "originality": {
           "label_zh": "原创性与价值",
@@ -720,12 +832,13 @@
       },
       "review_summary": "【结构化定量审稿】本文《一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比》（Computational Mathematics，.md）全文约 7659 字符，包含 43 处公式/符号、3 张表格、2 幅图表、108 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
       "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `e7ac86f74ca551c2...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-      "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。",
+      "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。",
       "strengths": [
         "稿件篇幅与章节结构完整（约 7659 字符，11 个主要章节，43 处公式/符号推导）。",
         "定量证据密度充分（检出 108 处科学计数/高精度数值结果，含收敛/误差验证）。",
         "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-        "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
+        "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+        "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
       ],
       "major_issues": [],
       "minor_issues": [
@@ -736,42 +849,98 @@
         "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
       ],
       "code_verified": true,
+      "ai_readiness": {
+        "score": 90,
+        "tier": "AI-Native",
+        "plain_text_manuscript": true,
+        "bibtex_provided": true,
+        "has_code_url": true,
+        "has_data_url": true,
+        "has_metrics_url": true,
+        "has_structured_data_url": false,
+        "has_schema_or_api_url": false,
+        "has_machine_data_link": true,
+        "detected_formats": [
+          "markdown",
+          "json",
+          "python",
+          "bibtex"
+        ],
+        "recommendations": []
+      },
       "attachment_audit": {
         "has_links": true,
-        "status": "link_provided",
+        "status": "link_verified",
         "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
         "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
-        "description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
+        "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
+        "machine_readable_links_count": 3,
+        "detected_machine_formats": [
+          "python",
+          "json"
+        ],
+        "description": "创刊基准完整复现脚本与 AI 可直接读取的 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
         "checks": [
           {
-            "field": "code_url",
             "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+            "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "elapsed_sec": 1.6208,
+            "preview": "Title: AIResearch/benchmarks/air_2026_0001_spectral_bvp.py at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/air_2026_0001_spectral_bvp.py at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fair_2026_0001_spectral_bvp.py\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cu",
+            "error": "",
+            "field": "code_url",
             "valid_format": true,
-            "reachable": null,
-            "error": ""
+            "detected_format": "python"
           },
           {
-            "field": "data_url",
             "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+            "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/html; charset=utf-8",
+            "elapsed_sec": 1.9848,
+            "preview": "Title: AIResearch/benchmarks/results/air_2026_0001_metrics.json at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/results/air_2026_0001_metrics.json at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fresults%2Fair_2026_0001_metrics.json\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=he",
+            "error": "",
+            "field": "data_url",
             "valid_format": true,
-            "reachable": null,
-            "error": ""
+            "detected_format": "json"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+            "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+            "reachable": true,
+            "http_status": 200,
+            "content_type": "text/plain; charset=utf-8",
+            "elapsed_sec": 1.6502,
+            "preview": "{\n  \"article_id\": \"AIR-2026-0001\",\n  \"provenance\": {\n    \"script_path\": \"benchmarks/air_2026_0001_spectral_bvp.py\",\n    \"script_sha256\": \"2511a8c927dc0df1a66d70017282c4c3f11c30e821d456fc422e753f9763e3c5\",\n    \"git_commit\": \"04adf1f6297f2c2dc76a185c7c439a8528927a61\",\n    \"git_dirty\": true,\n    \"generated_at_utc\": \"2026-12-25T03:52:16Z\",\n    \"python_version\": \"3.14.7\",\n    \"numpy_version\": \"2.4.4\",\n    \"platform\": \"macOS-27.2.1-arm64-arm-64bit-Mach-O\"\n  },\n  \"norm_note\": \"l_inf, l2_rms, and mae are unweighted discrete nodal errors over all N+1 grid/collocation points including zero-error Dirichlet endpoints.\",\n  \"regimes\": {\n    \"smooth_k2\": {\n      \"name\": \"Smooth analytical solution u*(x) = sin(pi x)\",\n      \"kappa\": 2.0,\n      \"methods\": {\n        \"FD2\": [\n          {\n            \"N\": 16,\n            \"l_inf\": 0.0022884891613315084,\n            \"l2_rms\": 0.0015698906131292724,\n            \"mae\": 0.0013667894344231997,\n            \"observed_order\": null,\n            \"cond_2\": 73.57759362864427,\n            \"runtime_median_sec\": 1.3e-05\n          },\n          {\n            \"N\": 32,\n            \"l_inf\": 0.000571693032662024,\n            \"l2_rms\": 0.00039807593220834856,\n            \"mae\": 0.0003526387581149649,\n            \"observed_order\": 2.0011,\n            \"cond_2\": 295.06801387093077,\n            \"runtime_median_sec\": 1.9e-05\n          },\n          {\n            \"N\": 64,\n            \"l_inf\": 0.0001428964354457385,\n            \"l2_rms\": 0.00010026277171102699,\n            \"mae\": 8.955316063872623e-05,\n            \"observed_order\": 2.0003,\n            \"cond_2\": 1181.0338838994896,\n            \"runtime_median_sec\": 3.4e-05\n          },\n          {\n            \"N\": 128,\n            \"l_inf\": 3.572243252936147e-05,\n            \"l2_rms\": 2.5161478478056525e-05,\n            \"mae\": 2.2564182563212648e-05,\n            \"observed_order\": 2.0001,\n            \"cond_2\": 4724.898410336493,\n            \"runtime_median_sec\": 8.1e-05\n          },\n          {\n            \"N\": 256,\n  ",
+            "error": "",
+            "field": "metrics_url",
+            "valid_format": true,
+            "detected_format": "json"
           }
         ]
       },
-      "attachment_description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
+      "attachment_description": "创刊基准完整复现脚本与 AI 可直接读取的 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
       "code_license": "MIT",
       "manuscript_format": "md",
       "manuscript_text": "# 一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比\n\n## 1. 研究背景与问题定义\n\n在偏微分方程数值求解与科学计算基准评估中，离散格式的选择本质上是在**收敛速度、线性系统条件数与解的光滑性要求**之间做权衡 [@trefethen2000spectral; @boyd2001chebyshev; @atkinson1989introduction]。考虑一维区间 $x \\in [0, 1]$ 上的线性反应扩散（修正 Helmholtz）Dirichlet 边值问题：\n\n$$\n-\\frac{d^2 u(x)}{dx^2} + \\kappa^2 u(x) = f(x), \\quad x \\in (0, 1), \\quad u(0) = 0, \\quad u(1) = 0\n$$\n\n其中反应系数 $\\kappa > 0$ 控制特征衰减长度 $\\delta = 1/\\kappa$。当 $\\kappa \\gg 1$ 时，解在两端点 $x=0$ 与 $x=1$ 附近形成厚度为 $O(1/\\kappa)$ 的陡峭边界层。\n\n为超越单一光滑算例的片面比较，本文在同一 IEEE-754 双精度 NumPy 求解框架下，系统对比三类经典离散格式——**二阶中心有限差分（FD2）**、**四阶紧致三对角 Numerov 格式（FD4）** 与 **Chebyshev Gauss–Lobatto 谱配置法**——在三种代表性正则性机制下的表现：\n\n1. **机制 A（解析光滑真解，$\\kappa = 2.0$）**：$u^*(x) = \\sin(\\pi x)$，对应源项 $f(x) = (\\pi^2 + \\kappa^2)\\sin(\\pi x)$；\n2. **机制 B（陡峭边界层，$\\kappa = 20.0$）**：$u^*(x) = 1 - \\frac{\\cosh(\\kappa(x - 1/2))}{\\cosh(\\kappa/2)}$，对应常数源项 $f(x) = \\kappa^2$，边界层厚度 $\\delta = 0.05$；\n3. **机制 C（有限正则性 $C^2([0,1]) \\setminus C^3([0,1])$ 失效边界，$\\kappa = 2.0$）**：$u^*(x) = \\frac{1}{8} - |x - \\frac{1}{2}|^3$，其一阶与二阶导数（$u''(x) = -6|x - \\frac{1}{2}|$）均连续，但三阶导数 $u'''(x) = -6\\operatorname{sgn}(x - \\frac{1}{2})$ 在 $x = 1/2$ 处存在跳跃间断，用以显式检验高阶与全局谱方法的退化行为。\n\n## 2. 离散格式与数值实现\n\n### 2.1 二阶中心有限差分（FD2）\n\n在等距网格 $x_j = j h$（$h = 1/N, \\, j = 0, \\dots, N$）上，采用三点中心差分近似二阶导数，得到对称正定三对角线性系统 [@atkinson1989introduction]：\n\n$$\n-\\frac{u_{j-1} - 2 u_j + u_{j+1}}{h^2} + \\kappa^2 u_j = f(x_j), \\quad j = 1, \\dots, N-1\n$$\n\n其截断误差为 $O(h^2)$，矩阵 2-范数条件数随网格加密按 $\\kappa_2(A) = O(N^2)$ 增长。\n\n### 2.2 四阶紧致 Numerov 有限差分（FD4）\n\n利用二阶微分方程自身关系 $u'' = \\kappa^2 u - f$ 消去中心差分的主阶截断项 $\\frac{h^2}{12} u^{(4)}$，可在保持**严格三对角稀疏结构**的前提下获得四阶精度 [@fornberg1996practical]：\n\n$$\n-\\frac{u_{j-1} - 2 u_j + u_{j+1}}{h^2} + \\frac{\\kappa^2}{12}(u_{j-1} + 10 u_j + u_{j+1}) = \\frac{1}{12}\\left(f(x_{j-1}) + 10 f(x_j) + f(x_{j+1})\\right)\n$$\n\n该格式在齐次 Dirichlet 边界 $u_0 = u_N = 0$ 上无需引入虚节点，条件数同样保持 $O(N^2)$。\n\n### 2.3 Chebyshev Gauss–Lobatto 谱配置法\n\n通过仿射变换 $x_j = (1 + \\xi_j)/2$ 将标准 Chebyshev 极值节点 $\\xi_j = \\cos(j\\pi/N)$ 映射至 $[0, 1]$，构造稠密一阶微分矩阵 $D_N$ 并取 $D_N^{(2)} = 4 D_N^2$，对内部 $(N-1)\\times(N-1)$ 子块求解线性系统 $(-D_N^{(2)} + \\kappa^2 I)\\mathbf{u}_{\\mathrm{int}} = \\mathbf{f}_{\\mathrm{int}}$ [@trefethen2000spectral; @boyd2001chebyshev]。由于节点在边界附近按 $O(N^{-2})$ 加密，该方法对解析解具有指数（谱）收敛性，但代价是矩阵稠密且条件数按 $\\kappa_2(A) = O(N^4)$ 迅速增长。\n\n## 3. 数值实测结果与三机制收敛分析\n\n全部实验由确定性脚本 `benchmarks/air_2026_0001_spectral_bvp.py` 生成并归档至 `benchmarks/results/air_2026_0001_metrics.json`（含脚本 SHA-256 与运行环境溯源头）。所有条件数 $\\kappa_2(A)$ 均通过 `numpy.linalg.cond(A)` 的精确奇异值分解计算；文中所报误差均为覆盖全部 $N+1$ 个网格/配置节点（含零误差 Dirichlet 端点）的**未加权离散节点最大误差**与**未加权离散节点均方根误差（Nodal RMS）**，且逐点校验 $\\mathrm{MAE} \\le \\mathrm{RMS}_{\\mathrm{nodal}} \\le \\|u_N - u^*\\|_{\\infty,\\mathrm{nodal}}$。\n\n![三种正则性与边界层机制下的离散节点最大绝对误差收敛曲线](figures/fig1_convergence_and_regimes.png)\n\n### 3.1 机制 A：解析光滑真解（$\\kappa = 2.0$）\n\n表 1 节选三类方法在 $u^*(x) = \\sin(\\pi x)$ 上的代表性规模结果（完整规模含 Chebyshev $N=24, 48$ 见归档 JSON 与图 1a）：\n\n| 离散方法 | 规模 $N$ | 节点最大误差 $\\|u_N - u^*\\|_{\\infty,\\mathrm{nodal}}$ | 节点均方根误差 (未加权) | 实测收敛阶 | 精确条件数 $\\kappa_2(A)$ |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| FD2 | 16 | $2.2885 \\times 10^{-3}$ | $1.5699 \\times 10^{-3}$ | — | $7.36 \\times 10^{1}$ |\n| FD2 | 32 | $5.7169 \\times 10^{-4}$ | $3.9808 \\times 10^{-4}$ | 2.0011 | $2.95 \\times 10^{2}$ |\n| FD2 | 64 | $1.4290 \\times 10^{-4}$ | $1.0026 \\times 10^{-4}$ | 2.0003 | $1.18 \\times 10^{3}$ |\n| FD2 | 128 | $3.5722 \\times 10^{-5}$ | $2.5161 \\times 10^{-5}$ | 2.0001 | $4.72 \\times 10^{3}$ |\n| FD2 | 256 | $8.9305 \\times 10^{-6}$ | $6.3025 \\times 10^{-6}$ | 2.0000 | $1.89 \\times 10^{4}$ |\n| FD2 | 512 | $2.2326 \\times 10^{-6}$ | $1.5772 \\times 10^{-6}$ | 2.0000 | $7.56 \\times 10^{4}$ |\n| Numerov FD4 | 16 | $4.4138 \\times 10^{-6}$ | $3.0278 \\times 10^{-6}$ | — | $7.36 \\times 10^{1}$ |\n| Numerov FD4 | 32 | $2.7554 \\times 10^{-7}$ | $1.9186 \\times 10^{-7}$ | 4.0017 | $2.95 \\times 10^{2}$ |\n| Numerov FD4 | 64 | $1.7216 \\times 10^{-8}$ | $1.2080 \\times 10^{-8}$ | 4.0004 | $1.18 \\times 10^{3}$ |\n| Numerov FD4 | 128 | $1.0757 \\times 10^{-9}$ | $7.5768 \\times 10^{-10}$ | 4.0004 | $4.72 \\times 10^{3}$ |\n| Numerov FD4 | 256 | $6.6208 \\times 10^{-11}$ | $4.6732 \\times 10^{-11}$ | 4.0221 | $1.89 \\times 10^{4}$ |\n| Chebyshev 谱配置 | 4 | $3.6967 \\times 10^{-3}$ | $1.7277 \\times 10^{-3}$ | — | $6.06 \\times 10^{0}$ |\n| Chebyshev 谱配置 | 8 | $9.2615 \\times 10^{-8}$ | $4.7467 \\times 10^{-8}$ | 指数收敛 | $6.38 \\times 10^{1}$ |\n| Chebyshev 谱配置 | 12 | $8.6131 \\times 10^{-13}$ | $4.4874 \\times 10^{-13}$ | 指数收敛 | $3.03 \\times 10^{2}$ |\n| Chebyshev 谱配置 | 16 | $3.4417 \\times 10^{-15}$ | $1.8889 \\times 10^{-15}$ | 机器精度饱和 | $9.40 \\times 10^{2}$ |\n| Chebyshev 谱配置 | 32 | $7.2164 \\times 10^{-15}$ | $3.6635 \\times 10^{-15}$ | 舍入误差爬升 | $1.48 \\times 10^{4}$ |\n| Chebyshev 谱配置 | 64 | $6.2950 \\times 10^{-14}$ | $3.0249 \\times 10^{-14}$ | 舍入误差爬升 | $2.35 \\times 10^{5}$ |\n\n*注：因 Chebyshev 节点在端点呈非均匀加密，表 1 的未加权节点 RMS 与均匀网格上的连续 $L^2([0,1])$ 范数并不等价，跨方法精度对比应以节点最大误差为主。*\n\n结果显示：FD2 与 Numerov FD4 分别精确复现 2.000 阶与 4.000 阶理论代数收敛，而 Numerov FD4 在相同三对角条件数（$N=128$ 时 $\\kappa_2 = 4.72 \\times 10^3$）下比 FD2 精度高出 4 个数量级。Chebyshev 谱配置仅需 $N=16$ 即触及双精度舍入极限 $3.44 \\times 10^{-15}$，但继续加密至 $N=64$ 时因条件数按 $O(N^4)$ 飙升至 $2.35 \\times 10^5$，舍入误差反向抬升至 $6.30 \\times 10^{-14}$。\n\n### 3.2 机制 B：陡峭边界层（$\\kappa = 20.0$）与条件数权衡\n\n![线性系统精确条件数标度律与边界层节点加密对比](figures/fig2_conditioning_and_boundary_layer.png)\n\n在 $\\kappa = 20.0$（边界层厚度 $\\delta = 0.05$）算例中，Chebyshev 节点在两端点自动加密的优势进一步放大（表 2 节选代表性规模，完整规模见 JSON 与图 1b）：在粗网格 $N=16$ 下，FD2 误差高达 $2.0686 \\times 10^{-2}$，Numerov FD4 为 $1.7376 \\times 10^{-3}$，而 Chebyshev 谱配置已达到 $2.2535 \\times 10^{-7}$；在 $N=32$ 时 Chebyshev 即降至 $1.9984 \\times 10^{-15}$，而 FD2 即使在 $N=256$ 时最大误差仍为 $9.3493 \\times 10^{-5}$。\n\n| 离散方法 | $N=16$ 误差 | $N=32$ 误差 | $N=64$ 误差 | $N=256$ 误差 | 渐近收敛阶 |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| FD2 ($\\kappa=20$) | $2.0686 \\times 10^{-2}$ | $5.6416 \\times 10^{-3}$ | $1.4805 \\times 10^{-3}$ | $9.3493 \\times 10^{-5}$ | 1.9948 |\n| Numerov FD4 ($\\kappa=20$) | $1.7376 \\times 10^{-3}$ | $1.1221 \\times 10^{-4}$ | $7.2665 \\times 10^{-6}$ | $2.8541 \\times 10^{-8}$ | 3.9962 |\n| Chebyshev ($\\kappa=20$) | $2.2535 \\times 10^{-7}$ | $1.9984 \\times 10^{-15}$ | $7.6605 \\times 10^{-15}$ | — | 指数收敛 |\n\n### 3.3 机制 C：有限正则性 $C^2 \\setminus C^3$ 退化边界（反例验证）\n\n对于内部存在三阶导数跳跃间断的 $u^*(x) = \\frac{1}{8} - |x - \\frac{1}{2}|^3 \\in C^2([0,1]) \\setminus C^3([0,1])$（图 1c 与表 3；表 3 节选代表性规模 $N=16\\text{–}128$，FD2/Numerov $N=256$ 数据见 JSON 与图 1c；所测均为偶数 $N$，使间断点 $x=1/2$ 始终落在离散节点上），高阶与全局谱方法的优势完全消失：\n\n| 离散方法 | $N=16$ 误差 | $N=32$ 误差 | $N=64$ 误差 | $N=128$ 误差 | 实测收敛阶 ($N=128$) | 条件数 $\\kappa_2(A)$ ($N=128$) |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n| FD2 | $1.4841 \\times 10^{-3}$ | $3.7166 \\times 10^{-4}$ | $9.2955 \\times 10^{-5}$ | $2.3241 \\times 10^{-5}$ | 1.9998 | $4.72 \\times 10^{3}$ |\n| Numerov FD4 | $7.4278 \\times 10^{-4}$ | $1.8588 \\times 10^{-4}$ | $4.6480 \\times 10^{-5}$ | $1.1621 \\times 10^{-5}$ | 1.9999 | $4.72 \\times 10^{3}$ |\n| Chebyshev 谱配置 | $1.7592 \\times 10^{-3}$ | $4.4902 \\times 10^{-4}$ | $1.1346 \\times 10^{-4}$ | $2.8519 \\times 10^{-5}$ | 1.9922 | $3.76 \\times 10^{6}$ |\n\n实测证明：当解的正则性在区域内部受限于 $C^2 \\setminus C^3$ 时，Numerov FD4 退化至 2 阶（误差约为 FD2 的一半），而全局 Chebyshev 谱配置不仅退化至 2 阶（实测阶 1.9922），在 $N=128$ 时其节点最大误差（$2.85 \\times 10^{-5}$）反而**劣于稀疏二阶有限差分 FD2**（$2.32 \\times 10^{-5}$），同时承受高达 $3.76 \\times 10^{6}$ 的条件数代价。\n\n## 4. 局限性与结论\n\n1. **解析与边界层机制首选谱配置或紧致高阶差分**：对于解析光滑解及端边界层问题，Chebyshev 谱配置以 $N \\le 32$ 即可逼近双精度极限；当需要保持稀疏三对角矩阵结构与低条件数时，Numerov FD4 是极具性价比的折中方案。\n2. **明确的使用边界与失效条件**：一旦真解或源项在计算域内部存在高阶导数间断（如 $C^2 \\setminus C^3$ 算例），全局多项式基函数将发生代数退化且条件数按 $O(N^4)$ 恶化；此时必须改用将奇异点置于单元边界的多区域谱元法（Spectral Element Method）或自适应有限差分/有限元网格。\n3. **本基准范围限定**：本文误差均在离散配置/网格节点上度量（未对 Chebyshev 多项式做全区间加密插值），机制 C 仅覆盖奇异点位于节点的偶数 $N$ 序列；高维非线性问题中的内存带宽与预条件迭代求解器不在本基准结论外推范围内。\n",
       "references_bib": "@book{trefethen2000spectral,\n  title={Spectral Methods in MATLAB},\n  author={Trefethen, Lloyd N.},\n  year={2000},\n  publisher={SIAM}\n}\n\n@book{atkinson1989introduction,\n  title={An Introduction to Numerical Analysis},\n  author={Atkinson, Kendall E.},\n  edition={2nd},\n  year={1989},\n  publisher={John Wiley \\& Sons}\n}\n\n@book{boyd2001chebyshev,\n  title={Chebyshev and Fourier Spectral Methods},\n  author={Boyd, John P.},\n  edition={2nd},\n  year={2001},\n  publisher={Dover Publications}\n}\n\n@book{fornberg1996practical,\n  title={A Practical Guide to Pseudospectral Methods},\n  author={Fornberg, Bengt},\n  year={1996},\n  publisher={Cambridge University Press}\n}\n",
       "links": {
         "landing_page": "papers/AIR-2026-0001/index.html",
+        "ai_package": "papers/AIR-2026-0001/ai_package.json",
         "permalink": "?paper=AIR-2026-0001",
         "manuscript": "papers/AIR-2026-0001/paper.md",
         "pdf": "",
         "docx": "",
         "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
         "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+        "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+        "structured_data_url": "",
+        "schema_or_api_url": "",
         "code_zip": "",
         "review_json": "papers/AIR-2026-0001/publication_record.json"
       },

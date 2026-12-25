@@ -29,7 +29,13 @@ bib_file: "references.bib"
 attachments:
   code_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py"
   data_url: "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json"
-  description: "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）"
+  metrics_url: "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json"
+  ai_readable_formats:
+    - "markdown"
+    - "json"
+    - "python"
+    - "bibtex"
+  description: "创刊基准完整复现脚本与 AI 可直接读取的 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）"
   license: "MIT"
 
 copyright:

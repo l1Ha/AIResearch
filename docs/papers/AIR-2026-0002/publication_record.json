@@ -46,7 +46,14 @@
     "attachments": {
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
       "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
-      "description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "description": "开普勒哈密顿辛积分基准完整求解脚本与 AI 可直接读取的确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
       "license": "MIT"
     },
     "copyright": {
@@ -99,12 +106,12 @@
       "Energy Conservation",
       "Geometric Numerical Integration"
     ],
-    "reviewed_at": "2026-12-25T03:56:44Z",
+    "reviewed_at": "2026-12-25T07:20:08Z",
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.43,
+    "overall_score": 8.76,
     "decision": "Accept",
-    "tier": "Standard",
+    "tier": "Featured",
     "applied_caps": [],
     "dimension_scores": {
       "rigor": {
@@ -118,8 +125,8 @@
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.0,
-        "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。"
+        "score": 9.3,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。"
       },
       "originality": {
         "label_zh": "原创性与价值",
@@ -144,14 +151,15 @@
       }
     },
     "summary": "【结构化定量审稿】本文《平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究》（Computational Physics，.md）全文约 7737 字符，包含 41 处公式/符号、3 张表格、2 幅图表、119 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。",
     "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `0c748df9f08e6e25...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`），本次离线模式未联网探测。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。",
     "strengths": [
       "稿件篇幅与章节结构完整（约 7737 字符，8 个主要章节，41 处公式/符号推导）。",
       "定量证据密度充分（检出 119 处科学计数/高精度数值结果，含收敛/误差验证）。",
       "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
+      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
     ],
     "major_issues": [],
     "minor_issues": [
@@ -163,36 +171,91 @@
     ],
     "attachment_audit": {
       "has_links": true,
-      "status": "link_provided",
+      "status": "link_verified",
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
       "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
-      "description": "开普勒哈密顿辛积分基准完整求解脚本与确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": "",
+      "machine_readable_links_count": 3,
+      "detected_machine_formats": [
+        "python",
+        "json"
+      ],
+      "description": "开普勒哈密顿辛积分基准完整求解脚本与 AI 可直接读取的确定性 JSON 指标（benchmarks/air_2026_0002_symplectic_kepler.py）",
       "checks": [
         {
-          "field": "code_url",
           "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+          "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 1.2496,
+          "preview": "Title: AIResearch/benchmarks/air_2026_0002_symplectic_kepler.py at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/air_2026_0002_symplectic_kepler.py at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fair_2026_0002_symplectic_kepler.py\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=head",
+          "error": "",
+          "field": "code_url",
           "valid_format": true,
-          "reachable": null,
-          "error": ""
+          "detected_format": "python"
         },
         {
-          "field": "data_url",
           "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+          "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 1.3416,
+          "preview": "Title: AIResearch/benchmarks/results/air_2026_0002_metrics.json at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/results/air_2026_0002_metrics.json at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fresults%2Fair_2026_0002_metrics.json\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=he",
+          "error": "",
+          "field": "data_url",
           "valid_format": true,
-          "reachable": null,
-          "error": ""
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 1.2505,
+          "preview": "{\n  \"article_id\": \"AIR-2026-0002\",\n  \"provenance\": {\n    \"script_path\": \"benchmarks/air_2026_0002_symplectic_kepler.py\",\n    \"script_sha256\": \"6d06ae0379762f4736dcf2891404e001ff3998abe0535ae485ade9df8b03f39d\",\n    \"git_commit\": \"04adf1f6297f2c2dc76a185c7c439a8528927a61\",\n    \"git_dirty\": true,\n    \"generated_at_utc\": \"2026-12-25T03:52:54Z\",\n    \"python_version\": \"3.14.7\",\n    \"numpy_version\": \"2.4.4\",\n    \"platform\": \"macOS-27.2.1-arm64-arm-64bit-Mach-O\"\n  },\n  \"eccentricity_main\": 0.6,\n  \"convergence_1_orbit\": {\n    \"Explicit_Euler\": [\n      {\n        \"n_steps\": 314,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.02001,\n        \"final_pos_err\": 3.3219540517922272,\n        \"max_rel_energy_err\": 0.4128927200964727,\n        \"observed_order\": null\n      },\n      {\n        \"n_steps\": 628,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.010005,\n        \"final_pos_err\": 2.242699141934602,\n        \"max_rel_energy_err\": 0.2166882440061838,\n        \"observed_order\": 0.5668\n      },\n      {\n        \"n_steps\": 1256,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.005003,\n        \"final_pos_err\": 1.4550392940389614,\n        \"max_rel_energy_err\": 0.11264259252510556,\n        \"observed_order\": 0.6242\n      },\n      {\n        \"n_steps\": 2512,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.002501,\n        \"final_pos_err\": 0.8886610662615926,\n        \"max_rel_energy_err\": 0.05928604818594119,\n        \"observed_order\": 0.7114\n      }\n    ],\n    \"Symplectic_Euler\": [\n      {\n        \"n_steps\": 314,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.02001,\n        \"final_pos_err\": 0.12851456877748613,\n        \"max_rel_energy_err\": 0.06274843082626358,\n        \"observed_order\": null\n      },\n      {\n        \"n_steps\": 628,\n        \"force_evals_per_step\": 1,\n        \"dt\": 0.010005,\n        \"final_pos_err\": 0.03215127390141831,\n        \"max_rel_energy_err\": 0.02920069617157406,\n        \"observed_order\": 1.999\n      },\n      {\n        \"n_steps\": 1256,\n        \"force_evals_per",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
         }
       ]
     },
+    "ai_readiness": {
+      "score": 90,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": true,
+      "has_metrics_url": true,
+      "has_structured_data_url": false,
+      "has_schema_or_api_url": false,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "recommendations": []
+    },
     "code_audit": {
-      "status": "link_provided",
+      "status": "passed",
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py",
-      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json"
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": ""
     }
   },
   "status": "published",
   "version": 2,
-  "updated_at": "2026-12-25T03:56:44Z",
+  "updated_at": "2026-12-25T07:20:08Z",
   "version_history": [
     {
       "version": 1,

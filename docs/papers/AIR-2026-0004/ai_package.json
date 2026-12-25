@@ -1,0 +1,130 @@
+{
+  "schema_version": "airesearch.ai-package.v1",
+  "journal": "AIResearch",
+  "article_id": "AIR-2026-0004",
+  "status": "published",
+  "version": 1,
+  "published_date": "2026-12-24",
+  "published_at": "2026-12-24T14:19:44Z",
+  "updated_at": "2026-12-25T07:20:08Z",
+  "title": "文明动力学：历史周期律的含时表述与观测量的提取",
+  "discipline": "Cliodynamics / Computational Social Science",
+  "autonomy_level": "L2-CoScientist",
+  "keywords": [
+    "civilizational dynamics",
+    "historical regimes",
+    "survival analysis",
+    "age-structured models",
+    "historical forecasting",
+    "hierarchical models"
+  ],
+  "authors": [
+    {
+      "name": "LI Hao",
+      "role": "Human Author / Corresponding Author",
+      "email": "lih_ao@outlook.com"
+    }
+  ],
+  "corresponding_email": "lih_ao@outlook.com",
+  "abstract": "本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。",
+  "copyright_and_tdm": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "manuscript_sha256": "df27b5a8861a6b8ce5ddbc6f7b8cc71497b626b8e5c16206e5f27178b26e10fa",
+    "allow_commercial_ai_training": false,
+    "usage_notice": "Authors retain 100% copyright. Reading, citing, and scientific verification by AI agents are welcomed; commercial model training requires explicit holder permission unless allow_commercial_ai_training is true."
+  },
+  "ai_readiness": {
+    "score": 30,
+    "tier": "AI-Friendly",
+    "plain_text_manuscript": false,
+    "bibtex_provided": true,
+    "has_code_url": false,
+    "has_data_url": true,
+    "has_metrics_url": false,
+    "has_structured_data_url": false,
+    "has_schema_or_api_url": false,
+    "has_machine_data_link": true,
+    "detected_formats": [
+      "pdf",
+      "bibtex"
+    ],
+    "recommendations": [
+      "如条件允许，建议同时提供 Markdown (.md) 正文或机器可读指标链接，便于 AI Agent 无损解析公式与表格。",
+      "鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。",
+      "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+    ]
+  },
+  "machine_readable_links": {
+    "ai_package_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/ai_package.json",
+    "landing_page_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html",
+    "manuscript_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/paper.pdf",
+    "manuscript_format": "pdf",
+    "references_bib_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/references.bib",
+    "publication_record_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/publication_record.json",
+    "code_url": "",
+    "data_url": "https://github.com/OEFDataScience/REIGN.github.io",
+    "metrics_url": "",
+    "structured_data_url": "",
+    "schema_or_api_url": ""
+  },
+  "peer_review": {
+    "overall_score": 8.47,
+    "decision": "Accept",
+    "tier": "Standard",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 8.9,
+        "rationale": "篇幅 15032 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 8.0,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 8.5,
+        "rationale": "结合正文深度（15032 字符、11 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 8.1,
+        "rationale": "检出 0 张数据表、11 幅图表、125 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.9,
+        "rationale": ".pdf 格式提交，54 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《文明动力学：历史周期律的含时表述与观测量的提取》（Cliodynamics / Computational Social Science，.pdf）全文约 15032 字符，包含 1 处公式/符号、0 张表格、11 幅图表、125 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+  },
+  "reader_ratings": {
+    "protected_score": null,
+    "count": 0,
+    "confidence_level": "none",
+    "subscore_averages": {}
+  },
+  "citations": {
+    "bibtex": "@article{air_2026_0004,\n  title = {文明动力学：历史周期律的含时表述与观测量的提取},\n  author = {LI Hao},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0004},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html},\n  copyright = {2026 LI Hao (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L2-CoScientist; License: CC-BY-NC-4.0}\n}",
+    "apa": "LI Hao (2026). 文明动力学：历史周期律的含时表述与观测量的提取. AIResearch, 2026, AIR-2026-0004. https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html",
+    "gbt7714": "LI Hao. 文明动力学：历史周期律的含时表述与观测量的提取[J/OL]. AIResearch, 2026, AIR-2026-0004. https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html.",
+    "ris": "TY  - JOUR\nTI  - 文明动力学：历史周期律的含时表述与观测量的提取\nAU  - LI Hao\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/24\nVL  - 2026\nSP  - AIR-2026-0004\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 LI Hao; Autonomy: L2-CoScientist\nKW  - civilizational dynamics\nKW  - historical regimes\nKW  - survival analysis\nKW  - age-structured models\nKW  - historical forecasting\nKW  - hierarchical models\nER  -"
+  },
+  "extracted_manuscript_text": "## [Page 1]\n\n文明动力学：历史周期律的含时表述与观测量的提取\nTemporal Civilization Dynamics: A Time-Dependent Formulation of Historical\nCyclicity and the Extraction of Observables\nLI Hao*\n摘要\n本文提出一套描述长时段社会系统演化的方程，并给出从解的全景分布中提取观测量的方\n法。 方程由四个宏观场 （聚落强度ρ、 技术维持度µ、 制度负载γ、 记忆存量σ） 与一组部类振幅\nψk 构成。 我们证明四条定理：(1) 静态条件下系统只有不动点， 不产生周期；(2) 极限环作为结\n构稳定的吸引子， 要求制度提取对聚落强度是饱和的 （Holling-II）[4]， 线性提取只给出结构\n不稳定的中心；(3) 记忆的时间常数远大于制度的时间常数时， 闭合环变为向外旋出的螺旋，\n这是” 文明在循环中上升” 的数学表述。 经过v2.0 的重构， 最终采用McKendrick–von Foerster\n年龄结构框架 [5] 的年龄–风险形式：政权的存活概率 S(a | t) = 1 − Φ\n(\n(ln a − µ(t))/σ\n)\n，其\n中 µ(t) = µ0 + µ1(t − 1500)/1000，参数 µ0 = 5.0069、µ1 = −0.2479、σ = 0.7212。\n本文的结论分三层。分布拟合成立， 但前瞻外推不成立： 在Seshat 写作纪元样本 （n = 198）\n上，早期预先规定的概率积分变换检验未拒绝单一对数正态；但后续在真实历史截面上重\n建前瞻，D=50 年预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。\n个体判别不成立 ：在 REIGN 月度面板中加入时变状态后， regime 与 leader 的留出 logloss\n分别改善 0.69% 与 1.25%，但 H=1/5/10 年的最高 AUC 仅 0.561；状态变量不能可靠指出\n「谁先结束」 。跨尺度共享参数不成立 ：六类单位的共享参数检验被拒（ LR=589.4，df=10，\np = 3.3 × 10−120） ，因而本文报告的是分布基线与预测边界，不声称能给单个文明或政权的\n寿命做准确点预测。\n因此本文不主张该模型能预测具体政权的寿命；它给出的是群体寿命分布的基线，并明\n确列出它算不了的事。\n一个结构性区分值得单独说明，因为它决定了上述结论该如何解读。方程提供的是「寿\n命长什么样」 ，拟合提供的是「什么时候会变短」 。四场 ODE 的时长律对其唯一的尺度参数\n近似为乘性（离散度不随该参数变化） ，而该参数是退化传播的空间尺度，不是年份；把轨\n道相位接到日历上所需的映射规则，正是那条被拟合出来的年代漂移。因此方程在结构上\n无法提供超出拟合趋势的信息：换用方程本身作预报器，其技巧与拟合形式相同。要让周\n期结构真正进入预报，需要一条独立于数据的「年份到相位」规则，而这尚不存在。\n所需的材料条件、样本量缺口与代价，见 theory/DATA_REQUIREMENTS.md。\n*通讯作者：lih_ao@outlook.com\n1\n\n## [Page 2]\n\n1 符号\n符号 代码 名称 量纲 现实对应\nρ rho 聚落强度 无量纲 人口密度 × 开垦强度\nγ gamma 制度负载 无量纲 税负 + 徭役 + 官僚 + 军费\nµ mu 技术维持度 无量纲 人均可支配能量与可用知识\nσ sigma 记忆存量 无量纲 文字、 档案、 律令、 制度惯性\nψk psi[k] 部类振幅 复数 第 k 部类的份额与相位\nK K 知识存量 无 量 纲 ·\n年\n累积技术（单向）\nRk R[k] 部类残迹 无 量 纲 ·\n年\n制度遗迹\nP polar() 整合度 无量纲 1 + ∑pk ln pk/ ln 6\nρeff\nc — 有效承载力 无量纲 ρc(1 + βK )\nCkm self.C 部类耦合 1/年 6×6 厄米矩阵\nΓk Gm 部类耗散 1/年 Γ0\nk + γρρ + γσσ\nI0 I0 外生注入 1/年 移民/贸易流入，默认 0\n六个部类：采集-游猎（w = 1 .00, ω0 = 2 .10） 、农耕-定居（2.10, 1.55） 、工商-交换（3.10,\n1.05） 、官僚-治理（3.70, 0.78） 、军功-扩张（3.20, 1.28） 、观念-信仰（2.55, 1.90） 。w 是每单位份\n额能撑起多少 ρ，ω0 是该部类自身的节律快慢。\n为什么 ψ 是复数 模方 |ψk|2 是份额（可观测） ，辐角允许部类之间有相位差。写复数等于说：\n一个部类的兴衰不只是” 多或少”，还有” 什么时候”。逐点 ∑\nk |ψk|2 = 1 是硬约束。\n全部参数 每一项的取值理由见 theory/variables.md， 与代码一致性的核对见code/verify_doc.py\n（14 项全过） 。\n2 引言\n年龄结构与存活分析有长期数学传统，McKendrick 的年龄结构模型及 von Foerster 对变动\n总体的表述构成本文记号与风险框架的来源 [5, 9]。Seshat 是本文主要历史数据来源，其编码与\n数据库边界应被视为方法的一部分，而非无误差的观测表 [2, 6]。现代 regime 对照使用 REIGN\n月度数据 [1]，制度标签参考 GWF 分类 [3]；Wikidata 只作为异质第三来源的失败对照 [10]。\n3 相关工作与本文定位\n长时段政治变化已有数学化研究传统。Turchin 的历史动力学研究及其与 Nefedov 对世俗周\n期的综合，尝试把人口、政治稳定与国家兴衰置于可比较的动态框架中[7, 8]。本文沿用「模型\n必须与经验序列比较」这一研究路线，但把主要统计对象限定为政权时长的年龄条件分布，并\n把分布拟合、真实截面前瞻和个体判别分开检验。\n2\n\n## [Page 3]\n\nSeshat 提供跨文化、跨时期的比较历史编码；其观测单位是文化—地域分期，记录覆盖与\n编码边界本身也是分析限制 [2, 6]。REIGN 则提供现代国家的月度 regime 与 leader 记录 [1]。两\n者测量单位与时间覆盖不同，本文不把它们当作可直接池化的同一总体。\n本文因此不主张一个已识别的普遍文明周期因果律；我们检验的是特定寿命分布模型在明\n确数据口径下的拟合与预测能力。\n历史学长期拒绝把” 周期” 作为可检验的对象， 理由有二： 样本不独立， 以及周期无法与红\n噪声区分。本文不回避这两条，而是把它们放进模型的定义里：观测以算子H 进入，周期以替\n代检验确认。\n4 方程\n∂ρ\n∂t = ρ µ\n(\n1 − ρ\nρc\n)\n− a ρ γ\nρ + h + Dρ∇2ρ + I0 + ξ (1)\n∂γ\n∂t = κρ − γ\nτγ\n+ Dγ∇2γ (2)\n∂µ\n∂t = (1 − µ) + ασ(µmax − µ) − ηρµ\nτµ\n(3)\n∂σ\n∂t = gρ(1 − σ) − θσ\nτσ\n(4)\ni ∂ψk\n∂t =\n(\nωk − i Γk\n2\n)\nψk +\n∑\nm\nCkmψm + ε|ψk|2ψk (5)\nωk = ω0\nk + λµµ + λγγ + λρρ (6)\n逐点归一化 ∑\nk |ψk|2 = 1；整合度 P = 1 + ∑\nk pk ln pk/ ln 6，pk = |ψk|2。\n5 四条定理\n定理 1（静态无周期） 令 ∂ρ/∂t = ∂γ /∂t = 0， 得零倾线γ = κρ 与 µ(1 − ρ/ρc) = aκρ/(ρ + h)。\n两线最多交于一点；线性化后特征值为负实数，扰动单调回落。数值验证：h = 50 （近似线性\n提取）时振幅 = 0.00。\n定理 2（饱和提取 ⇒ 极限环） 线性提取 aργ 给出 Lotka–V olterra型中心， 轨道结构不稳定。 引\n入饱和分母 (ρ + h) 后，ρ 的零倾线弯成驼峰，不动点由稳定转为不稳定，极限环作为吸引子出\n现。数值验证：h = 0.32 时振幅 = 5.16；T ≈ 1.85 τγ + 3.8（12 组极限环参数） 。\n定理 3（多斑块 ⇒ 总量平坦） N 个斑块同参数振荡、相位在 0.8 圈上均匀铺开时，加权总量\n的振幅单调下降：N = 1 为 1.000，N = 5 为 0.606，N = 12 为 0.373（τγ = 46，单斑块周期 82\n年） 。五个行省（权重0.30/0.20/0.12/0.16/0.22，相位 0/0.2/0.4/0.6/0.79）跑得振幅比 0.43。平\n坦度由相位分散度决定，不由周期差异决定。平均会杀死相位。\n定理 4（慢记忆 ⇒ 螺旋） τσ ≫ τγ 时，每循环一次 µ 的谷底抬高：µmin(n + 1) − µmin(n) ≈\nασn(µmax − µmin)/τµ > 0。 数值上二十个周期的µmin 由 0.31 单调升至 0.53， 轨道不闭合而外旋。\n3\n\n## [Page 4]\n\n6 边界条件与输入\n边界条件决定” 哪一个文明”： 周期边界 （自足流域） 、 反射边界 （地理屏障，Neumann） 、 多\n斑块加贸易矩阵（帝国/海域） 、事件表（外生强迫） 。输入规格AP 是 JSON，编译为可运行模\n型（from_ap） 。\n7 全景与观测量\n解不是一条轨迹，而是相空间上的占据密度。系综取样后，(a) 云的中心是螺旋（定理 3） ；\n(b) 厚度由 ξ 与参数后验决定；(c) 当 P 与 γ 同时接近阈值，云的密度局部升高——这是” 高风\n险窗口” 的数学含义，也是它不能作天气预报的原因。\n三个观测量：T （Welch 谱峰） 、P （边缘分布） 、τσ（阶跃松弛） 。\n8 跨文明检验：不是一条律，是一族\n把 63 个政权（八个文明区，从西周至阿兹特克，自罗马至江户）放在一起：\n区域 地中海 欧洲 中东 东亚 美洲 印度 中国 伊斯兰\n中位历时（年） 504 451 427 391 250 230 195 186\n全球中位 286 年；中国 195 年；最长（地中海）为最短（伊斯兰）的 2.7 倍。\n差异不是噪声 随机置换区域标签 2000 次： 实测组间方差14165， 打乱后均值5730、95% 分位\n10896，p = 0.0115。\n周期调制在全球数据上失效 留一法每点对数似然：\nWeibull 经验风险率 周期调制\n中国（n=13） −10.10 −4.39 −3.77\n全球（n=63） −6.22 −4.07 −4.67\n在中国数据上，周期调制赢过 Weibull；在全球数据上，它连经验风险率都输。选中的周期\n198 年，恰落在全样本中位附近。\n解释 由 T ∝ ρ0.68\nc 反推各文明所需的承载力（以中国 ρc = 1.6 校准点为锚） ：地中海8.57、欧\n洲 7.28、 中东6.72、 东亚5.90、 美洲3.06、 印度2.70、 中国2.12、 伊斯兰1.97。同一台机器， 八\n个转速。周期不是普适常数，是承载力的函数。\n9 技术：承载力是变量\n初版把 ρc 当常数，于是” 技术” 只是 µ 的一次涨落，不是” 发展”。正确写法是让知识抬高\n承载力：\n4\n\n## [Page 5]\n\ndK\ndt = ρµ − K\nτK\n, ρ eff\nc = ρc(1 + βK )\nβ 是棘轮强度。实测（T = 4000 年，前段/后段各取一个周期） ：\nβ 前段周期 后段周期 K\n0（无技术） 310 327 0\n0.0005 331 359 280\n0.001 352 392 323\n0.002 395 457 272\n0.004 483 576 310\n未开棘轮时前后段只差 17 年； 开了以后最大差93 年。技术把每一轮拉长， 越往后越长。静\n态扫描给出 T ∝ ρ0.68\nc 、振幅 ∝ ρ1.07\nc 。\n史料检验 用开国年份作技术的代理： corr=+0.251，斜率 +5.2 年/百年，bootstrap 90% 区间\n[−3.1, +12.4]——跨零，不显著。方向与模型一致，但 n = 31、区间跨零、代理劣质。** 这是\n模型最容易被证伪的一条，目前未被证实，也未被否定。**\n10 边界条件：帝国型\n五个行省各自以 79–81 年为一轮，振幅 3.1；加权总量振幅 1.5，比值 0.43。帝国总量平稳\n不是因为没有振荡，是因为振荡不同步。图 4 给出该结果。\n11 标定\n版本说明。本节记录 v1.0 与 v1.1 之间的标定纠正过程（v1.0 的目标错了，因为那 12 条记\n录含并存政权） 。 它是历史记录，不是当前结论： 当前定版已推进到v5.1， 方程在v2.0 被重构为\n年龄–风险形式， 总体在v3.5 被限定为” 有文字以后的政权”（n = 198， 公元0 年起） ， 并新增了\n严格的前向预报检验。当前结论与可复现脚本见摘要与 theory/PREDICTIVE_ASSESSMENT.md、\ntheory/FROZEN.md。本节数字应按此理解。\nv1.0 的标定目标错了 v1.0 用「全部 12 条中位 159.5 年」标定，得τγ = 80、T = 157。但那 12\n条含西晋 51、东晋 103、北魏 148 等并存政权——它们与主线王朝同时存在，不是串行的王朝\n序列。用它们标定，等于把标尺定短 43 年。\nv1.1 的纠正 去掉并存政权，剩主线 8 条（西汉东汉唐北宋南宋元明清） ，中位202.5 年。以此\n为目标二分求解，得 τγ = 104.3，无噪声 T = 202.4。\n这是纠正标定，不是调参。v1.0 曾把 τγ 拧到 200 让中位对上 202，代价是双峰，且覆盖率\n仍是 0%——那是凑，不是算。\n网格收敛：N = 16 起稳定。\n5\n\n## [Page 6]\n\n12 收敛性（修正：不是混沌）\n此前版本写错了 前一版称李雅普诺夫指数 λ ≈ +0.025、 可预测视界40 年。 那是算法错误： 把”\n与初值的距离” 当成” 每步放大因子”，\nλk = log(dk/ε)/t, d k = |y1(k) − y2(k)|, ε = 10 −10\n轨道收敛时 dk 变小，此式给负值，取后段中位数得到的是数值噪声，不是指数。\n正确算法 Benettin 重归一化：每步把偏差拉回 ε 并累加 log 放大因子。\nλ（无噪声，5 个种子） −0.498 /年\n种子间离散 完全一致（到 10−5）\n可预测视界 不存在（λ < 0）\n独立验证：初值差 10−6，跑 2900 年，差值收敛到 10−9——缩了三个量级。\n这个方程是强收敛的，不是混沌的。极限环上的两条轨道会锁相。\n13 演化：它只能描述一种\n前面的检验测的都是周期。演化是另一件事：单向、不可逆。\n不调参数 跑 8000 年， 部类构成首末差为采集−0.140、 农耕−0.220、 工商+0.353、 官僚+0.009。\n工商涨三成半，但首末段落在同一轮的两头：量的是截取位置，不是方向。\n加路径依赖 残迹项可造出锁定（lock 0→2，主导部类由工商转为官僚，份额 0.851→0.996） ，\n但它随 lock 单调走，是参数驱动的，不是历史驱动的。\n唯一的单向量 知识 K：三种棘轮强度下 K 末值 293–327，Spearman(K, t) = +0 .52 ∼ +0.58。\n能检出。\n它有内生的循环，有外挂的方向；没有内生的演化。\n14 步长收敛：修正\n此前报告固定步长 RKF4 在 118.2 / 123.0 / 129.0 / 123.5 ， 步长减半不收敛。 这个结论也是错\n的。\nS1 无噪声时四阶收敛 与 dt = 0.00625 的参考解相比：\ndt 0.1000 0.0500 0.0250 0.0125\n最大差 5.32 × 10−8 3.86 × 10−9 2.69 × 10−10 1.73 × 10−11\n相邻误差比 13.8/14.3/15.6，四阶理论约 16。积分器没有缺陷。\n6\n\n## [Page 7]\n\nS2 有噪声时的” 不收敛” 是两个 bug (a) 噪声幅度写成 dt，应为\n√\ndt（Wiener 增量） 。写成dt\n后， 噪声强度随步长变化——换步长就是换一档噪声系统。(b) 不同步长的单条轨迹随机实现不\n同，本来就不可比；应比较集合平均。\n修复后 dt = 0.1 与 0.05 的集合均值差 0.0165，合并标准误 0.0534：一致。\n数值方法没有缺陷。此前报告的 ” 不收敛” 是噪声量纲错误，以及用单条轨迹去比较\n不同步长。这两条都是实现错误，不是方程的性质。\n15 定版：模型实际说了什么\n版本说明。本节所有数字都用 v1.1 定版参数（theory/FROZEN.md：τγ = 104 .3，ρmin =\n0，ξ = 0 .006，三项可选机制全关） 。本节记录的是 v1.1 时期的工作，保留它是为了留下修正\n的过程；它不是当前结论。当前定版已推进到 v5.1：方程在 v2.0 被重构为年龄–风险形式（参\n数 µ0 = 5 .0069、µ1 = −0.2479、σ = 0 .7212） ，总体在v3.5 被限定为” 有文字以后的政权 ”\n（n = 198 ，公元 0 年起） ，并新增了严格的前向预报检验。当前结论是分布层的前向预报成立、\n个体层不可达，详细结果与可复现脚本见 theory/PREDICTIVE_ASSESSMENT.md （每个数字由\ncode/v45_check_report.py 逐条核对） 与theory/FROZEN.md（含全部三十余轮的撤回记录） 。\n下列各节的数字均应按本说明理解为历史记录。\n周期 无噪声下 202.4 年（标定目标 202.5） ；有噪声下155 轮周期，中位 146.7 年，10–90%\n[74, 158]，cv = 0.300。\n注意这个落差：无噪声已对上真实，有噪声却短了 56 年。这是 v1.1 剩下的最大缺口，根\n因未查清。\n覆盖率 用支撑集算法（真实值附近那一格模型有没有样本） ：8 个中国王朝里罩住 2 个，即\n25%。\n逐王朝误差 模型给 147 年作预测：\n西汉 东汉 唐 北宋 南宋 元 明 清\n实际 210 195 289 167 152 97 276 267\n差 +63 +48 +142 +20 +5 −50 +129 +120\nMAE 72 年； 基线 （一律猜均值207）54 年； 技巧−0.34——仍比瞎猜差， 但比v1.0 的 −0.69\n好一倍。\n两个被撤回的结论\n1. 双峰不存在。早前报告「双峰 119 / 239」是 τγ = 200 调参的产物。v1.1（τγ = 104.3）下，\n155 轮全部落在 56–142，连续。\n2. 覆盖率 50% 是假象。端点区间 [119, 243] 跨过那段空档，把真实值算成「覆盖」 。v1.1 没\n有空档，端点法与格子法一致，都是 25%。\n7\n\n## [Page 8]\n\nρmin 被否决 ρmin = 0.05 确实消除了死水期 （低谷占比39.5% → 0.0%） ， 但覆盖率从25% 掉到\n0%。这不是修正，是拆东墙补西墙。保留代码，默认 0。\nv1.0 到 v1.1 的改善\n指标 v1.0 v1.1 真实\n无噪声周期 157.0 202.4 202.5\n有噪声中位 122.1 146.7 202.5\ncv 0.236 0.300 0.327\n覆盖率 12% 25% 80%\n技巧 −0.69 −0.34 > 0\n预测宽度 2.3 3.0 192\n九项 FAIL 全部改善，但没有一条转为成立。\n双峰是我调出来的，偏短才是我自己的。\n那个偏短的，才是这个方程真正说的话。\n16 预测结果长什么样\n从 ρ = 0.8（王朝中期）出发，问「多久以后崩」 ，跑20 个噪声实现（定版参数） ：\n崩塌时刻中位 69.2 年\n10–90% 区间 [67.7, 70.7]\n区间宽度 3.0 年\n真实王朝跨度 192 年（97–289）\n3.0 年的区间，对着 192 年的真实跨度。差 64 倍。\n为什么 方程是强收敛的 （λ = −0.498） 。 噪声扰动被轨道自己抹平，集合成员几乎不分开。 模\n型把「不知道」表达成一条线，不是一片云。\n为什么这更麻烦 一个 2 年的区间会让使用者以为有把握。预测错了还能发现；预测对了但区\n间撒谎，用的人不会察觉。\n它给一条 2.3 年的线，而历史是一片 192 年的面。\n窄不是精确。是没有能力表达不确定。\n17 覆盖率的正确算法\n覆盖率不能用「端点区间」算。模型样本的 10–90% 端点 [lo, hi] 可能横跨一段模型从不取\n值的空档；真实值落在 [lo, hi] 内，并不等于落在模型的支撑集内。\n三种正确算法（定版参数） ：\n8\n\n## [Page 9]\n\n算法 覆盖率 说明\n格子法（5 年一格） 25% 8 个王朝里 2 个\n分支法 25% 与格子法一致（v1.1 无空档）\n端点区间 25% v1.1 下与格子法重合\n在 v1.1 下， 端点法不再骗人——因为没有空档。 骗人的是τγ = 200 那一组： 端点区间跨过\n120 年空档，报 50%，实际 0%。\n区间跨过空档，就等于把空档算成了覆盖。\nv1.1 没有空档，所以 25% 就是 25%。\n18 成绩单\n版本说明。本节是 v1.1 时期的成绩单， 记录的是当时的状态，不是当前结论。 当前定版已推\n进到 v5.1， 其结论见摘要与theory/PREDICTIVE_ASSESSMENT.md： 分布层的前向预报成立 （同\n快照 8 个时点中 6 个通过 combined， 其中3 个对判据敏感， 三条判据全过的是3 个） ； 个体层不\n可达（相对纯趋势外推的技巧仅 +0.001 至 +0.039，七条独立路径全部否定） 。下表中标为v1.1\n的数字应按此理解。\n把全部检验放在一张表里，好坏都写：\n检验 结果 关键数字\n结构 （归一化、 守恒、 定理1/2） PASS 6 项全过\n数值：三解算器一致 PASS RK45/Radau/BDF 均 152.0 年\n数值：固定步长收敛 PASS 无噪声时四阶（误差比 14/14/16）\n收敛性：李雅普诺夫指数 PASS λ = −0.498/年（不混沌）\n标定：周期 vs 主线中位 PASS 无噪声 202.4 / 真实 202.5\n标定：逐个王朝 FAIL 隋 37 年 vs 模型 147 年\n风险率：拒绝单调 PASS Weibull −10.10 / 经验 −4.39\n风险率：证明周期 FAIL 周期调制 −3.77 未赢经验\n盲法回测（200 点） FAIL BSS −0.04 / −0.21 / −6.1\n跨文明：差异显著 PASS p = 0.0115，中位 186–504 年\n跨文明：一条普适律 FAIL 全球 286 / 中国 195 = 1.47\n技术：棘轮拉长周期 PASS T ∝ ρ0.68\nc\n技术：史料支持 FAIL（不显著） 区间 [−3.1, +12.4] 跨零\n覆盖率 FAIL 罩住 25%（理想 80%）\n预测技巧 FAIL MAE 72 / 基线 54 = −0.34\n预测区间宽度 FAIL 3.0 年 / 真实跨度 192 年\n演化：内生方向 FAIL K 是唯一单向量\n9 项 PASS，9 项 FAIL。\n最重要的一行是预测区间宽度：模型说「3 年后崩」 ，真实王朝的跨度是192 年。它把「不\n知道」表达成一条线，不是一片云。\n9\n\n## [Page 10]\n\n所以它准不准 它准在尺度上（无噪声 202.4 对 202.5） ，不准在个体上（隋37 年，z = −27） 。\n它准在统计上（跨文明中位差异显著） ，不准在预测上（BSS 为负；v1.1 的技巧为 −0.34，而\nv3.5–v4.7 用七条独立路径复核后， 相对 「只外推一条趋势线」 的基线， 个体预测技巧仅为+0.001\n至 +0.039，结论不变且证据更充分） 。\n不只是没找到变量， 是数据里没有这么强的信号 上面的 「七条路径」 回答的是试过的办法行不\n行。 后来的分析回答了更强的问题： 这批数据里有没有可能存在行得通的信号。 把门槛换算到同\n一把尺上——定义等效相关系数 ρeq = corr(x, 残差)\n√\nR2\nadd， 其中R2\nadd 是变量在已有模型 （日历\n项 + 地区） 之上多解释的方差份额——在受控合成总体上标定， 得出门槛所需值ρgate = 0.4522。\n七个数值变量全部不够：\n变量 ρeq 差距 技巧\nsettlement_hierarchy 0.0006 701 × +0.028\nreligious_level 0.0015 303 × +0.011\npopulation_of_largest_settlement 0.0043 105 × − 0.006\npolity_population 0.0084 54 × +0.026\nmilitary_level 0.0211 21 × +0.034\n（另两个变量的等效相关为零或负。 ）** 五个变量需要十倍以上更强的信号，没有一个在三\n倍以内。** 于是个体预测的不可达不只是「没找到变量」 ，而是这批数据里根本没有这种强度\n的变量。\n两项数据需求必须同时做 另一个扫描在四个随机种子、 两种合成族上检验 「继承结构」 这一唯\n一尚未编码的候选方向。结果是五道门槛互相冲突而不是重叠：信号太弱则统计上不显著，中\n等则点预测技巧不足 0.10，太强则校准判据不过。把五道门槛统一到同一个变量（预注册假设\nH1 所说的「连续继承 vs 断裂继承」 ，而非继承代数）之后，现实强度的继承效应能通过显著\n性、代理守卫与留一地区三关，却卡在最后一关——而失败的原因是前向切分本身：训练集只\n含「预报时点前已经结束」的政权，短命政权被训练窗口消耗，系数被扭曲，概率积分变换因\n此不再均匀。\n所以结论是：右删失编纂与继承结构编码必须同时进行 ， （门槛不重叠这件事本身也是一\n项发现：它意味着在现有编纂条件下，这套检验方法对 ** 任何 ** 强度的个体变量都会给出否\n定，因而「不可达」的结论有一部分来自数据编纂规则，而不是来自历史。 ）单独做任何一项\n都不会有结论。右删失编纂的规格也已定死： schema 只增两个字段—— censored（布尔）与\nobserved_age（编纂截止年减起始年） ，且** 不能复用 ** dur，否则分析代码会在不知情的情\n况下把「已观测年龄」当成「完整寿命」 。\n这两项的规格在事先已定死（七类继承类型、三个新字段、两位独立编码者、分级一致率\n门槛、以及编码完成后按预注册的五道门槛检验） ，试点清单也已抽好。\n当前状态：等待外部编码，且写下了失效条件 本研究的计算部分已经走到尽头：判据、数据、\n样本量、编纂偏差、代理变量、分布族、效应量差距都已查清，剩下的每一步都需要人的判断。\n因此继承结构的编码已作为一份交接包准备完毕 （规范、 手册、104 条试点清单、 原始表、 以及\n回收流程） ，交给具备历史学专长的编码者执行。\n10\n\n## [Page 11]\n\n时限事先定死：试点编码四周，一致性裁决与试点判定各一周，全量编码六周；若两周期\n限内没有回应，视为交接失败——材料包连同「无人接手」的记录一起归档，并在本文的评估\n报告里注明：个体预测这条路没有被试过，原因是没人接。\n这一条之所以写进正文， 是因为它属于结论的一部分： 「个体预测不可达」 这句话， 在继承\n结构尚未被编码的情况下必须附带这个限定， 否则它会被读成 「已经穷尽所有可能」 。 本文的其\n余结论（分布层成立、效应量差距、门槛冲突）不依赖这一步，因此不受此限定影响。\n19 可证伪性与失败清单\n外样本（罗马五斑块、玛雅与两河的承载力衰减） ；红噪声替代检验；以及附录：十九条模\n型算不了的事。\n本节新增的三条否定路径 换分布族（Weibull、对数 logistic、二次漂移）无一显著优于对数正\n态；继承关系给出的 +0.076 技巧经代理守卫检验后变为 −0.221，即它测的是地区与年代而非\n继承本身；以及上文的效应量差距——七个变量离门槛至少差 21 倍。\n20 2026 年的外部、动态与跨尺度检验\n前文的 6/8 前向结果来自较早的截面设计。之后我们使用 REIGN 月度数据与跨尺度样本，\n分别检验现代 regime、 时变状态和同组历史。REIGN 的制度类型借鉴 Geddes、Wright 与 Frantz\n的分类 [3]；数据表按 REIGN 项目要求引用 Bell、Besaw 与 Frank [1]。\n20.1 现代 regime 的寿命分布\nREIGN 2021-08 的 regime 清单在共同截止日 2020-12-31 截断。1950 年后开始的主样本含\n540 段，其中 374 个结束事件、166 个右删失。单一对数正态模型的随机化 PIT 中位 p = 0.622，\n未被拒绝。按七类制度结构分量后，PIT 中位 p = 0.832，按国家分组的五折留出 logscore 提高\n0.188 nats/段， 聚类95% 区间为 [0.122, 0.250]。 这一增益属于概率分布评分， 不能解读为寿命误\n差降低 18.8%。\n20.2 时变状态与「谁先结束」\n在 138,600 个国家–月上构建 regime 与 leader 面板。将民主状态、民主持续时间、暴力、冲\n突、政变风险及个体属性加到年龄基准后，样本外 logloss 分别改善 0.69% 和 1.25%，但 H=1、\n5、10 年的最高留出 AUC 只有 0.561。状态变量略微调整平均风险，尚不能可靠排序哪些具体\n单位将先结束。\n在 Seshat 的历史截面前瞻检验中，模型预测 50 年内 70% 的在运行政权结束，实际为 31%；\n其 Brier 分数也劣于简单基准率。因此早先按「起始年不早于预测时点」定义待预测集的通过\n数，不能作为真实的截面前瞻结论。\n11\n\n## [Page 12]\n\n20.3 跨尺度参数与组内嵌套\n六种分析单位 （Seshat 分期、REIGN regime、REIGN leader、 主要帝国/王国及中国王朝） 联\n合拟合时，共享时间斜率与离散度的假设被强烈拒绝（ LR=589.4，df=10，p = 3 .3 × 10−120） 。\n各单位的时间斜率符号不同，故同一组三参数不能通用于所有尺度。\n在已知组内另做随机截距检验：Seshat NGA 的组内留出 logscore 提高 0.94%，聚类 95% 区\n间 [0.011, 0.114]；REIGN 国家分组提高 2.30%， 区间[0.020, 0.115]。 这只支持 「同组历史对已知\n组有少量信息」 ，不支持对新地区或新文明的外推。\n这些结果界定了当前方程的用途：它可作群体寿命分布的基线，并可在已知分组中略微调\n整概率；现有证据不支持它识别个体风险排序、可靠的真实前瞻，或跨单位共享同一组参数。\n图\n图 1 周期律的动力学复原\n12\n\n## [Page 13]\n\n图 2 文明全景（系综云）\n图 3 三个观测量\n13\n\n## [Page 14]\n\n图 4 帝国型边界：五个行省各自转，总量被相位错开压平\n图 5 风险率：能拒绝单调，不能证明周期\n14\n\n## [Page 15]\n\n图 6 收敛：两条轨道锁相（修正后）\n图 7 技术抬高承载力：周期越往后越长\n15\n\n## [Page 16]\n\n图 8 八个文明，八种周期\n图 9 收敛：数值收敛，统计收敛，但区间罩不住个体\n16\n\n## [Page 17]\n\n图 10 模型是双峰，真实是连续谱\n图 11 预测：它给一条窄带，而历史是一片宽面\n21 复现\ncode/validate.py（6 项检查） 、code/calib_final.py（标定） 、code/first_passage.py\n（首次穿越） 、code/calibration_v2.py（新标定） 、code/coverage_correct.py（覆盖率正确\n算法） 、code/model_diagnosis.py（双峰诊断） ；回归测试code/test_civdyn.py。\n17\n\n## [Page 18]\n\n参考文献\n[1] Curtis Bell, Clayton Besaw, and Matthew Frank. The rulers, elections, and irregular governance\n(reign) dataset. One Earth Future; REIGN 2021-08 release, 2021.\n[2] Pieter François, J. G. Manning, Harvey Whitehouse, Rob Brennan, Thomas Currie, Kevin Feeney,\nand Peter Turchin. A macroscope for global history: Seshat global history databank, a method-\nological overview. Digital Humanities Quarterly, 10(4), 2016.\n[3] Barbara Geddes, Joseph Wright, and Erica Frantz. Autocratic breakdown and regime transitions:\nA new data set. Perspectives on Politics, 12(2):313–331, 2014.\n[4] C. S. Holling. The components of predation as revealed by a study of small-mammal predation of\nthe european pine sawfly. The Canadian Entomologist, 91(5):293–320, 1959.\n[5] A. G. M’Kendrick. Applications of mathematics to medical problems. Proceedings of the Edin-\nburgh Mathematical Society, 44:98–130, 1925.\n[6] Peter Turchin. Seshat: Global history databank publishes first set of historical data. Cliodynamics,\n8(1), 2017.\n[7] Peter Turchin. Historical Dynamics: Why States Rise and Fall . Princeton University Press, 2018.\nFirst published 2003.\n[8] Peter Turchin and Sergey A. Nefedov. Secular Cycles. Princeton University Press, 2009.\n[9] Heinz von Foerster. Some remarks on changing populations. In Frederick Jr. Stohlman, editor,\nThe Kinetics of Cellular Proliferation , pages 382–407. Grune and Stratton, New Y ork, 1959.\n[10] Denny Vrandečic and Markus Krötzsch. Wikidata. Communications of the ACM , 57(10):78–85,\n2014.\n18",
+  "references_bib": "@book{turchin2018,\n  author = {Turchin, Peter},\n  title = {Historical Dynamics: Why States Rise and Fall},\n  publisher = {Princeton University Press},\n  year = {2018}, note = {First published 2003},\n  doi = {10.23943/princeton/9780691180779.001.0001}\n}\n\n@book{secularcycles2009,\n  author = {Turchin, Peter and Nefedov, Sergey A.},\n  title = {Secular Cycles}, publisher = {Princeton University Press}, year = {2009}\n}\n\n@article{mkendrick1925,\n  author = {M'Kendrick, A. G.},\n  title = {Applications of Mathematics to Medical Problems},\n  journal = {Proceedings of the Edinburgh Mathematical Society},\n  volume = {44}, pages = {98--130}, year = {1925},\n  doi = {10.1017/S0013091500034428}\n}\n\n@incollection{foerster1959,\n  author = {von Foerster, Heinz},\n  title = {Some Remarks on Changing Populations},\n  booktitle = {The Kinetics of Cellular Proliferation},\n  editor = {Stohlman, Frederick Jr.},\n  publisher = {Grune and Stratton}, address = {New York},\n  pages = {382--407}, year = {1959}\n}\n\n@article{holling1959,\n  author = {Holling, C. S.},\n  title = {The Components of Predation as Revealed by a Study of Small-Mammal Predation of the European Pine Sawfly},\n  journal = {The Canadian Entomologist}, volume = {91}, number = {5},\n  pages = {293--320}, year = {1959}, doi = {10.4039/Ent91293-5}\n}\n\n@article{francois2016,\n  author = {Fran\\c{c}ois, Pieter and Manning, J. G. and Whitehouse, Harvey and Brennan, Rob and Currie, Thomas and Feeney, Kevin and Turchin, Peter},\n  title = {A Macroscope for Global History: Seshat Global History Databank, a Methodological Overview},\n  journal = {Digital Humanities Quarterly}, volume = {10}, number = {4}, year = {2016},\n  doi = {10.63744/e3j3d5qsvq99}\n}\n\n@article{seshatdata,\n  author = {Turchin, Peter},\n  title = {Seshat: Global History Databank Publishes First Set of Historical Data},\n  journal = {Cliodynamics}, volume = {8}, number = {1}, year = {2017},\n  doi = {10.21237/c7clio8135421}\n}\n\n@article{geddes2014,\n  author = {Geddes, Barbara and Wright, Joseph and Frantz, Erica},\n  title = {Autocratic Breakdown and Regime Transitions: A New Data Set},\n  journal = {Perspectives on Politics}, volume = {12}, number = {2},\n  pages = {313--331}, year = {2014}, doi = {10.1017/S1537592714000851}\n}\n\n@article{wikidata2014,\n  author = {Vrande\\v{c}ic, Denny and Kr{\\\"o}tzsch, Markus},\n  title = {Wikidata},\n  journal = {Communications of the ACM}, volume = {57}, number = {10},\n  pages = {78--85}, year = {2014}, doi = {10.1145/2629489}\n}\n\n@misc{reign2021,\n  author = {Bell, Curtis and Besaw, Clayton and Frank, Matthew},\n  title = {The Rulers, Elections, and Irregular Governance (REIGN) Dataset},\n  howpublished = {One Earth Future; REIGN 2021-08 release}, year = {2021},\n  url = {https://github.com/OEFDataScience/REIGN.github.io}\n}\n"
+}

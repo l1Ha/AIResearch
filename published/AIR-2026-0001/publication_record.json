@@ -46,7 +46,14 @@
     "attachments": {
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
       "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
-      "description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "description": "创刊基准完整复现脚本与 AI 可直接读取的 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
       "license": "MIT"
     },
     "copyright": {
@@ -99,12 +106,12 @@
       "Condition Number",
       "Reproducible Benchmark"
     ],
-    "reviewed_at": "2026-12-25T03:53:58Z",
+    "reviewed_at": "2026-12-25T07:20:04Z",
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.35,
+    "overall_score": 8.68,
     "decision": "Accept",
-    "tier": "Standard",
+    "tier": "Featured",
     "applied_caps": [],
     "dimension_scores": {
       "rigor": {
@@ -118,8 +125,8 @@
         "label_zh": "可复现性与附件核验",
         "label_en": "Reproducibility & Attachments",
         "weight": 0.25,
-        "score": 8.0,
-        "rationale": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。"
+        "score": 9.3,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。"
       },
       "originality": {
         "label_zh": "原创性与价值",
@@ -144,14 +151,15 @@
       }
     },
     "summary": "【结构化定量审稿】本文《一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比》（Computational Mathematics，.md）全文约 7659 字符，包含 43 处公式/符号、3 张表格、2 幅图表、108 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。",
     "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `e7ac86f74ca551c2...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "已提供外部附件链接（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`），本次离线模式未联网探测。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。",
     "strengths": [
       "稿件篇幅与章节结构完整（约 7659 字符，11 个主要章节，43 处公式/符号推导）。",
       "定量证据密度充分（检出 108 处科学计数/高精度数值结果，含收敛/误差验证）。",
       "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
+      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
     ],
     "major_issues": [],
     "minor_issues": [
@@ -163,36 +171,91 @@
     ],
     "attachment_audit": {
       "has_links": true,
-      "status": "link_provided",
+      "status": "link_verified",
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
       "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
-      "description": "创刊基准完整复现脚本与 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": "",
+      "machine_readable_links_count": 3,
+      "detected_machine_formats": [
+        "python",
+        "json"
+      ],
+      "description": "创刊基准完整复现脚本与 AI 可直接读取的 JSON 数值指标（benchmarks/air_2026_0001_spectral_bvp.py）",
       "checks": [
         {
-          "field": "code_url",
           "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+          "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 1.6208,
+          "preview": "Title: AIResearch/benchmarks/air_2026_0001_spectral_bvp.py at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/air_2026_0001_spectral_bvp.py at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fair_2026_0001_spectral_bvp.py\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=header+logged+out\\u0026ref_page=%2F%3Cu",
+          "error": "",
+          "field": "code_url",
           "valid_format": true,
-          "reachable": null,
-          "error": ""
+          "detected_format": "python"
         },
         {
-          "field": "data_url",
           "url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+          "final_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 1.9848,
+          "preview": "Title: AIResearch/benchmarks/results/air_2026_0001_metrics.json at main · l1Ha/AIResearch · GitHub\nExcerpt: AIResearch/benchmarks/results/air_2026_0001_metrics.json at main · l1Ha/AIResearch · GitHub Skip to content {\"props\":{\"color_mode\":\"dark\",\"logged_in\":false,\"marketing_page\":false,\"home_path\":\"/\",\"login_path\":\"/login?return_to=https%3A%2F%2Fgithub.com%2Fl1Ha%2FAIResearch%2Fblob%2Fmain%2Fbenchmarks%2Fresults%2Fair_2026_0001_metrics.json\",\"signup_path\":\"/signup?ref_cta=Sign+up\\u0026ref_loc=he",
+          "error": "",
+          "field": "data_url",
           "valid_format": true,
-          "reachable": null,
-          "error": ""
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 1.6502,
+          "preview": "{\n  \"article_id\": \"AIR-2026-0001\",\n  \"provenance\": {\n    \"script_path\": \"benchmarks/air_2026_0001_spectral_bvp.py\",\n    \"script_sha256\": \"2511a8c927dc0df1a66d70017282c4c3f11c30e821d456fc422e753f9763e3c5\",\n    \"git_commit\": \"04adf1f6297f2c2dc76a185c7c439a8528927a61\",\n    \"git_dirty\": true,\n    \"generated_at_utc\": \"2026-12-25T03:52:16Z\",\n    \"python_version\": \"3.14.7\",\n    \"numpy_version\": \"2.4.4\",\n    \"platform\": \"macOS-27.2.1-arm64-arm-64bit-Mach-O\"\n  },\n  \"norm_note\": \"l_inf, l2_rms, and mae are unweighted discrete nodal errors over all N+1 grid/collocation points including zero-error Dirichlet endpoints.\",\n  \"regimes\": {\n    \"smooth_k2\": {\n      \"name\": \"Smooth analytical solution u*(x) = sin(pi x)\",\n      \"kappa\": 2.0,\n      \"methods\": {\n        \"FD2\": [\n          {\n            \"N\": 16,\n            \"l_inf\": 0.0022884891613315084,\n            \"l2_rms\": 0.0015698906131292724,\n            \"mae\": 0.0013667894344231997,\n            \"observed_order\": null,\n            \"cond_2\": 73.57759362864427,\n            \"runtime_median_sec\": 1.3e-05\n          },\n          {\n            \"N\": 32,\n            \"l_inf\": 0.000571693032662024,\n            \"l2_rms\": 0.00039807593220834856,\n            \"mae\": 0.0003526387581149649,\n            \"observed_order\": 2.0011,\n            \"cond_2\": 295.06801387093077,\n            \"runtime_median_sec\": 1.9e-05\n          },\n          {\n            \"N\": 64,\n            \"l_inf\": 0.0001428964354457385,\n            \"l2_rms\": 0.00010026277171102699,\n            \"mae\": 8.955316063872623e-05,\n            \"observed_order\": 2.0003,\n            \"cond_2\": 1181.0338838994896,\n            \"runtime_median_sec\": 3.4e-05\n          },\n          {\n            \"N\": 128,\n            \"l_inf\": 3.572243252936147e-05,\n            \"l2_rms\": 2.5161478478056525e-05,\n            \"mae\": 2.2564182563212648e-05,\n            \"observed_order\": 2.0001,\n            \"cond_2\": 4724.898410336493,\n            \"runtime_median_sec\": 8.1e-05\n          },\n          {\n            \"N\": 256,\n  ",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
         }
       ]
     },
+    "ai_readiness": {
+      "score": 90,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": true,
+      "has_metrics_url": true,
+      "has_structured_data_url": false,
+      "has_schema_or_api_url": false,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "recommendations": []
+    },
     "code_audit": {
-      "status": "link_provided",
+      "status": "passed",
       "code_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py",
-      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json"
+      "data_url": "https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": ""
     }
   },
   "status": "published",
   "version": 2,
-  "updated_at": "2026-12-25T03:53:58Z",
+  "updated_at": "2026-12-25T07:20:04Z",
   "version_history": [
     {
       "version": 1,
