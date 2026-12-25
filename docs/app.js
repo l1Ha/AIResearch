@@ -644,9 +644,11 @@
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
               <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder, p.corresponding_emails)}</div>
               <p class="paper-abstract">${escapeHtml(p.abstract)}</p>
-              <div class="paper-keywords">
-                ${(p.keywords || []).map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}
-              </div>
+              ${
+                Array.isArray(p.keywords) && p.keywords.length > 0
+                  ? `<div class="paper-keywords">${p.keywords.map((kw) => `<span class="kw-tag">${escapeHtml(kw)}</span>`).join("")}</div>`
+                  : ""
+              }
               <div class="card-actions">
                 <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">${t("readPaperBtn")}</button>
                 <button class="btn btn-card-secondary" type="button" data-open-ratings="${escapeHtml(p.article_id)}">${t("ratePaperBtn")}${Number(rr.count || 0) > 0 ? ` (${Number(rr.protected_score).toFixed(1)})` : ""}</button>

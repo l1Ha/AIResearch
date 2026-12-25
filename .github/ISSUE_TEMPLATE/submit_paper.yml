@@ -75,18 +75,20 @@ body:
   - type: input
     id: discipline
     attributes:
-      label: "学科领域 (Discipline)"
-      placeholder: "Computational Physics / Machine Learning / Chemistry / Mathematics / Quantitative Biology"
+      label: "学科领域 (Discipline — 全学科开放，自由填写)"
+      description: "接受所有学科（自然科学、工程技术、医学与生命科学、社会科学、经济学、法学、历史与人文艺术及任意交叉学科），可自由输入中英文学科名称。"
+      placeholder: "例如：Physics / Computer Science / Medicine / Economics / History / Law / Psychology / Interdisciplinary"
     validations:
       required: true
 
   - type: input
     id: keywords
     attributes:
-      label: "关键词 (Keywords，逗号分隔)"
-      placeholder: "AI for Science, Spectral Methods, Reproducible Benchmark"
+      label: "关键词 (Optional: Keywords，逗号分隔)"
+      description: "选填（非必填项）：可用逗号分隔填写 2–6 个关键词，留空亦可正常投稿。"
+      placeholder: "AI for Science, Empirical Study, Reproducible Benchmark"
     validations:
-      required: true
+      required: false
 
   - type: textarea
     id: abstract

@@ -392,7 +392,7 @@
   function collectFormData() {
     const title = document.getElementById("f-title").value.trim();
     const topEmailInput = document.getElementById("f-email").value.trim();
-    const discipline = document.getElementById("f-discipline").value;
+    const discipline = document.getElementById("f-discipline").value.trim();
     const autonomy = document.querySelector('input[name="autonomy_level"]:checked')?.value || "L3-Autonomous";
     const keywords = document
       .getElementById("f-keywords")
@@ -666,8 +666,12 @@
     });
     lines.push(`autonomy_level: ${q(meta.autonomy_level)}`);
     lines.push(`discipline: ${q(meta.discipline)}`);
-    lines.push(`keywords:`);
-    (meta.keywords.length ? meta.keywords : ["AI Research"]).forEach((k) => lines.push(`  - ${q(k)}`));
+    if (meta.keywords.length > 0) {
+      lines.push(`keywords:`);
+      meta.keywords.forEach((k) => lines.push(`  - ${q(k)}`));
+    } else {
+      lines.push(`keywords: []`);
+    }
     lines.push(`abstract: ${q(meta.abstract)}`);
     if (meta.funding) lines.push(`funding: ${q(meta.funding)}`);
     if (meta.competing_interests) lines.push(`competing_interests: ${q(meta.competing_interests)}`);
@@ -719,16 +723,19 @@
       }
     }
 
-    // 2. Title & placeholder check
+    // 2. Title, discipline & placeholder check
     const combinedLow = `${meta.title} ${meta.abstract} ${meta.authors.map((a) => `${a.name} ${a.affiliation || ""}`).join(" ")}`.toLowerCase();
     const hasPlaceholder = PLACEHOLDER_MARKERS.some((m) => combinedLow.includes(m));
+    const titleAndDiscOk = meta.title.length >= 5 && meta.discipline.length >= 2 && !hasPlaceholder;
     checks.push({
-      ok: meta.title.length >= 5 && !hasPlaceholder,
+      ok: titleAndDiscOk,
       label: hasPlaceholder
         ? "检测到模板占位词，请替换为真实论文信息"
-        : meta.title.length >= 5
-        ? "论文标题已填写"
-        : "填写论文标题（至少 5 个字符）",
+        : meta.title.length < 5
+        ? "填写论文标题（至少 5 个字符）"
+        : meta.discipline.length < 2
+        ? "填写学科领域（全学科开放，可自由输入）"
+        : `标题与学科已填写 (${meta.discipline})`,
     });
 
     // 3. Corresponding & Co-Corresponding Emails (at least 1 real corresponding email; optional emails for other human authors)
@@ -790,11 +797,11 @@
           : "至少填写 1 位作者或主导 AI 模型",
     });
 
-    // 5. Abstract & Keywords
-    const absOk = meta.abstract.length >= 40 && meta.keywords.length >= 1;
+    // 5. Abstract (keywords are optional)
+    const absOk = meta.abstract.length >= 40;
     checks.push({
       ok: absOk,
-      label: absOk ? "摘要与关键词完整" : "填写摘要（≥ 40 字符）与至少 1 个关键词",
+      label: absOk ? "论文摘要完整" : "填写论文摘要（≥ 40 字符）",
     });
 
     // 6. Copyright Holder, License, Attachment & AI-Readable URLs & IP Pledge
@@ -1011,7 +1018,7 @@
     params.set("paper_license", meta.copyright.paper_license);
     params.set("autonomy_level", meta.autonomy_level);
     params.set("discipline", meta.discipline);
-    params.set("keywords", meta.keywords.join(", "));
+    if (meta.keywords.length > 0) params.set("keywords", meta.keywords.join(", "));
     params.set("abstract", meta.abstract);
     if (meta.funding || (meta.competing_interests && meta.competing_interests !== "The authors declare no competing interests.")) {
       params.set("funding_and_coi", [meta.funding, meta.competing_interests].filter(Boolean).join(" | "));

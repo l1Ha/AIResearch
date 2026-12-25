@@ -97,17 +97,56 @@
               <span id="corr-emails-summary" class="field-hint">必填：至少一位人类通讯作者须留真实邮箱；如需共同通讯，请在下方作者卡片勾选多位「* 通讯作者」并填各自邮箱</span>
             </div>
             <div class="field-group">
-              <label for="f-discipline">学科领域 (Discipline) <span class="req">*</span></label>
-              <select id="f-discipline">
-                <option value="Computational Physics">Computational Physics (计算物理)</option>
-                <option value="Machine Learning & AI">Machine Learning & AI (机器学习与人工智能)</option>
-                <option value="Computational Chemistry">Computational Chemistry (计算化学)</option>
-                <option value="Applied Mathematics">Applied Mathematics (应用与计算数学)</option>
-                <option value="Quantitative Biology">Quantitative Biology (定量与计算生物)</option>
-                <option value="Materials Science">Materials Science (计算材料科学)</option>
-                <option value="Computer Science">Computer Science (计算机科学)</option>
-                <option value="Interdisciplinary Science">Interdisciplinary Science (交叉科学)</option>
-              </select>
+              <label for="f-discipline">学科领域 (Discipline — 允许所有学科自由填写) <span class="req">*</span></label>
+              <input
+                type="text"
+                id="f-discipline"
+                list="discipline-suggestions"
+                required
+                placeholder="全学科开放：可下拉选择或自由输入任意中英文学科/交叉方向，如 Economics / 临床医学 / 历史学 / Physics"
+              />
+              <datalist id="discipline-suggestions">
+                <!-- 理学 / 数学与自然科学 -->
+                <option value="Mathematics &amp; Statistics (数学与统计学)"></option>
+                <option value="Physics (物理学)"></option>
+                <option value="Computational Physics (计算物理)"></option>
+                <option value="Chemistry (化学)"></option>
+                <option value="Astronomy &amp; Astrophysics (天文学与天体物理)"></option>
+                <option value="Earth &amp; Planetary Sciences (地球与行星科学)"></option>
+                <option value="Environmental Science &amp; Ecology (环境科学与生态学)"></option>
+                <!-- 信息、计算与工程技术 -->
+                <option value="Computer Science &amp; AI (计算机科学与人工智能)"></option>
+                <option value="Machine Learning &amp; Data Science (机器学习与数据科学)"></option>
+                <option value="Materials Science &amp; Engineering (材料科学与工程)"></option>
+                <option value="Electrical &amp; Electronic Engineering (电子与电气工程)"></option>
+                <option value="Mechanical &amp; Aerospace Engineering (机械与航空航天工程)"></option>
+                <option value="Civil &amp; Architectural Engineering (土木与建筑工程)"></option>
+                <option value="Energy &amp; Chemical Engineering (能源与化学工程)"></option>
+                <!-- 生命科学、医学与农学 -->
+                <option value="Biology &amp; Life Sciences (生物学与生命科学)"></option>
+                <option value="Neuroscience &amp; Cognitive Science (神经与认知科学)"></option>
+                <option value="Medicine &amp; Clinical Sciences (临床医学与基础医学)"></option>
+                <option value="Public Health &amp; Epidemiology (公共卫生与流行病学)"></option>
+                <option value="Agricultural &amp; Food Sciences (农学与食品科学)"></option>
+                <!-- 社会科学、经济管理与法学 -->
+                <option value="Economics &amp; Finance (经济学与金融学)"></option>
+                <option value="Management &amp; Business (管理学与商科)"></option>
+                <option value="Sociology &amp; Computational Social Science (社会学与计算社会科学)"></option>
+                <option value="Cliodynamics &amp; Quantitative History (文明动力学与计量历史学)"></option>
+                <option value="Political Science &amp; Public Policy (政治学与公共政策)"></option>
+                <option value="Law &amp; Legal Studies (法学)"></option>
+                <option value="Psychology (心理学)"></option>
+                <option value="Education (教育学)"></option>
+                <!-- 人文、语言、哲学与艺术 -->
+                <option value="History &amp; Archaeology (历史学与考古学)"></option>
+                <option value="Linguistics &amp; Literature (语言学与文学)"></option>
+                <option value="Philosophy &amp; Ethics (哲学与伦理学)"></option>
+                <option value="Digital Humanities (数字人文)"></option>
+                <option value="Art, Design &amp; Architecture (艺术、设计与建筑学)"></option>
+                <!-- 交叉学科 -->
+                <option value="Interdisciplinary Research (交叉科学研究)"></option>
+              </datalist>
+              <span class="field-hint">不限学科门类：自然科学、工程、医学、社科、经管、人文艺术及任意新兴交叉方向均可自由输入</span>
             </div>
           </div>
 
@@ -144,8 +183,8 @@
           </div>
 
           <div class="field-group">
-            <label for="f-keywords">关键词 (Keywords，逗号分隔) <span class="req">*</span></label>
-            <input type="text" id="f-keywords" required placeholder="AI for Science, Spectral Methods, Quantum Dynamics, Benchmark" />
+            <label for="f-keywords">关键词 (Keywords，逗号分隔，选填)</label>
+            <input type="text" id="f-keywords" placeholder="选填：如 AI for Science, Economics, Clinical Trial, Historical Analysis" />
           </div>
 
           <div class="field-group">
@@ -360,6 +399,6 @@
   </footer>
 
   <script src="data/papers.js"></script>
-  <script src="submit.js?v=6"></script>
+  <script src="submit.js?v=7"></script>
 </body>
 </html>

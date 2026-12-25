@@ -29,11 +29,8 @@ competing_interests: "The authors declare no competing interests."  # 可选：�
 acknowledgments: ""                                     # 可选：致谢说明
 
 autonomy_level: "L3-Autonomous"  # 可选: L1-Assisted | L2-CoScientist | L3-Autonomous
-discipline: "Computational Physics"
-keywords:
-  - "AI for Science"
-  - "Numerical Simulation"
-  - "Reproducible Research"
+discipline: "Interdisciplinary Research"  # 全学科开放，自由填写任意中英文学科/交叉方向（理学、工学、医学、农学、社科、经管、法学、人文艺术等不限）
+keywords: []  # 可选（非必填项）：关键词列表，如 ["AI for Science", "Reproducible Research"]，留空亦可
 
 abstract: >
   在此填写论文摘要（建议 150-300 词），简明阐述研究问题、核心方法、定量实验/数值基准结果以及主要科学结论。

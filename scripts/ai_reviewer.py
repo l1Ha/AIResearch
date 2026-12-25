@@ -357,13 +357,69 @@ def inspect_manuscript_signals(manuscript: str, validation: dict[str, Any]) -> d
     bib_entry_count = int(validation.get("bib_entry_count", 0))
     unique_citations = max(len(md_cites), len(tex_cites), len(num_cites), bib_entry_count)
 
-    has_methods = any(k in low for k in ("method", "algorithm", "formulation", "propagator", "theorem", "方法", "理论", "离散", "模型", "方程", "定理"))
-    has_results = any(k in low for k in ("result", "experiment", "evaluation", "benchmark", "实验", "结果", "基准", "对比", "实测", "检验"))
-    has_convergence = any(k in low for k in ("converg", "grid", "refinement", "step size", "dt", "order", "误差阶", "收敛", "网格", "步长", "守恒", "norm deviation"))
-    has_ablation = any(k in low for k in ("ablation", "baseline", "sensitivity", "control", "leave-out", "holdout", "brier", "logloss", "auc", "消融", "基线", "留出", "敏感性", "对照"))
-    has_uncertainty = any(k in low for k in ("±", "error", "ci", "p-value", "p=", "p =", "rmse", "mae", "l_\\infty", "max error", "误差", "置信", "显著", "brier", "方差"))
-    has_limitations = any(k in low for k in ("limitation", "boundary", "fail", "cannot", "not predictions", "model surfaces", "局限", "边界", "不支持", "失效", "退化", "适用范围"))
-    has_negative_results = any(k in low for k in ("rejected", "not decoupled", "worse than", "degrade", "被拒绝", "劣于", "不支持", "退化", "未解耦"))
+    has_methods = any(
+        k in low
+        for k in (
+            "method",
+            "algorithm",
+            "formulation",
+            "propagator",
+            "theorem",
+            "proof",
+            "proposition",
+            "lemma",
+            "methodology",
+            "econometric",
+            "clinical",
+            "corpus",
+            "framework",
+            "qualitative",
+            "方法",
+            "理论",
+            "离散",
+            "模型",
+            "方程",
+            "定理",
+            "证明",
+            "命题",
+            "计量",
+            "临床",
+            "语料",
+            "史料",
+            "框架",
+            "研究设计",
+        )
+    )
+    has_results = any(
+        k in low
+        for k in (
+            "result",
+            "experiment",
+            "evaluation",
+            "benchmark",
+            "empirical",
+            "finding",
+            "case study",
+            "analysis",
+            "evidence",
+            "实验",
+            "结果",
+            "基准",
+            "对比",
+            "实测",
+            "检验",
+            "实证",
+            "发现",
+            "案例",
+            "证据",
+            "分析",
+        )
+    )
+    has_convergence = any(k in low for k in ("converg", "grid", "refinement", "step size", "dt", "order", "robustness", "cross-validation", "误差阶", "收敛", "网格", "步长", "守恒", "norm deviation", "稳健性", "交叉验证"))
+    has_ablation = any(k in low for k in ("ablation", "baseline", "sensitivity", "control", "leave-out", "holdout", "brier", "logloss", "auc", "placebo", "counterfactual", "消融", "基线", "留出", "敏感性", "对照", "安慰剂", "反事实"))
+    has_uncertainty = any(k in low for k in ("±", "error", "ci", "p-value", "p=", "p =", "rmse", "mae", "l_\\infty", "max error", "confidence interval", "std", "误差", "置信", "显著", "brier", "方差", "标准误"))
+    has_limitations = any(k in low for k in ("limitation", "boundary", "fail", "cannot", "not predictions", "model surfaces", "caveat", "scope", "threat to validity", "局限", "边界", "不支持", "失效", "退化", "适用范围", "不足"))
+    has_negative_results = any(k in low for k in ("rejected", "not decoupled", "worse than", "degrade", "null result", "no significant", "被拒绝", "劣于", "不支持", "退化", "未解耦", "不显著"))
 
     hype_hits = [w for w in HYPE_TERMS if w in low]
     placeholder_issues = list(validation.get("placeholder_issues") or [])

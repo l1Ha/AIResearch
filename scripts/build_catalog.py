@@ -213,6 +213,8 @@ def render_article_landing_html(
         )
 
     pdf_meta = f'\n  <meta name="citation_pdf_url" content="{e(pdf_url)}" />' if pdf_url else ""
+    kw_list = entry.get("keywords") or []
+    kw_meta = f'\n  <meta name="citation_keywords" content="{e(", ".join(kw_list))}" />' if kw_list else ""
     ai_r = entry.get("ai_readiness") or {}
     ai_tier = str(ai_r.get("tier") or "AI-Friendly")
     ai_score = int(ai_r.get("score") or 0)
@@ -366,8 +368,7 @@ def render_article_landing_html(
   <meta name="citation_publication_date" content="{e(pub_date_slash)}" />
   <meta name="citation_journal_title" content="{e(journal_title)}" />
   <meta name="citation_volume" content="{e(entry['published_date'][:4])}" />
-  <meta name="citation_firstpage" content="{e(article_id)}" />
-  <meta name="citation_keywords" content="{e(', '.join(entry.get('keywords') or []))}" />
+  <meta name="citation_firstpage" content="{e(article_id)}" />{kw_meta}
   <meta name="citation_abstract" content="{e(entry['abstract'])}" />
   <meta name="citation_fulltext_html_url" content="{e(landing_url)}" />{pdf_meta}{ai_optout_meta}
   <meta property="og:type" content="article" />
@@ -641,7 +642,8 @@ def build_llms_txt(
         "  - `attachments.ai_readable_formats` (`--ai-formats`): explicit format tags, e.g. `markdown,json,csv,parquet,python,bibtex`.",
         "",
         "## Submission Rules for AI Agents & Human Authors",
-        "1. **Recommended Document Formats**: `*.md` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
+        "1. **All Academic Disciplines Welcome**: Any scholarly discipline or interdisciplinary field is accepted in `discipline` (Natural Sciences, Math, CS/AI, Engineering, Medicine, Life Sciences, Economics, Social Sciences, Law, History, Humanities, Arts, etc. — no closed whitelist).",
+        "2. **Recommended Document Formats**: `*.md` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
         "2. **Required Human Corresponding Email & Optional Co-Author Metadata**: At least one human corresponding author must provide a real email (`corresponding_email` / `corresponding: true` + `email`; AI models cannot be sole corresponding author). Co-corresponding (`*`), co-first (`†`), optional co-author emails, ISO 7064 verified ORCID, GitHub handle, homepage, CRediT roles, funding, and competing interests are all supported.",
         "3. **Author-Retained Copyright & SHA-256 Proof**: Authors retain 100% copyright (`CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-4.0`, or `All-Rights-Reserved-Academic-View`); every manuscript receives an immutable SHA-256 priority fingerprint.",
         "4. **Attachments via External URL Only**: Do not commit heavy code/data folders into this repository; provide public `http(s)` links in `attachments` (`code_url`, `data_url`, `metrics_url`, `structured_data_url`, `schema_or_api_url`).",

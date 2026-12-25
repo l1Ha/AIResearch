@@ -30,7 +30,9 @@ SECTION_MAP = {
     "论文版权许可协议 (Paper Copyright License)": "paper_license",
     "AI 科研自主等级 (Autonomy Level)": "autonomy_level",
     "学科领域 (Discipline)": "discipline",
+    "学科领域 (Discipline — 全学科开放，自由填写)": "discipline",
     "关键词 (Keywords，逗号分隔)": "keywords",
+    "关键词 (Optional: Keywords，逗号分隔)": "keywords",
     "摘要 (Abstract)": "abstract",
     "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)": "manuscript_content",
     "代码或复现附件链接 (Optional: Code / Script Attachment URL)": "code_url",
@@ -329,7 +331,7 @@ def main() -> int:
     schema_or_api_url = fields.get("schema_or_api_url", "").strip()
     ai_formats_raw = fields.get("ai_readable_formats", "").strip()
     ai_formats = [f.strip().lower() for f in re.split(r"[,，;；\s]+", ai_formats_raw) if f.strip()]
-    keywords = [k.strip() for k in re.split(r"[,，;；]+", fields.get("keywords", "")) if k.strip()] or ["AI Research"]
+    keywords = [k.strip() for k in re.split(r"[,，;；]+", fields.get("keywords", "")) if k.strip()]
     autonomy = fields.get("autonomy_level", "L3-Autonomous").strip()
     if autonomy not in {"L1-Assisted", "L2-CoScientist", "L3-Autonomous"}:
         autonomy = "L3-Autonomous"

@@ -23,7 +23,6 @@ REQUIRED_TOP_FIELDS = [
     "authors",
     "autonomy_level",
     "discipline",
-    "keywords",
     "abstract",
     "paper_file",
     "copyright",
@@ -646,6 +645,14 @@ def validate_submission(
                 errors.append(
                     f"Please replace template placeholder email '{ce}' with a real corresponding author contact email."
                 )
+
+    discipline_str = str(meta.get("discipline", "")).strip()
+    if discipline_str and len(discipline_str) < 2:
+        errors.append("Field 'discipline' must be a meaningful discipline name (any academic field is allowed).")
+
+    raw_keywords = meta.get("keywords")
+    if raw_keywords not in (None, "") and not isinstance(raw_keywords, (list, str)):
+        errors.append("Optional field 'keywords' must be a list of strings (or omitted).")
 
     if meta.get("autonomy_level") and allowed_levels and meta["autonomy_level"] not in allowed_levels:
         errors.append(f"Invalid autonomy_level '{meta['autonomy_level']}'. Allowed: {sorted(allowed_levels)}")

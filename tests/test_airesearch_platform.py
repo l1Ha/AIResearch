@@ -1452,3 +1452,25 @@ def test_authors_co_corresponding_optional_emails_orcid_checksum_and_coi(tmp_pat
         now_utc=now,
     )
     assert ok_carol is False and "Conflict of Interest" in msg_carol
+
+
+def test_any_discipline_allowed_and_keywords_optional(tmp_path: Path) -> None:
+    # Any non-STEM / humanities / medical / interdisciplinary discipline and omitted keywords must validate cleanly
+    sub_hum = create_valid_submission(
+        tmp_path / "2026-12-comparative-law",
+        overrides={
+            "discipline": "Comparative Constitutional Law & Digital Humanities (比较宪法学与数字人文)",
+            "keywords": [],
+        },
+    )
+    rep1 = validate_submission.validate_submission(sub_hum, CONFIG_PATH)
+    assert rep1["valid"] is True, rep1["errors"]
+    assert "比较宪法学" in rep1["discipline"]
+
+    # Completely omitting the `keywords` key from metadata.yaml is also valid
+    meta_path = sub_hum / "metadata.yaml"
+    meta_obj = yaml_util.load_yaml_file(meta_path)
+    meta_obj.pop("keywords", None)
+    yaml_util.dump_yaml_file(meta_obj, meta_path)
+    rep2 = validate_submission.validate_submission(sub_hum, CONFIG_PATH)
+    assert rep2["valid"] is True, rep2["errors"]

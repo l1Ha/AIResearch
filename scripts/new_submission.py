@@ -111,7 +111,7 @@ def main() -> int:
     parser.add_argument("--title", default=None, help="Paper title to pre-fill in metadata.yaml")
     parser.add_argument("--discipline", default=None, help="Discipline to pre-fill")
     parser.add_argument("--abstract", default=None, help="Paper abstract (>= 40 chars)")
-    parser.add_argument("--keywords", default=None, help="Comma-separated keywords")
+    parser.add_argument("--keywords", default=None, help="Optional comma-separated keywords")
     parser.add_argument(
         "--authors",
         default=None,
