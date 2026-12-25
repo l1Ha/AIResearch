@@ -211,6 +211,165 @@ def extract_local_figure_refs(paper_text: str) -> list[str]:
     return refs
 
 
+def infer_formats_from_url(url_str: str) -> list[str]:
+    """Infer machine-readable data/code format tags from a URL path or known data host."""
+    u = str(url_str or "").strip()
+    if not u:
+        return []
+    parsed = urlparse(u)
+    host = (parsed.hostname or "").lower()
+    path_low = (parsed.path or "").lower()
+    found: list[str] = []
+    ext_map = (
+        (".jsonl", "jsonl"),
+        (".ndjson", "jsonl"),
+        (".json", "json"),
+        (".csv", "csv"),
+        (".tsv", "tsv"),
+        (".parquet", "parquet"),
+        (".h5", "hdf5"),
+        (".hdf5", "hdf5"),
+        (".nc", "netcdf"),
+        (".npz", "numpy"),
+        (".npy", "numpy"),
+        (".yaml", "yaml"),
+        (".yml", "yaml"),
+        (".toml", "toml"),
+        (".xml", "xml"),
+        (".rdf", "rdf"),
+        (".ttl", "rdf"),
+        (".owl", "owl"),
+        (".bib", "bibtex"),
+        (".md", "markdown"),
+        (".py", "python"),
+        (".ipynb", "jupyter"),
+        (".jl", "julia"),
+        (".rs", "rust"),
+        (".f90", "fortran"),
+        (".onnx", "onnx"),
+        (".safetensors", "safetensors"),
+    )
+    for suffix, tag in ext_map:
+        if path_low.endswith(suffix):
+            found.append(tag)
+            break
+    if "huggingface.co/datasets" in f"{host}{path_low}":
+        found.append("hf-dataset")
+    elif "zenodo.org" in host:
+        found.append("zenodo")
+    elif "kaggle.com/datasets" in f"{host}{path_low}":
+        found.append("kaggle-dataset")
+    elif "figshare.com" in host:
+        found.append("figshare")
+    elif "raw.githubusercontent.com" in host and not found:
+        found.append("raw-file")
+    return found
+
+
+def compute_ai_readiness(
+    meta: dict[str, Any],
+    paper_format: str,
+    has_bib: bool,
+    attachment_audit: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compute an objective, encouraging dual-audience (Human + AI-Native) readiness profile."""
+    att = meta.get("attachments") if isinstance(meta.get("attachments"), dict) else {}
+    code_url = str(att.get("code_url", "") or "").strip()
+    data_url = str(att.get("data_url", "") or "").strip()
+    metrics_url = str(att.get("metrics_url", "") or "").strip()
+    structured_data_url = str(att.get("structured_data_url", "") or "").strip()
+    schema_or_api_url = str(att.get("schema_or_api_url", "") or "").strip()
+
+    raw_declared = att.get("ai_readable_formats") or []
+    if isinstance(raw_declared, str):
+        declared_formats = [x.strip().lower() for x in re.split(r"[,，;；\s]+", raw_declared) if x.strip()]
+    elif isinstance(raw_declared, list):
+        declared_formats = [str(x).strip().lower() for x in raw_declared if str(x).strip()]
+    else:
+        declared_formats = []
+
+    fmt = str(paper_format or "").lower().lstrip(".")
+    plain_text_manuscript = fmt in {"md", "tex"}
+
+    detected: list[str] = []
+    for tag in declared_formats:
+        if tag not in detected:
+            detected.append(tag)
+    fmt_tag = {"md": "markdown", "tex": "latex", "pdf": "pdf", "docx": "docx"}.get(fmt, fmt)
+    if fmt_tag and fmt_tag not in detected:
+        detected.append(fmt_tag)
+    if has_bib and "bibtex" not in detected:
+        detected.append("bibtex")
+    for u in (code_url, data_url, metrics_url, structured_data_url, schema_or_api_url):
+        for tag in infer_formats_from_url(u):
+            if tag not in detected:
+                detected.append(tag)
+    if isinstance(attachment_audit, dict):
+        for tag in attachment_audit.get("detected_machine_formats") or []:
+            t = str(tag).strip().lower()
+            if t and t not in detected:
+                detected.append(t)
+
+    score = 0
+    if plain_text_manuscript:
+        score += 20
+    if has_bib:
+        score += 10
+    if code_url:
+        score += 20
+    if data_url:
+        score += 20
+    if metrics_url:
+        score += 20
+    if structured_data_url:
+        score += 15
+    if schema_or_api_url:
+        score += 10
+    score = min(100, score)
+
+    has_structured_data = bool(
+        metrics_url
+        or structured_data_url
+        or schema_or_api_url
+        or data_url
+        or any(t in {"json", "jsonl", "csv", "tsv", "parquet", "hdf5", "netcdf", "yaml", "hf-dataset", "api"} for t in detected)
+    )
+
+    if score >= 70 and has_structured_data:
+        tier = "AI-Native"
+    elif score >= 30:
+        tier = "AI-Friendly"
+    else:
+        tier = "Human-Centric"
+
+    recommendations: list[str] = []
+    if not plain_text_manuscript:
+        recommendations.append("如条件允许，建议同时提供 Markdown (.md) 正文或机器可读指标链接，便于 AI Agent 无损解析公式与表格。")
+    if not metrics_url:
+        recommendations.append("鼓励在 attachments.metrics_url 中提供核心结果数值文件直链（如 metrics.json / results.csv / *.parquet），使 AI 可直接核验定量数据。")
+    if not data_url and not structured_data_url:
+        recommendations.append("如涉及数据集或模拟输出，鼓励通过 data_url 或 structured_data_url 提供结构化开放数据链接（CSV/Parquet/HDF5/Zenodo/HuggingFace）。")
+    if not code_url:
+        recommendations.append("鼓励通过 code_url 提供可复现脚本或代码仓库链接。")
+    if not has_bib:
+        recommendations.append("鼓励附带 references.bib，便于人类与 AI 精准解析参考文献元数据。")
+
+    return {
+        "score": score,
+        "tier": tier,
+        "plain_text_manuscript": plain_text_manuscript,
+        "bibtex_provided": has_bib,
+        "has_code_url": bool(code_url),
+        "has_data_url": bool(data_url),
+        "has_metrics_url": bool(metrics_url),
+        "has_structured_data_url": bool(structured_data_url),
+        "has_schema_or_api_url": bool(schema_or_api_url),
+        "has_machine_data_link": has_structured_data,
+        "detected_formats": detected,
+        "recommendations": recommendations,
+    }
+
+
 def validate_submission(
     sub_dir: Path,
     config_path: Path,
@@ -443,17 +602,49 @@ def validate_submission(
                 if missing_cites:
                     errors.append(f"Undefined citation keys referenced in manuscript: {missing_cites}")
 
-    # 6. Validate external attachment URLs
+    # 6. Validate external attachment & AI-readable data URLs
     attachments = meta.get("attachments") or {}
     code_url = ""
     data_url = ""
+    metrics_url = ""
+    structured_data_url = ""
+    schema_or_api_url = ""
+    ai_readable_formats: list[str] = []
     if isinstance(attachments, dict):
         code_url = str(attachments.get("code_url", "") or "").strip()
         data_url = str(attachments.get("data_url", "") or "").strip()
-        if code_url and not is_valid_http_url(code_url):
-            errors.append(f"Invalid attachments.code_url '{code_url}'. Must be a valid http(s) link.")
-        if data_url and not is_valid_http_url(data_url):
-            errors.append(f"Invalid attachments.data_url '{data_url}'. Must be a valid http(s) link.")
+        metrics_url = str(attachments.get("metrics_url", "") or "").strip()
+        structured_data_url = str(attachments.get("structured_data_url", "") or "").strip()
+        schema_or_api_url = str(attachments.get("schema_or_api_url", "") or "").strip()
+        for url_field, url_val in (
+            ("attachments.code_url", code_url),
+            ("attachments.data_url", data_url),
+            ("attachments.metrics_url", metrics_url),
+            ("attachments.structured_data_url", structured_data_url),
+            ("attachments.schema_or_api_url", schema_or_api_url),
+        ):
+            if url_val and not is_valid_http_url(url_val):
+                errors.append(f"Invalid {url_field} '{url_val}'. Must be a valid http(s) link.")
+
+        raw_fmts = attachments.get("ai_readable_formats")
+        if raw_fmts is not None:
+            if isinstance(raw_fmts, list):
+                ai_readable_formats = [str(x).strip().lower() for x in raw_fmts if str(x).strip()]
+            elif isinstance(raw_fmts, str):
+                ai_readable_formats = [x.strip().lower() for x in re.split(r"[,，;；\s]+", raw_fmts) if x.strip()]
+            else:
+                errors.append("attachments.ai_readable_formats must be a list of format strings (e.g. ['markdown', 'json', 'csv']).")
+
+    ai_readiness = compute_ai_readiness(
+        meta=meta,
+        paper_format=paper_ext.lstrip("."),
+        has_bib=bool(bib_rel and bib_entry_count > 0),
+    )
+    if ai_readiness["tier"] == "Human-Centric":
+        warnings.append(
+            "AI-Readability tip: Consider adding machine-readable links (e.g. attachments.metrics_url for JSON/CSV results, "
+            "structured_data_url, or code_url) so downstream AI agents can directly parse and verify your findings."
+        )
 
     # 7. File size & symlink hygiene inside submission directory
     sub_root_resolved = sub_dir.resolve()
@@ -485,9 +676,14 @@ def validate_submission(
         "paper_format": paper_ext.lstrip("."),
         "discipline": meta.get("discipline", ""),
         "autonomy_level": meta.get("autonomy_level", ""),
-        "has_attachment_link": bool(code_url or data_url),
+        "has_attachment_link": bool(code_url or data_url or metrics_url or structured_data_url or schema_or_api_url),
         "code_url": code_url,
         "data_url": data_url,
+        "metrics_url": metrics_url,
+        "structured_data_url": structured_data_url,
+        "schema_or_api_url": schema_or_api_url,
+        "ai_readable_formats": ai_readable_formats,
+        "ai_readiness": ai_readiness,
         "bib_entry_count": bib_entry_count,
         "local_figure_count": local_figure_count,
         "broken_figures": broken_figures,

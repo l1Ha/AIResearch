@@ -8,8 +8,9 @@ body:
       value: |
         欢迎向 **AIResearch** 投稿！（你也可使用期刊门户的 **在线投稿与 SHA-256 版权确权网页 `submit.html`** 预检并生成投稿单）
         - **著作权保护**：作者保留 **100% 原始著作权（无版权转让）**，平台自动对原稿生成 `SHA-256` 首发防篡改存证。
-        - **推荐文档格式**：`*.md`、`*.pdf`、`*.docx`（可直接将文件拖入下方“论文文档或正文”框，或粘贴 Markdown 正文）。
-        - **代码/数据附件与邮箱**：只需填写公开附件链接，并务必留下真实的**通讯作者联系邮箱**。
+        - **推荐文档格式**：`*.md`（**AI 直读首选，无损保留公式与表格**）、`*.pdf`、`*.docx`（可直接将文件拖入下方“论文文档或正文”框，或粘贴 Markdown 正文）。
+        - **面向人类 + AI 双读者的结构化资料（强烈鼓励）**：除代码仓库链接外，鼓励同步提供可供 AI 直接解析的数据化直链（如 `metrics.json` / `results.csv` / `*.parquet` / HuggingFace / Zenodo / JSON Schema 或 API 接口），系统会自动生成每篇论文的 `ai_package.json` 并在门户展示 **🤖 AI-Native** 徽章。
+        - **通讯作者邮箱**：请务必留下真实的**通讯作者联系邮箱**。
 
   - type: input
     id: paper_title
@@ -114,6 +115,42 @@ body:
     id: data_url
     attributes:
       label: "补充数据链接 (Optional: Supplementary Data URL)"
+    validations:
+      required: false
+
+  - type: input
+    id: metrics_url
+    attributes:
+      label: "AI 机器可读数值指标直链 (Encouraged: JSON / CSV / Parquet Metrics URL)"
+      description: "强烈鼓励面向 AI 读者：直接提供核心实验指标/误差表/基准结果的原始数据直链（如 raw GitHub metrics.json / results.csv / *.jsonl / *.parquet）。"
+      placeholder: "https://raw.githubusercontent.com/<user>/<repo>/main/results/metrics.json"
+    validations:
+      required: false
+
+  - type: input
+    id: structured_data_url
+    attributes:
+      label: "AI 机器可读结构化数据集链接 (Encouraged: Structured Data / HuggingFace / Zenodo URL)"
+      description: "可选鼓励：公开结构化原始数据、基准集、知识图谱或张量归档链接（如 HuggingFace Dataset / Zenodo / Parquet / HDF5 / NetCDF / CSV）。"
+      placeholder: "https://huggingface.co/datasets/<org>/<dataset> 或 Zenodo 直链"
+    validations:
+      required: false
+
+  - type: input
+    id: schema_or_api_url
+    attributes:
+      label: "数据字典 / Schema / API / Notebook 链接 (Optional: Schema / API / Notebook URL)"
+      description: "可选：JSON Schema、字段字典、OpenAPI / MCP 接口、Colab/Jupyter Notebook 或开源模型权重链接。"
+      placeholder: "https://github.com/<user>/<repo>/blob/main/schema.json"
+    validations:
+      required: false
+
+  - type: input
+    id: ai_readable_formats
+    attributes:
+      label: "AI 可直接解析的资料格式标签 (Optional: AI-Readable Formats，逗号分隔)"
+      description: "例如：markdown, json, csv, parquet, hdf5, python, jupyter, bibtex, api"
+      placeholder: "markdown, json, python, bibtex"
     validations:
       required: false
 

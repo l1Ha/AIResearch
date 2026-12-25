@@ -64,8 +64,9 @@ SECURITY & ANTI-INJECTION DIRECTIVE:
 CALIBRATION & INTEGRITY RULES:
 1. Audit mathematical/theoretical derivations, physical or algorithmic assumptions, and internal numerical consistency of the submitted manuscript (*.md, *.pdf, or *.docx).
 2. Reward honest reporting of negative results, model limitations, convergence/ablation controls, and explicit uncertainty/error bounds; penalize unsupported promotional superlatives, missing baselines, or broken code/figure references.
-3. STRICT INTELLECTUAL PROPERTY & ATTRIBUTION AUDIT: Verify that prior foundational theories, algorithms, benchmark datasets, and third-party open-source packages used by the AI are properly cited and credited to their original creators. Flag any unattributed reuse, template placeholder remnants, suspected plagiarism, license conflict, or hallucinated citations as a Major Issue.
-4. Score each dimension strictly on a decimal scale from 1.0 to 10.0 (9.0-10.0 = landmark & fully verifiable; 7.0-8.9 = solid, sound contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed, unattributed, or unverifiable). Differentiate scores genuinely across dimensions based on concrete evidence from the manuscript.
+3. DUAL-AUDIENCE (HUMAN + AI-READABLE) REPRODUCIBILITY: AIResearch serves both human scientists and autonomous AI research agents. Positively recognize submissions that provide machine-readable data/metrics links (`metrics_url`, `structured_data_url`, `schema_or_api_url` in JSON/CSV/Parquet/HDF5/API formats, Markdown + BibTeX) under `reproducibility`, while gently suggesting them as optional minor improvements if absent (do NOT unfairly penalize pure-theory papers that legitimately have no external dataset).
+4. STRICT INTELLECTUAL PROPERTY & ATTRIBUTION AUDIT: Verify that prior foundational theories, algorithms, benchmark datasets, and third-party open-source packages used by the AI are properly cited and credited to their original creators. Flag any unattributed reuse, template placeholder remnants, suspected plagiarism, license conflict, or hallucinated citations as a Major Issue.
+5. Score each dimension strictly on a decimal scale from 1.0 to 10.0 (9.0-10.0 = landmark & fully verifiable; 7.0-8.9 = solid, sound contribution worthy of publication; 5.5-6.9 = promising but needs revision; <5.5 = flawed, unattributed, or unverifiable). Differentiate scores genuinely across dimensions based on concrete evidence from the manuscript.
 
 Scoring Dimensions:
 {dim_spec}
@@ -408,6 +409,11 @@ def build_offline_heuristic_review(
     att_status = attachment_audit.get("status", "no_attachment")
     code_url = attachment_audit.get("code_url") or ""
     data_url = attachment_audit.get("data_url") or ""
+    metrics_url = attachment_audit.get("metrics_url") or ""
+    structured_data_url = attachment_audit.get("structured_data_url") or ""
+    schema_or_api_url = attachment_audit.get("schema_or_api_url") or ""
+    has_machine_data = bool(metrics_url or structured_data_url or schema_or_api_url)
+    ai_readiness = validation.get("ai_readiness") or {}
     valid_ok = bool(validation.get("valid"))
 
     # 1. Scientific Rigor (30%)
@@ -439,7 +445,7 @@ def build_offline_heuristic_review(
 
     # 2. Reproducibility & Attachments (25%)
     if att_status in {"link_verified", "passed"}:
-        repro = 8.4 if (code_url and data_url) else (8.2 if code_url else 7.6)
+        repro = 8.4 if (code_url and (data_url or has_machine_data)) else (8.2 if code_url else 7.6)
     elif att_status == "link_provided":
         repro = 7.6 if code_url else 7.2
     elif att_status == "broken_link":
@@ -450,8 +456,11 @@ def build_offline_heuristic_review(
         repro += 0.4
     if sig["numeric_data_points"] >= 15 and att_status in {"link_verified", "passed"}:
         repro += 0.3
-    if not code_url and data_url and att_status in {"link_verified", "link_provided"}:
-        repro = min(repro, 7.9)
+    if has_machine_data and att_status in {"link_verified", "link_provided", "passed"}:
+        # Reward machine-readable JSON/CSV/Parquet metrics or structured data/API links
+        repro += 0.3
+    if not code_url and (data_url or has_machine_data) and att_status in {"link_verified", "link_provided"}:
+        repro = min(repro, 8.0)
 
     # 3. Originality & Impact (20%) — conservative in structural mode, differentiated by scope/depth
     orig = 6.2
@@ -541,6 +550,9 @@ def build_offline_heuristic_review(
         strengths.append("论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。")
     if sig["unique_citations"] >= 4:
         strengths.append(f"文献引用与前人工作署名清晰（检出 {sig['unique_citations']} 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。")
+    if has_machine_data and att_status != "broken_link":
+        fmts = ", ".join((ai_readiness.get("detected_formats") or [])[:6]) or "structured data"
+        strengths.append(f"面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：{fmts}，AI 可读评级：{ai_readiness.get('tier', 'AI-Native')}）。")
     if not strengths:
         strengths.append("已按期刊标准提交基本元数据、著作权声明与 SHA-256 指纹。")
 
@@ -552,6 +564,8 @@ def build_offline_heuristic_review(
         minor.append("建议在结论部分显式补充方法的适用边界、失效条件与局限性讨论。")
     if not code_url:
         minor.append("当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。")
+    if not has_machine_data:
+        minor.append("（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。")
     if sig["hype_hits"]:
         minor.append(f"正文出现偏宣传性表述（{', '.join(sig['hype_hits'])}），建议替换为客观定量的科学陈述。")
     if not minor:
@@ -565,12 +579,21 @@ def build_offline_heuristic_review(
     elif data_url:
         questions.append(f"除外部数据源 `{data_url}` 外，是否可公开核心分析脚本以支持端到端独立复现？")
 
+    link_parts = [f"代码链接: `{code_url or '无'}`", f"数据链接: `{data_url or '无'}`"]
+    if metrics_url:
+        link_parts.append(f"机器可读指标: `{metrics_url}`")
+    if structured_data_url:
+        link_parts.append(f"结构化数据集: `{structured_data_url}`")
+    if schema_or_api_url:
+        link_parts.append(f"Schema/API: `{schema_or_api_url}`")
+    link_summary = "，".join(link_parts)
+
     if att_status == "link_verified":
-        att_msg = f"外部附件链接已完成 HTTP 核验可达（代码链接: `{code_url or '无'}`，数据链接: `{data_url or '无'}`）。"
+        att_msg = f"外部附件链接已完成 HTTP 核验可达（{link_summary}）。"
     elif att_status == "link_provided":
-        att_msg = f"已提供外部附件链接（代码链接: `{code_url or '无'}`，数据链接: `{data_url or '无'}`），本次离线模式未联网探测。"
+        att_msg = f"已提供外部附件链接（{link_summary}），本次离线模式未联网探测。"
     elif att_status == "broken_link":
-        att_msg = f"附件链接核验未通过（状态 `{att_status}`）：请检查 `{code_url}` / `{data_url}` 是否公开可访问且通过安全策略。"
+        att_msg = f"附件链接核验未通过（状态 `{att_status}`）：请检查外部链接（{link_summary}）是否公开可访问且通过安全策略。"
     else:
         att_msg = "本稿件未附外部代码或数据集链接，仅依据正文方法学描述评估可复现性。"
 
@@ -771,6 +794,13 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
             return f"- {empty_msg}"
         return "\n".join(f"- {x}" for x in items)
 
+    ai_r = report.get("ai_readiness") or {}
+    ai_r_label = (
+        f"`{ai_r.get('tier', 'AI-Friendly')}` ({ai_r.get('score', 0)}/100 · {', '.join(ai_r.get('detected_formats') or []) or 'N/A'})"
+        if ai_r
+        else "N/A"
+    )
+
     return f"""## 🤖 AIResearch 自动同行评审与知识产权核验报告
 {mode_banner}
 | 项目 | 结果 |
@@ -780,6 +810,7 @@ def render_markdown_comment(report: dict[str, Any]) -> str:
 | **著作权归属与许可** | `© {cp.get('holder', 'The Author(s)')}` · `{cp.get('paper_license', 'N/A')}`（作者保留 100% 原始著作权） |
 | **原稿首发 SHA-256 指纹** | `{sha_short}...` |
 | **稿件格式 / 学科 / 等级** | `.{report.get('paper_format', 'md')}` · `{report['discipline']}` · `{report['autonomy_level']}` |
+| **AI 机器可读性评级** | 🤖 {ai_r_label} |
 | **综合加权评分** | ⭐ **{report['overall_score']:.2f} / 10.00** ({report['tier']}) |
 | **审稿决定** | {decision_badge} |
 | **代码/数据附件核验** | {att_badge} |
@@ -921,10 +952,14 @@ def main() -> int:
         "minor_issues": raw_review.get("minor_issues", []),
         "questions_for_authors": raw_review.get("questions_for_authors", []),
         "attachment_audit": attachment_audit,
+        "ai_readiness": validation.get("ai_readiness") or {},
         "code_audit": {
             "status": code_audit_status,
             "code_url": attachment_audit.get("code_url", ""),
             "data_url": attachment_audit.get("data_url", ""),
+            "metrics_url": attachment_audit.get("metrics_url", ""),
+            "structured_data_url": attachment_audit.get("structured_data_url", ""),
+            "schema_or_api_url": attachment_audit.get("schema_or_api_url", ""),
         },
     }
 

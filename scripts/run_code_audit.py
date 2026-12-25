@@ -251,6 +251,39 @@ def probe_url(url: str, timeout_sec: int = 15, skip_ssrf: bool = False) -> dict[
         }
 
 
+def _detect_machine_format(url: str, content_type: str = "") -> str:
+    """Detect whether an attachment URL or HTTP Content-Type is directly machine-readable."""
+    ct = (content_type or "").lower()
+    path_low = (urlparse(url).path or "").lower()
+    if "application/json" in ct or path_low.endswith(".json"):
+        return "json"
+    if "ndjson" in ct or "jsonl" in ct or path_low.endswith((".jsonl", ".ndjson")):
+        return "jsonl"
+    if "text/csv" in ct or path_low.endswith(".csv"):
+        return "csv"
+    if "tab-separated-values" in ct or path_low.endswith(".tsv"):
+        return "tsv"
+    if "parquet" in ct or path_low.endswith(".parquet"):
+        return "parquet"
+    if "yaml" in ct or path_low.endswith((".yaml", ".yml")):
+        return "yaml"
+    if "markdown" in ct or path_low.endswith(".md"):
+        return "markdown"
+    if path_low.endswith((".h5", ".hdf5")):
+        return "hdf5"
+    if path_low.endswith(".nc"):
+        return "netcdf"
+    if path_low.endswith((".npz", ".npy")):
+        return "numpy"
+    if path_low.endswith(".ipynb"):
+        return "jupyter"
+    if path_low.endswith(".py"):
+        return "python"
+    if "text/plain" in ct:
+        return "text"
+    return ""
+
+
 def run_code_audit(
     sub_dir: Path,
     config_path: Path,
@@ -265,13 +298,21 @@ def run_code_audit(
     attachments = meta.get("attachments") or {}
     code_url = str(attachments.get("code_url", "") or "").strip() if isinstance(attachments, dict) else ""
     data_url = str(attachments.get("data_url", "") or "").strip() if isinstance(attachments, dict) else ""
+    metrics_url = str(attachments.get("metrics_url", "") or "").strip() if isinstance(attachments, dict) else ""
+    structured_data_url = str(attachments.get("structured_data_url", "") or "").strip() if isinstance(attachments, dict) else ""
+    schema_or_api_url = str(attachments.get("schema_or_api_url", "") or "").strip() if isinstance(attachments, dict) else ""
     description = str(attachments.get("description", "") or "").strip() if isinstance(attachments, dict) else ""
 
     urls_to_check: list[tuple[str, str]] = []
-    if code_url:
-        urls_to_check.append(("code_url", code_url))
-    if data_url:
-        urls_to_check.append(("data_url", data_url))
+    for field_name, u_val in (
+        ("code_url", code_url),
+        ("data_url", data_url),
+        ("metrics_url", metrics_url),
+        ("structured_data_url", structured_data_url),
+        ("schema_or_api_url", schema_or_api_url),
+    ):
+        if u_val:
+            urls_to_check.append((field_name, u_val))
 
     if not urls_to_check:
         return {
@@ -279,6 +320,11 @@ def run_code_audit(
             "status": "no_attachment",
             "code_url": "",
             "data_url": "",
+            "metrics_url": "",
+            "structured_data_url": "",
+            "schema_or_api_url": "",
+            "machine_readable_links_count": 0,
+            "detected_machine_formats": [],
             "description": description,
             "checks": [],
         }
@@ -286,6 +332,8 @@ def run_code_audit(
     checks: list[dict[str, Any]] = []
     any_invalid = False
     all_probed_ok = True
+    detected_machine_formats: list[str] = []
+    machine_readable_links_count = 0
 
     for label, u in urls_to_check:
         if not is_valid_http_url(u):
@@ -296,11 +344,31 @@ def run_code_audit(
             probe_res = probe_url(u, timeout_sec=timeout_sec)
             probe_res["field"] = label
             probe_res["valid_format"] = True
+            fmt_hit = _detect_machine_format(probe_res.get("final_url") or u, probe_res.get("content_type", ""))
+            probe_res["detected_format"] = fmt_hit
+            if fmt_hit or label in {"metrics_url", "structured_data_url", "schema_or_api_url"}:
+                machine_readable_links_count += 1
+                if fmt_hit and fmt_hit not in detected_machine_formats:
+                    detected_machine_formats.append(fmt_hit)
             if not probe_res["reachable"]:
                 all_probed_ok = False
             checks.append(probe_res)
         else:
-            checks.append({"field": label, "url": u, "valid_format": True, "reachable": None, "error": ""})
+            fmt_hit = _detect_machine_format(u)
+            if fmt_hit or label in {"metrics_url", "structured_data_url", "schema_or_api_url"}:
+                machine_readable_links_count += 1
+                if fmt_hit and fmt_hit not in detected_machine_formats:
+                    detected_machine_formats.append(fmt_hit)
+            checks.append(
+                {
+                    "field": label,
+                    "url": u,
+                    "valid_format": True,
+                    "reachable": None,
+                    "detected_format": fmt_hit,
+                    "error": "",
+                }
+            )
 
     if any_invalid:
         status = "broken_link"
@@ -314,6 +382,11 @@ def run_code_audit(
         "status": status,
         "code_url": code_url,
         "data_url": data_url,
+        "metrics_url": metrics_url,
+        "structured_data_url": structured_data_url,
+        "schema_or_api_url": schema_or_api_url,
+        "machine_readable_links_count": machine_readable_links_count,
+        "detected_machine_formats": detected_machine_formats,
         "description": description,
         "checks": checks,
     }

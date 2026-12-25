@@ -27,9 +27,15 @@ paper_file: "paper.md"        # 推荐格式: *.md, *.pdf, *.docx
 bib_file: "references.bib"    # 可选：若使用 .md 格式附带 BibTeX 文件可在此填写
 
 attachments:
-  code_url: ""                # 可选推荐：外部代码仓库或脚本公开链接
-  data_url: ""                # 可选：外部数据集或补充材料链接
-  description: "配套复现实验代码与运行说明"
+  code_url: ""                # 推荐：外部代码仓库或复现脚本公开链接（GitHub / GitLab / Zenodo）
+  data_url: ""                # 推荐：外部数据集或补充材料链接
+  metrics_url: ""             # 鼓励（面向AI直读）：核心实验数值结果直链（推荐 JSON / CSV / JSONL / Parquet，如 metrics.json）
+  structured_data_url: ""     # 鼓励（面向AI直读）：结构化原始数据/基准集/知识图谱直链（如 HuggingFace / Zenodo / Parquet / HDF5 / CSV）
+  schema_or_api_url: ""       # 可选（面向AI直读）：数据字典 / JSON Schema / OpenAPI / Notebook / 模型权重或推理接口链接
+  ai_readable_formats:        # 鼓励声明可供 AI 直接解析的资料格式（如 markdown, json, csv, parquet, hdf5, python, bibtex, api）
+    - "markdown"
+    - "bibtex"
+  description: "配套复现实验代码、结构化数据与运行说明"
   license: "MIT"              # 外部代码/数据集独立许可证（与下方论文文本版权相互独立）
 
 copyright:

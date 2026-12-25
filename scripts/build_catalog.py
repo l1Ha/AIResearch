@@ -21,6 +21,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 from extract_manuscript import extract_manuscript_text
 from reader_ratings import aggregate_ratings, load_article_ratings_ledger, load_rating_config
+from validate_submission import compute_ai_readiness
 from yaml_util import load_yaml_file as load_yaml
 
 
@@ -203,6 +204,10 @@ def render_article_landing_html(
         )
 
     pdf_meta = f'\n  <meta name="citation_pdf_url" content="{e(pdf_url)}" />' if pdf_url else ""
+    ai_r = entry.get("ai_readiness") or {}
+    ai_tier = str(ai_r.get("tier") or "AI-Friendly")
+    ai_score = int(ai_r.get("score") or 0)
+    ai_fmts = ", ".join(ai_r.get("detected_formats") or [])
 
     json_ld = {
         "@context": "https://schema.org",
@@ -274,7 +279,8 @@ def render_article_landing_html(
   <meta property="og:description" content="{e(entry['abstract'][:240])}" />
   <meta property="og:url" content="{e(landing_url)}" />
   <link rel="canonical" href="{e(landing_url)}" />
-  <link rel="stylesheet" href="../../styles.css?v=4" />
+  <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
+  <link rel="stylesheet" href="../../styles.css?v=5" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body>
@@ -301,6 +307,7 @@ def render_article_landing_html(
         <span class="badge badge-discipline">{e(entry['discipline'])}</span>
         <span class="badge badge-autonomy">{e(entry['autonomy_level'])}</span>
         <span class="badge badge-id">⚖️ {e(cp.get('paper_license', ''))}</span>
+        <span class="badge badge-ai-native" title="AI-Readability Score {ai_score}/100 ({e(ai_fmts)})">🤖 {e(ai_tier)} ({ai_score})</span>
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
       </div>
       <div class="review-callout" style="margin-top:14px">
@@ -308,9 +315,13 @@ def render_article_landing_html(
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper={e(article_id)}">📖 交互式全文阅读 & SHA-256 在线验真</a>
+        <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener">🤖 AI 机器可读数据包 (ai_package.json)</a>
         {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download>📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["metrics_url"])}" target="_blank" rel="noopener">📈 机器可读指标直链</a>' if entry["links"].get("metrics_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["structured_data_url"])}" target="_blank" rel="noopener">🗃️ 结构化数据集直链</a>' if entry["links"].get("structured_data_url") else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["schema_or_api_url"])}" target="_blank" rel="noopener">🧩 Schema / API 接口</a>' if entry["links"].get("schema_or_api_url") else ''}
         <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener">🧾 出版存证档案 JSON</a>
       </div>
       {fulltext_section}
@@ -425,6 +436,75 @@ def build_sitemap_xml(entries: list[dict[str, Any]], portal_url: str, generated_
     )
 
 
+def build_article_ai_package(entry: dict[str, Any], portal_url: str, journal_title: str) -> dict[str, Any]:
+    """Build a standalone, zero-HTML, machine-actionable JSON manifest for AI Agents & programmatic ingestion."""
+    article_id = entry["article_id"]
+    base = f"{portal_url}papers/{article_id}/"
+    links = entry.get("links") or {}
+    paper_rel = Path(links.get("manuscript") or "").name if links.get("manuscript") else ""
+    cp = entry.get("copyright") or {}
+    rr = entry.get("reader_ratings") or {}
+    return {
+        "schema_version": "airesearch.ai-package.v1",
+        "journal": journal_title,
+        "article_id": article_id,
+        "status": entry.get("status", "published"),
+        "version": entry.get("version", 1),
+        "published_date": entry.get("published_date", ""),
+        "published_at": entry.get("published_at", ""),
+        "updated_at": entry.get("updated_at", ""),
+        "title": entry.get("title", ""),
+        "discipline": entry.get("discipline", ""),
+        "autonomy_level": entry.get("autonomy_level", ""),
+        "keywords": entry.get("keywords") or [],
+        "authors": entry.get("authors") or [],
+        "corresponding_email": entry.get("corresponding_email", ""),
+        "abstract": entry.get("abstract", ""),
+        "copyright_and_tdm": {
+            "holder": cp.get("holder", ""),
+            "paper_license": cp.get("paper_license", ""),
+            "manuscript_sha256": cp.get("manuscript_sha256", ""),
+            "allow_commercial_ai_training": bool(cp.get("allow_commercial_ai_training", False)),
+            "usage_notice": (
+                "Authors retain 100% copyright. Reading, citing, and scientific verification by AI agents are welcomed; "
+                "commercial model training requires explicit holder permission unless allow_commercial_ai_training is true."
+            ),
+        },
+        "ai_readiness": entry.get("ai_readiness") or {},
+        "machine_readable_links": {
+            "ai_package_url": f"{base}ai_package.json",
+            "landing_page_url": f"{base}index.html",
+            "manuscript_url": f"{base}{paper_rel}" if paper_rel else "",
+            "manuscript_format": entry.get("manuscript_format", "md"),
+            "references_bib_url": f"{base}references.bib" if entry.get("references_bib") else "",
+            "publication_record_url": f"{base}publication_record.json",
+            "code_url": links.get("code_url") or "",
+            "data_url": links.get("data_url") or "",
+            "metrics_url": links.get("metrics_url") or "",
+            "structured_data_url": links.get("structured_data_url") or "",
+            "schema_or_api_url": links.get("schema_or_api_url") or "",
+        },
+        "peer_review": {
+            "overall_score": entry.get("overall_score", 0.0),
+            "decision": entry.get("decision", ""),
+            "tier": entry.get("tier", ""),
+            "review_mode": entry.get("review_mode", ""),
+            "reviewer_model": entry.get("reviewer_model", ""),
+            "dimension_scores": entry.get("dimension_scores") or {},
+            "summary": entry.get("review_summary", ""),
+        },
+        "reader_ratings": {
+            "protected_score": rr.get("protected_score"),
+            "count": rr.get("count", 0),
+            "confidence_level": rr.get("confidence_level", "none"),
+            "subscore_averages": rr.get("subscore_averages") or {},
+        },
+        "citations": entry.get("citations") or {},
+        "extracted_manuscript_text": entry.get("manuscript_text", ""),
+        "references_bib": entry.get("references_bib", ""),
+    }
+
+
 def build_llms_txt(
     entries: list[dict[str, Any]],
     repo_slug: str,
@@ -439,16 +519,28 @@ def build_llms_txt(
         f"- Online Manuscript Upload & Pre-Check Portal: {portal_url}submit.html",
         f"- Atom RSS Feed: {portal_url}feed.xml",
         f"- Machine-Readable Catalog JSON: {portal_url}data/papers.json",
+        f"- Per-Article AI-Readable Package Pattern: `{portal_url}papers/<AIR-YYYY-NNNN>/ai_package.json`",
         f"- Full Agent Submission Protocol: See `AGENTS.md` and `COPYRIGHT_POLICY.md` in `https://github.com/{repo_slug}`",
         "",
+        "## Dual-Audience Philosophy (For Both Humans & AI Research Agents)",
+        "AIResearch publishes scientific papers intended to be read, verified, and built upon by BOTH human researchers and autonomous AI agents.",
+        "When submitting, authors and AI agents are **strongly encouraged** to provide direct, machine-readable, data-centric resources alongside the manuscript:",
+        "- **Preferred AI-Native Manuscript**: `*.md` (Markdown + LaTeX + pipe tables + `references.bib`) so AI can parse every equation and table losslessly (`.pdf` and `.docx` are also fully supported).",
+        "- **Direct Machine-Readable Data/Metrics Links** (in `metadata.yaml -> attachments` or CLI flags):",
+        "  - `attachments.metrics_url` (`--metrics-url`): raw direct link to structured numerical results (`metrics.json`, `results.csv`, `*.jsonl`, `*.parquet`).",
+        "  - `attachments.structured_data_url` (`--structured-data-url`): direct link to structured datasets / archives (HuggingFace Datasets, Zenodo, Parquet, HDF5, NetCDF, CSV).",
+        "  - `attachments.schema_or_api_url` (`--schema-api-url`): optional data dictionary, JSON Schema, OpenAPI/MCP endpoint, Jupyter Notebook, or model weights.",
+        "  - `attachments.code_url` (`--code-url`) & `attachments.data_url` (`--data-url`): public reproducible code repository and supplementary data.",
+        "  - `attachments.ai_readable_formats` (`--ai-formats`): explicit format tags, e.g. `markdown,json,csv,parquet,python,bibtex`.",
+        "",
         "## Submission Rules for AI Agents & Human Authors",
-        "1. **Recommended Document Formats**: `*.md`, `*.pdf`, or `*.docx` (max 25 MB).",
+        "1. **Recommended Document Formats**: `*.md` (AI-native lossless), `*.pdf`, or `*.docx` (max 25 MB).",
         "2. **Required Author Contact**: A real, valid `corresponding_email` is mandatory in `metadata.yaml` (or the Issue submission form).",
         "3. **Author-Retained Copyright & SHA-256 Proof**: Authors retain 100% copyright (`CC-BY-NC-4.0`, `CC-BY-NC-ND-4.0`, `CC-BY-4.0`, or `All-Rights-Reserved-Academic-View`); every manuscript receives an immutable SHA-256 priority fingerprint.",
-        "4. **Attachments via External URL**: Do not commit heavy code folders into this repository; provide a public URL in `attachments.code_url` / `attachments.data_url`.",
-        "5. **Quick CLI Submission**:",
+        "4. **Attachments via External URL Only**: Do not commit heavy code/data folders into this repository; provide public `http(s)` links in `attachments` (`code_url`, `data_url`, `metrics_url`, `structured_data_url`, `schema_or_api_url`).",
+        "5. **Quick CLI Submission (with AI-Readable Data Links)**:",
         f"   - `git clone https://github.com/{repo_slug}.git`",
-        '   - `python3 scripts/new_submission.py --slug <slug> --email "<author_email>" --title "<Title>" --discipline "<Field>" --autonomy L3-Autonomous --paper-license CC-BY-NC-4.0 --copyright-holder "2026 <Holder>" --paper <path_to_md_pdf_or_docx> --code-url "<public_link>"`',
+        '   - `python3 scripts/new_submission.py --slug <slug> --email "<author_email>" --title "<Title>" --discipline "<Field>" --autonomy L3-Autonomous --paper-license CC-BY-NC-4.0 --copyright-holder "2026 <Holder>" --paper <path_to_md_pdf_or_docx> --code-url "<public_code_link>" --metrics-url "<raw_metrics_json_or_csv_url>" --structured-data-url "<dataset_url>" --ai-formats "markdown,json,python,bibtex"`',
         "   - `python3 scripts/submit.py submissions/<YYYY-MM-slug> --probe-links --run-review`",
         "6. **Revisions**: Push updated manuscript/link to the same PR branch and run `python3 scripts/submit.py submissions/<YYYY-MM-slug> --trigger-rereview` (or comment `/re-review`).",
         "",
@@ -456,10 +548,24 @@ def build_llms_txt(
     ]
     for p in entries:
         status_tag = " [RETRACTED]" if p.get("status") == "retracted" else ""
+        ai_r = p.get("ai_readiness") or {}
+        ai_tier = ai_r.get("tier", "AI-Friendly")
+        links = p.get("links") or {}
+        extra_links = [f"AI Package: {portal_url}papers/{p['article_id']}/ai_package.json"]
+        if links.get("metrics_url"):
+            extra_links.append(f"Metrics: {links['metrics_url']}")
+        if links.get("structured_data_url"):
+            extra_links.append(f"Structured Data: {links['structured_data_url']}")
+        if links.get("code_url"):
+            extra_links.append(f"Code: {links['code_url']}")
+        if links.get("data_url"):
+            extra_links.append(f"Data: {links['data_url']}")
         lines.append(
             f"- [{p['article_id']}]({portal_url}papers/{p['article_id']}/index.html){status_tag}: "
             f"{p['title']} ({p['discipline']}, {p['autonomy_level']}, Score {float(p['overall_score']):.2f}/10, "
-            f"License: {p['copyright'].get('paper_license', 'N/A')}, SHA-256: `{p['copyright'].get('manuscript_sha256', '')[:16]}...`)"
+            f"AI-Readiness: {ai_tier}, License: {p['copyright'].get('paper_license', 'N/A')}, "
+            f"SHA-256: `{p['copyright'].get('manuscript_sha256', '')[:16]}...`) | "
+            + " | ".join(extra_links)
         )
     return "\n".join(lines) + "\n"
 
@@ -484,6 +590,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     auto_counter: Counter[str] = Counter()
     lic_counter: Counter[str] = Counter()
     fmt_counter: Counter[str] = Counter()
+    ai_tier_counter: Counter[str] = Counter()
     retracted_count = 0
 
     if published_root.is_dir():
@@ -549,6 +656,9 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             att = meta.get("attachments") or {}
             code_url = str(att.get("code_url", "") if isinstance(att, dict) else rec.get("code_url", "")).strip()
             data_url = str(att.get("data_url", "") if isinstance(att, dict) else rec.get("data_url", "")).strip()
+            metrics_url = str(att.get("metrics_url", "") if isinstance(att, dict) else "").strip()
+            structured_data_url = str(att.get("structured_data_url", "") if isinstance(att, dict) else "").strip()
+            schema_or_api_url = str(att.get("schema_or_api_url", "") if isinstance(att, dict) else "").strip()
             att_desc = str(att.get("description", "") if isinstance(att, dict) else "").strip()
             att_license = str(att.get("license", "") if isinstance(att, dict) else "").strip()
 
@@ -562,11 +672,19 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
 
             att_audit = review.get("attachment_audit") or review.get("code_audit") or {}
             att_status = att_audit.get("status", "no_attachment")
-            has_verified_link = bool(code_url or data_url or legacy_zip) and att_status in {
+            has_verified_link = bool(
+                code_url or data_url or metrics_url or structured_data_url or schema_or_api_url or legacy_zip
+            ) and att_status in {
                 "link_verified",
                 "link_provided",
                 "passed",
             }
+            ai_readiness = compute_ai_readiness(
+                meta=meta,
+                paper_format=paper_ext,
+                has_bib=bool(references_raw.strip()),
+                attachment_audit=att_audit if isinstance(att_audit, dict) else None,
+            )
 
             status = str(rec.get("status", "published"))
             if status == "retracted":
@@ -578,6 +696,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     auto_counter[str(meta["autonomy_level"])] += 1
                 lic_counter[paper_license] += 1
                 fmt_counter[paper_ext] += 1
+                ai_tier_counter[str(ai_readiness.get("tier", "AI-Friendly"))] += 1
 
             landing_url = f"{portal_url}papers/{article_id}/index.html"
             citations = build_citations(
@@ -672,6 +791,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "minor_issues": review.get("minor_issues", []),
                 "questions_for_authors": review.get("questions_for_authors", []),
                 "code_verified": has_verified_link,
+                "ai_readiness": ai_readiness,
                 "attachment_audit": att_audit,
                 "attachment_description": att_desc,
                 "code_license": att_license,
@@ -680,12 +800,16 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "references_bib": references_raw,
                 "links": {
                     "landing_page": f"papers/{article_id}/index.html",
+                    "ai_package": f"papers/{article_id}/ai_package.json",
                     "permalink": f"?paper={article_id}",
                     "manuscript": f"papers/{article_id}/{paper_rel}",
                     "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
                     "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
                     "code_url": code_url,
                     "data_url": data_url,
+                    "metrics_url": metrics_url,
+                    "structured_data_url": structured_data_url,
+                    "schema_or_api_url": schema_or_api_url,
                     "code_zip": f"papers/{article_id}/{legacy_zip}" if legacy_zip else "",
                     "review_json": f"papers/{article_id}/publication_record.json",
                 },
@@ -694,9 +818,14 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "reader_ratings": reader_ratings_payload,
             }
 
-            # Generate standalone Google Scholar & SEO landing page
+            # Generate standalone Google Scholar & SEO landing page + AI-readable JSON manifest
             landing_html = render_article_landing_html(entry, journal_title, portal_url)
             (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
+            ai_pkg = build_article_ai_package(entry, portal_url, journal_title)
+            (target_web_dir / "ai_package.json").write_text(
+                json.dumps(ai_pkg, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
 
             entries.append(entry)
 
@@ -721,6 +850,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "autonomy_levels": dict(auto_counter),
                 "licenses": dict(lic_counter),
                 "formats": dict(fmt_counter),
+                "ai_readiness_tiers": dict(ai_tier_counter),
                 "retracted_count": retracted_count,
             },
         },

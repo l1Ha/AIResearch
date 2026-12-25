@@ -33,6 +33,10 @@ SECTION_MAP = {
     "论文文档或正文 (推荐拖拽上传 *.md / *.pdf / *.docx，或直接粘贴 Markdown 正文)": "manuscript_content",
     "代码或复现附件链接 (Optional: Code / Script Attachment URL)": "code_url",
     "补充数据链接 (Optional: Supplementary Data URL)": "data_url",
+    "AI 机器可读数值指标直链 (Encouraged: JSON / CSV / Parquet Metrics URL)": "metrics_url",
+    "AI 机器可读结构化数据集链接 (Encouraged: Structured Data / HuggingFace / Zenodo URL)": "structured_data_url",
+    "数据字典 / Schema / API / Notebook 链接 (Optional: Schema / API / Notebook URL)": "schema_or_api_url",
+    "AI 可直接解析的资料格式标签 (Optional: AI-Readable Formats，逗号分隔)": "ai_readable_formats",
     "参考文献 BibTeX (Optional)": "references_bib",
     "知识产权、原创性与真实性承诺 (IP & Academic Integrity Pledge)": "pledge_boxes",
 }
@@ -62,6 +66,14 @@ FALLBACK_SECTION_KEYWORDS: list[tuple[str, str]] = [
     ("代码或复现附件", "code_url"),
     ("supplementary data", "data_url"),
     ("补充数据链接", "data_url"),
+    ("metrics url", "metrics_url"),
+    ("机器可读数值指标", "metrics_url"),
+    ("structured data", "structured_data_url"),
+    ("结构化数据集", "structured_data_url"),
+    ("schema / api", "schema_or_api_url"),
+    ("数据字典", "schema_or_api_url"),
+    ("ai-readable formats", "ai_readable_formats"),
+    ("可直接解析的资料格式", "ai_readable_formats"),
     ("bibtex", "references_bib"),
     ("参考文献", "references_bib"),
     ("pledge", "pledge_boxes"),
@@ -254,6 +266,11 @@ def main() -> int:
 
     code_url = fields.get("code_url", "").strip()
     data_url = fields.get("data_url", "").strip()
+    metrics_url = fields.get("metrics_url", "").strip()
+    structured_data_url = fields.get("structured_data_url", "").strip()
+    schema_or_api_url = fields.get("schema_or_api_url", "").strip()
+    ai_formats_raw = fields.get("ai_readable_formats", "").strip()
+    ai_formats = [f.strip().lower() for f in re.split(r"[,，;；\s]+", ai_formats_raw) if f.strip()]
     keywords = [k.strip() for k in re.split(r"[,，;；]+", fields.get("keywords", "")) if k.strip()] or ["AI Research"]
     autonomy = fields.get("autonomy_level", "L3-Autonomous").strip()
     if autonomy not in {"L1-Assisted", "L2-CoScientist", "L3-Autonomous"}:
@@ -280,7 +297,11 @@ def main() -> int:
         "attachments": {
             "code_url": code_url,
             "data_url": data_url,
-            "description": "External attachment link provided via GitHub Issue submission.",
+            "metrics_url": metrics_url,
+            "structured_data_url": structured_data_url,
+            "schema_or_api_url": schema_or_api_url,
+            **({"ai_readable_formats": ai_formats} if ai_formats else {}),
+            "description": "External attachment & AI-readable data links provided via GitHub Issue submission.",
             "license": "MIT",
         },
         "copyright": {

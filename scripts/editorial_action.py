@@ -249,6 +249,9 @@ def main() -> int:
                 and old_att.get("status") == "link_verified"
                 and str(old_att.get("code_url") or "") == str(cur_att.get("code_url") or "")
                 and str(old_att.get("data_url") or "") == str(cur_att.get("data_url") or "")
+                and str(old_att.get("metrics_url") or "") == str(cur_att.get("metrics_url") or "")
+                and str(old_att.get("structured_data_url") or "") == str(cur_att.get("structured_data_url") or "")
+                and str(old_att.get("schema_or_api_url") or "") == str(cur_att.get("schema_or_api_url") or "")
             )
             if reuse_verified:
                 aud_p.write_text(json.dumps(old_att, ensure_ascii=False, indent=2), encoding="utf-8")

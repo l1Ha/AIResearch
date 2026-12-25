@@ -79,6 +79,26 @@ def main() -> int:
     parser.add_argument("--bib", type=Path, default=None, help="Optional path to an existing .bib file to import")
     parser.add_argument("--code-url", default="", help="Optional URL link to external code repository/archive")
     parser.add_argument("--data-url", default="", help="Optional URL link to external dataset/supplementary files")
+    parser.add_argument(
+        "--metrics-url",
+        default="",
+        help="Encouraged (AI-readable): direct URL to machine-readable numerical results (JSON/CSV/Parquet, e.g. metrics.json)",
+    )
+    parser.add_argument(
+        "--structured-data-url",
+        default="",
+        help="Encouraged (AI-readable): direct URL to structured dataset/benchmark archive (HuggingFace/Zenodo/Parquet/HDF5/CSV)",
+    )
+    parser.add_argument(
+        "--schema-api-url",
+        default="",
+        help="Optional (AI-readable): direct URL to Data Dictionary, JSON Schema, OpenAPI, Notebook, or inference endpoint",
+    )
+    parser.add_argument(
+        "--ai-formats",
+        default="",
+        help="Optional comma-separated AI-readable format tags (e.g. 'markdown,json,csv,python,bibtex')",
+    )
     parser.add_argument("--framework", default=None, help="AI generation framework / agent toolchain")
     parser.add_argument("--human-intervention", default=None, help="Description of human contribution & oversight")
     parser.add_argument(
@@ -174,6 +194,16 @@ def main() -> int:
         meta["attachments"]["code_url"] = args.code_url.strip()
     if args.data_url:
         meta["attachments"]["data_url"] = args.data_url.strip()
+    if args.metrics_url:
+        meta["attachments"]["metrics_url"] = args.metrics_url.strip()
+    if args.structured_data_url:
+        meta["attachments"]["structured_data_url"] = args.structured_data_url.strip()
+    if args.schema_api_url:
+        meta["attachments"]["schema_or_api_url"] = args.schema_api_url.strip()
+    if args.ai_formats:
+        fmts = [f.strip().lower() for f in re.split(r"[,，;；\s]+", args.ai_formats) if f.strip()]
+        if fmts:
+            meta["attachments"]["ai_readable_formats"] = fmts
 
     if "ai_disclosure" not in meta or not isinstance(meta["ai_disclosure"], dict):
         meta["ai_disclosure"] = {"data_integrity_pledge": True}

@@ -29,6 +29,28 @@ submission:
 attachment_audit:
   enabled: true
   probe_timeout_seconds: 15
+  encouraged_ai_fields:
+    - "code_url"
+    - "data_url"
+    - "metrics_url"
+    - "structured_data_url"
+    - "schema_or_api_url"
+  recommended_ai_formats:
+    - "markdown"
+    - "json"
+    - "jsonl"
+    - "csv"
+    - "tsv"
+    - "parquet"
+    - "hdf5"
+    - "netcdf"
+    - "yaml"
+    - "bibtex"
+    - "python"
+    - "jupyter"
+    - "onnx"
+    - "api"
+    - "latex"
 
 scoring:
   scale_min: 1
