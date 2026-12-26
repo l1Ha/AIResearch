@@ -1550,3 +1550,102 @@ Global spectral accuracy degrades when solutions lose smoothness.
     assert "<h2>Introduction</h2>" in rendered_html
     assert 'class="math-block"' in rendered_html
     assert "查看完整 LaTeX 源码" in rendered_html
+
+
+def test_dynamic_1to1_ranking_imputation_and_percentile_tiers() -> None:
+    """Verify 1:1 AI+reader ranking, hidden mean imputation for unrated papers, and dynamic Top 1% / Featured 20% tiers."""
+    # 1. 1:1 weighting + unrated cohort mean imputation (strictly hidden from public fields)
+    sample = [
+        {
+            "article_id": "AIR-2026-0001",
+            "status": "published",
+            "overall_score": 8.2,
+            "published_at": "2026-12-01T00:00:00Z",
+            "reader_ratings": {"count": 4, "protected_score": 9.4},
+        },
+        {
+            "article_id": "AIR-2026-0002",
+            "status": "published",
+            "overall_score": 8.8,
+            "published_at": "2026-12-02T00:00:00Z",
+            "reader_ratings": {"count": 4, "protected_score": 6.2},
+        },
+        {
+            "article_id": "AIR-2026-0003",
+            "status": "published",
+            "overall_score": 8.5,
+            "published_at": "2026-12-03T00:00:00Z",
+            "reader_ratings": {"count": 0, "protected_score": None},
+        },
+    ]
+    # Imputed reader mean = (9.4 + 6.2) / 2 = 7.8
+    # Composite: 0001 -> 0.5*8.2+0.5*9.4 = 8.80, 0003 -> 0.5*8.5+0.5*7.8 = 8.15, 0002 -> 0.5*8.8+0.5*6.2 = 7.50
+    summary = build_catalog.apply_dynamic_ranking(sample)
+    assert [e["article_id"] for e in sample] == ["AIR-2026-0001", "AIR-2026-0003", "AIR-2026-0002"]
+    assert [e["rank"] for e in sample] == [1, 2, 3]
+    assert sample[0]["tier"] == "Top"
+    # Verify unrated paper did NOT expose an imputed reader score or composite score
+    unrated = sample[1]
+    assert unrated["reader_ratings"]["count"] == 0
+    assert unrated["reader_ratings"]["protected_score"] is None
+    assert "ranking_score" not in unrated and "composite_score" not in unrated and "imputed_reader_score" not in unrated
+    assert summary["hide_composite_score"] is True
+
+    # 2. Exact dynamic Top 1% and Top 20% cutoffs across 100 active papers (+ 2 retracted excluded)
+    cohort_100 = [
+        {
+            "article_id": f"AIR-2026-{i:04d}",
+            "status": "published",
+            "overall_score": round(7.0 + (i / 100.0) * 2.5, 4),
+            "published_at": "2026-12-10T00:00:00Z",
+            "reader_ratings": {"count": 0, "protected_score": None},
+        }
+        for i in range(1, 101)
+    ]
+    cohort_100.append(
+        {
+            "article_id": "AIR-2026-9998",
+            "status": "retracted",
+            "overall_score": 9.9,
+            "published_at": "2026-12-12T00:00:00Z",
+            "reader_ratings": {"count": 5, "protected_score": 9.9},
+        }
+    )
+    s100 = build_catalog.apply_dynamic_ranking(cohort_100)
+    assert s100["active_count"] == 100
+    assert s100["top_count"] == 1
+    assert s100["featured_count"] == 19  # rank 2..20 => Top + Featured = 20 (exact 20%)
+    tiers_100 = [e["tier"] for e in cohort_100]
+    assert tiers_100.count("Top") == 1
+    assert tiers_100.count("Featured") == 19
+    assert tiers_100.count("Standard") == 80
+    assert tiers_100.count("Retracted") == 1
+    assert cohort_100[0]["article_id"] == "AIR-2026-0100"
+    assert cohort_100[-1]["article_id"] == "AIR-2026-9998"
+    assert cohort_100[-1]["rank"] is None
+
+    # 3. Dynamic update: a Standard paper (#25) jumps into Top 1% after earning high reader ratings!
+    target = next(e for e in cohort_100 if e["article_id"] == "AIR-2026-0075")
+    assert target["tier"] == "Standard"
+    target["reader_ratings"] = {"count": 10, "protected_score": 9.9}
+    # Give another paper a moderate baseline so cohort mean is realistic (~8.0)
+    baseline = next(e for e in cohort_100 if e["article_id"] == "AIR-2026-0050")
+    baseline["reader_ratings"] = {"count": 10, "protected_score": 7.0}
+    build_catalog.apply_dynamic_ranking(cohort_100)
+    assert target["rank"] == 1
+    assert target["tier"] == "Top"
+
+    # 4. Exact scaling at N = 200 (Top 1% = 2, Top 20% total = 40 -> 2 Top + 38 Featured)
+    cohort_200 = [
+        {
+            "article_id": f"AIR-2026-{i:04d}",
+            "status": "published",
+            "overall_score": round(7.0 + (i / 200.0) * 2.5, 4),
+            "published_at": "2026-12-10T00:00:00Z",
+            "reader_ratings": {"count": 0, "protected_score": None},
+        }
+        for i in range(1, 201)
+    ]
+    s200 = build_catalog.apply_dynamic_ranking(cohort_200)
+    assert s200["top_count"] == 2
+    assert s200["featured_count"] == 38

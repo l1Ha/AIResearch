@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -41,6 +42,130 @@ def derive_portal_url(cfg: dict[str, Any], repo_slug: str) -> str:
         owner, repo = repo_slug.split("/", 1)
         return f"https://{owner.lower()}.github.io/{repo}/"
     return "https://l1ha.github.io/AIResearch/"
+
+
+def apply_dynamic_ranking(
+    entries: list[dict[str, Any]],
+    ranking_cfg: dict[str, Any] | None = None,
+    prior_mean: float = 7.5,
+) -> dict[str, Any]:
+    """Dynamically rank active papers using a 1:1 weighted blend of AI score and protected reader score.
+
+    Papers without verified reader ratings use an imputed journal average strictly for internal ranking
+    (never written into reader_ratings or displayed as a public score).
+    Dynamic percentile tiers:
+      - Top 1%  (rank <= max(1, ceil(N * 0.01))) -> "Top"
+      - Top 20% (rank <= max(top_cutoff, ceil(N * 0.20))) -> "Featured"
+      - Remaining active papers -> "Standard"
+      - Retracted papers -> excluded from ranking ("Retracted")
+    """
+    rcfg = ranking_cfg or {}
+    w_ai = float(rcfg.get("ai_weight", 0.5))
+    w_reader = float(rcfg.get("reader_weight", 0.5))
+    w_sum = w_ai + w_reader
+    if w_sum <= 0:
+        w_ai, w_reader = 0.5, 0.5
+    else:
+        w_ai, w_reader = w_ai / w_sum, w_reader / w_sum
+
+    top_pct = float(rcfg.get("top_percentile", 0.01))
+    featured_pct = float(rcfg.get("featured_percentile", 0.20))
+
+    active: list[dict[str, Any]] = []
+    retracted: list[dict[str, Any]] = []
+    for e in entries:
+        if e.get("status") == "retracted":
+            e["rank"] = None
+            e["rank_total"] = 0
+            e["rank_percentile"] = None
+            e["tier"] = "Retracted"
+            retracted.append(e)
+        else:
+            active.append(e)
+
+    n_active = len(active)
+    if n_active == 0:
+        return {
+            "ai_weight": round(w_ai, 4),
+            "reader_weight": round(w_reader, 4),
+            "top_percentile": top_pct,
+            "featured_percentile": featured_pct,
+            "active_count": 0,
+            "top_count": 0,
+            "featured_count": 0,
+            "hide_composite_score": True,
+        }
+
+    # Compute imputed reader score strictly in-memory for unrated papers
+    rated_reader_scores: list[float] = []
+    for e in active:
+        rr = e.get("reader_ratings") or {}
+        if int(rr.get("count") or 0) > 0 and rr.get("protected_score") is not None:
+            rated_reader_scores.append(float(rr["protected_score"]))
+
+    if len(rated_reader_scores) >= 2:
+        imputed_reader_mean = sum(rated_reader_scores) / len(rated_reader_scores)
+    elif len(rated_reader_scores) == 1:
+        imputed_reader_mean = (rated_reader_scores[0] + float(prior_mean)) / 2.0
+    else:
+        imputed_reader_mean = sum(float(e.get("overall_score") or 0.0) for e in active) / n_active
+
+    def _rank_key(e: dict[str, Any]) -> tuple[float, float, int, str, str]:
+        ai_score = float(e.get("overall_score") or 0.0)
+        rr = e.get("reader_ratings") or {}
+        r_count = int(rr.get("count") or 0)
+        eff_reader = (
+            float(rr["protected_score"])
+            if r_count > 0 and rr.get("protected_score") is not None
+            else imputed_reader_mean
+        )
+        composite = round(w_ai * ai_score + w_reader * eff_reader, 6)
+        # Negate strings via reverse sort carefully: sort with reverse=True on numeric tuple & published_at,
+        # and deterministic tie-breaker on article_id
+        return (
+            composite,
+            round(ai_score, 6),
+            r_count,
+            str(e.get("published_at") or e.get("published_date") or ""),
+            str(e.get("article_id") or ""),
+        )
+
+    # Sort ascending by article_id first so equal scores break ties deterministically (smaller ID first)
+    active.sort(key=lambda e: str(e.get("article_id") or ""))
+    active.sort(key=lambda e: _rank_key(e)[:4], reverse=True)
+
+    top_cutoff = max(1, math.ceil(n_active * top_pct))
+    featured_cutoff = max(top_cutoff, math.ceil(n_active * featured_pct))
+
+    top_count = 0
+    featured_count = 0
+    for idx, e in enumerate(active, start=1):
+        e["rank"] = idx
+        e["rank_total"] = n_active
+        e["rank_percentile"] = round((idx / n_active) * 100.0, 2)
+        if idx <= top_cutoff:
+            e["tier"] = "Top"
+            top_count += 1
+        elif idx <= featured_cutoff:
+            e["tier"] = "Featured"
+            featured_count += 1
+        else:
+            e["tier"] = "Standard"
+
+    # Reorder entries list in-place: active papers in dynamic rank order, then retracted papers
+    retracted.sort(key=lambda e: str(e.get("published_at") or ""), reverse=True)
+    entries[:] = active + retracted
+
+    return {
+        "ai_weight": round(w_ai, 4),
+        "reader_weight": round(w_reader, 4),
+        "top_percentile": top_pct,
+        "featured_percentile": featured_pct,
+        "active_count": n_active,
+        "top_count": top_count,
+        "featured_count": featured_count,
+        "hide_composite_score": True,
+    }
 
 
 def build_citations(
@@ -564,7 +689,7 @@ def render_article_landing_html(
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="../../styles.css?v=9" />
+  <link rel="stylesheet" href="../../styles.css?v=11" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">
@@ -594,6 +719,7 @@ def render_article_landing_html(
         <span class="badge badge-autonomy">{e(entry['autonomy_level'])}</span>
         <span class="badge badge-id">⚖️ {e(cp.get('paper_license', ''))}</span>
         <span class="badge badge-ai-native" title="AI-Readability Score {ai_score}/100 ({e(ai_fmts)})">🤖 {e(ai_tier)} ({ai_score})</span>
+        {f'<span class="badge badge-top" data-zh="🏆 Top (前 1%)" data-en="🏆 Top (Top 1%)">🏆 Top (前 1%)</span>' if entry.get('tier') == 'Top' else (f'<span class="badge badge-featured" data-zh="★ 精选 (前 20%)" data-en="★ Featured (Top 20%)">★ 精选 (前 20%)</span>' if entry.get('tier') == 'Featured' else '')}
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
       </div>
       {abstract_callout_html}
@@ -799,6 +925,8 @@ def build_article_ai_package(entry: dict[str, Any], portal_url: str, journal_tit
             "overall_score": entry.get("overall_score", 0.0),
             "decision": entry.get("decision", ""),
             "tier": entry.get("tier", ""),
+            "rank": entry.get("rank"),
+            "rank_total": entry.get("rank_total", 0),
             "review_mode": entry.get("review_mode", ""),
             "reviewer_model": entry.get("reviewer_model", ""),
             "dimension_scores": entry.get("dimension_scores") or {},
@@ -1096,7 +1224,11 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "abstract": str(meta.get("abstract", "")).strip(),
                 "ai_disclosure": meta.get("ai_disclosure", {}),
                 "overall_score": review.get("overall_score", 0.0),
+                "review_tier": review.get("tier", "Standard"),
                 "tier": review.get("tier", "Standard"),
+                "rank": None,
+                "rank_total": 0,
+                "rank_percentile": None,
                 "decision": review.get("decision", "Accept"),
                 "review_mode": review_mode,
                 "reviewer_model": review.get("reviewer_model", ""),
@@ -1137,18 +1269,26 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "reader_ratings": reader_ratings_payload,
             }
 
-            # Generate standalone Google Scholar & SEO landing page + AI-readable JSON manifest
-            landing_html = render_article_landing_html(entry, journal_title, portal_url)
-            (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
-            ai_pkg = build_article_ai_package(entry, portal_url, journal_title)
-            (target_web_dir / "ai_package.json").write_text(
-                json.dumps(ai_pkg, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-
             entries.append(entry)
 
-    entries.sort(key=lambda x: (x["published_date"], x["overall_score"]), reverse=True)
+    # Apply catalog-wide dynamic 1:1 AI + Reader ranking (Top 1% -> Top, Top 20% -> Featured)
+    rating_cfg_global = load_rating_config(config_path)
+    ranking_summary = apply_dynamic_ranking(
+        entries,
+        ranking_cfg=cfg.get("ranking") or {},
+        prior_mean=float(rating_cfg_global.get("bayesian_prior_mean", 7.5)),
+    )
+
+    # Now render standalone Google Scholar landing pages & AI packages with dynamic Top/Featured tiers
+    for entry in entries:
+        target_web_dir = papers_web_root / entry["article_id"]
+        landing_html = render_article_landing_html(entry, journal_title, portal_url)
+        (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
+        ai_pkg = build_article_ai_package(entry, portal_url, journal_title)
+        (target_web_dir / "ai_package.json").write_text(
+            json.dumps(ai_pkg, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     now_utc = dt.datetime.now(dt.timezone.utc)
     generated_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1164,6 +1304,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             "portal_url": portal_url,
             "accept_threshold": cfg["scoring"]["accept_threshold"],
             "featured_threshold": cfg["scoring"]["featured_threshold"],
+            "ranking": ranking_summary,
             "stats": {
                 "disciplines": dict(disc_counter),
                 "autonomy_levels": dict(auto_counter),
@@ -1171,6 +1312,8 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "formats": dict(fmt_counter),
                 "ai_readiness_tiers": dict(ai_tier_counter),
                 "retracted_count": retracted_count,
+                "top_count": ranking_summary["top_count"],
+                "featured_count": ranking_summary["featured_count"],
             },
         },
         "generated_at": generated_at,

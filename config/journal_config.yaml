@@ -99,6 +99,13 @@ scoring:
       weight: 0.10
       description: "结构清晰度、参考文献真实可核验性、对前人理论/开源代码/数据集的完整合规署名（零侵权与零虚构引用）"
 
+ranking:
+  ai_weight: 0.5
+  reader_weight: 0.5
+  top_percentile: 0.01
+  featured_percentile: 0.20
+  hide_composite_score: true
+
 llm_reviewer:
   # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER (openai | gemini | anthropic)
   default_model: "gemini-2.5-pro"
