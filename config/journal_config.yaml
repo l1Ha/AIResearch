@@ -100,11 +100,14 @@ scoring:
       description: "结构清晰度、参考文献真实可核验性、对前人理论/开源代码/数据集的完整合规署名（零侵权与零虚构引用）"
 
 ranking:
-  ai_weight: 0.5
-  reader_weight: 0.5
-  top_percentile: 0.01
-  featured_percentile: 0.20
-  hide_composite_score: true
+  max_reader_weight: 0.40           # 读者评分随有效票数平滑爬坡的收敛上限 40%（AI : 读者 -> 60:40）
+  reader_weight_half_life: 5.0      # 有效读者权重和 W_eff = 5 时，读者权重达到上限一半 (20%)
+  top_percentile: 0.01              # 前 1% -> Top
+  featured_percentile: 0.15         # 前 15% -> Featured (精选)
+  min_ai_score_for_top: 8.8         # Top 绝对质量底线（AI 评分 ≥ 8.8）
+  min_ai_score_for_featured: 8.2    # 精选绝对质量底线（AI 评分 ≥ 8.2）
+  min_papers_for_top_percentile: 20 # 小样本校准：全刊不足 20 篇时榜首显示“榜首 (#1)”而非“前 1%”
+  hide_composite_score: true        # 综合排名分仅用于内部排序与定档，绝不对外展示
 
 llm_reviewer:
   # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER (openai | gemini | anthropic)

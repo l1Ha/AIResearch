@@ -49,27 +49,32 @@ def apply_dynamic_ranking(
     ranking_cfg: dict[str, Any] | None = None,
     prior_mean: float = 7.5,
 ) -> dict[str, Any]:
-    """Dynamically rank active papers using a 1:1 weighted blend of AI score and protected reader score.
+    """Dynamically rank active papers using progressive confidence-weighted AI + reader scoring.
 
-    Papers without verified reader ratings use an imputed journal average strictly for internal ranking
-    (never written into reader_ratings or displayed as a public score).
-    Dynamic percentile tiers:
-      - Top 1%  (rank <= max(1, ceil(N * 0.01))) -> "Top"
-      - Top 20% (rank <= max(top_cutoff, ceil(N * 0.20))) -> "Featured"
+    Effective reader weight ramps smoothly with verified reader effective_weight W_eff:
+        w_reader(i) = w_max * W_eff(i) / (W_eff(i) + K)   (converging to AI:Reader = 60:40)
+    Internal ranking score (strictly in-memory, NEVER exposed in JSON or UI):
+        S_rank(i) = (1 - w_max) * S_AI(i) + w_max * (alpha_i * R_i + (1 - alpha_i) * mu_R)
+    where alpha_i = W_eff(i) / (W_eff(i) + K) and mu_R is the cohort reader baseline.
+
+    Dynamic percentile tiers with absolute AI quality floors & small-sample display calibration:
+      - Top 1%  (rank <= max(1, ceil(N * 0.01)) AND AI >= min_ai_score_for_top) -> "Top"
+        (when N < min_papers_for_top_percentile, display calibrates to "#1 Ranked" rather than "Top 1%")
+      - Top 15% (rank <= max(top_cutoff, ceil(N * 0.15)) AND AI >= min_ai_score_for_featured) -> "Featured"
       - Remaining active papers -> "Standard"
       - Retracted papers -> excluded from ranking ("Retracted")
     """
     rcfg = ranking_cfg or {}
-    w_ai = float(rcfg.get("ai_weight", 0.5))
-    w_reader = float(rcfg.get("reader_weight", 0.5))
-    w_sum = w_ai + w_reader
-    if w_sum <= 0:
-        w_ai, w_reader = 0.5, 0.5
-    else:
-        w_ai, w_reader = w_ai / w_sum, w_reader / w_sum
+    w_max = float(rcfg.get("max_reader_weight", 0.40))
+    w_max = max(0.0, min(0.95, w_max))
+    w_ai_floor = 1.0 - w_max
+    half_life_k = max(0.1, float(rcfg.get("reader_weight_half_life", 5.0)))
 
     top_pct = float(rcfg.get("top_percentile", 0.01))
-    featured_pct = float(rcfg.get("featured_percentile", 0.20))
+    featured_pct = float(rcfg.get("featured_percentile", 0.15))
+    min_ai_top = float(rcfg.get("min_ai_score_for_top", 8.8))
+    min_ai_featured = float(rcfg.get("min_ai_score_for_featured", 8.2))
+    min_papers_top_pct = int(rcfg.get("min_papers_for_top_percentile", 20))
 
     active: list[dict[str, Any]] = []
     retracted: list[dict[str, Any]] = []
@@ -79,24 +84,31 @@ def apply_dynamic_ranking(
             e["rank_total"] = 0
             e["rank_percentile"] = None
             e["tier"] = "Retracted"
+            e["tier_badge_mode"] = "retracted"
             retracted.append(e)
         else:
             active.append(e)
 
     n_active = len(active)
+    small_sample_calibrated = n_active < min_papers_top_pct
     if n_active == 0:
         return {
-            "ai_weight": round(w_ai, 4),
-            "reader_weight": round(w_reader, 4),
+            "ai_weight_asymptotic": round(w_ai_floor, 4),
+            "max_reader_weight": round(w_max, 4),
+            "reader_weight_half_life": half_life_k,
             "top_percentile": top_pct,
             "featured_percentile": featured_pct,
+            "min_ai_score_for_top": min_ai_top,
+            "min_ai_score_for_featured": min_ai_featured,
+            "min_papers_for_top_percentile": min_papers_top_pct,
+            "small_sample_calibrated": True,
             "active_count": 0,
             "top_count": 0,
             "featured_count": 0,
             "hide_composite_score": True,
         }
 
-    # Compute imputed reader score strictly in-memory for unrated papers
+    # Compute cohort reader baseline strictly in-memory for confidence shrinkage
     rated_reader_scores: list[float] = []
     for e in active:
         rr = e.get("reader_ratings") or {}
@@ -104,35 +116,41 @@ def apply_dynamic_ranking(
             rated_reader_scores.append(float(rr["protected_score"]))
 
     if len(rated_reader_scores) >= 2:
-        imputed_reader_mean = sum(rated_reader_scores) / len(rated_reader_scores)
+        cohort_reader_mean = sum(rated_reader_scores) / len(rated_reader_scores)
     elif len(rated_reader_scores) == 1:
-        imputed_reader_mean = (rated_reader_scores[0] + float(prior_mean)) / 2.0
+        cohort_reader_mean = (rated_reader_scores[0] + float(prior_mean)) / 2.0
     else:
-        imputed_reader_mean = sum(float(e.get("overall_score") or 0.0) for e in active) / n_active
+        cohort_reader_mean = float(prior_mean)
 
-    def _rank_key(e: dict[str, Any]) -> tuple[float, float, int, str, str]:
+    def _effective_reader_weight_sum(rr: dict[str, Any]) -> float:
+        r_count = int(rr.get("count") or 0)
+        if r_count <= 0 or rr.get("protected_score") is None:
+            return 0.0
+        w_eff = rr.get("effective_weight")
+        if w_eff is not None and float(w_eff) > 0:
+            return float(w_eff)
+        # Fallback when effective_weight is omitted in synthetic records: assume 0.75 per verified vote
+        return float(r_count) * 0.75
+
+    def _rank_key(e: dict[str, Any]) -> tuple[float, float, int, str]:
         ai_score = float(e.get("overall_score") or 0.0)
         rr = e.get("reader_ratings") or {}
         r_count = int(rr.get("count") or 0)
-        eff_reader = (
-            float(rr["protected_score"])
-            if r_count > 0 and rr.get("protected_score") is not None
-            else imputed_reader_mean
-        )
-        composite = round(w_ai * ai_score + w_reader * eff_reader, 6)
-        # Negate strings via reverse sort carefully: sort with reverse=True on numeric tuple & published_at,
-        # and deterministic tie-breaker on article_id
+        w_eff = _effective_reader_weight_sum(rr)
+        alpha = (w_eff / (w_eff + half_life_k)) if w_eff > 0 else 0.0
+        raw_reader = float(rr["protected_score"]) if (r_count > 0 and rr.get("protected_score") is not None) else cohort_reader_mean
+        shrunk_reader = alpha * raw_reader + (1.0 - alpha) * cohort_reader_mean
+        composite = round(w_ai_floor * ai_score + w_max * shrunk_reader, 6)
         return (
             composite,
             round(ai_score, 6),
             r_count,
             str(e.get("published_at") or e.get("published_date") or ""),
-            str(e.get("article_id") or ""),
         )
 
-    # Sort ascending by article_id first so equal scores break ties deterministically (smaller ID first)
+    # Deterministic tie-breaking: smaller article_id first on exact ties
     active.sort(key=lambda e: str(e.get("article_id") or ""))
-    active.sort(key=lambda e: _rank_key(e)[:4], reverse=True)
+    active.sort(key=_rank_key, reverse=True)
 
     top_cutoff = max(1, math.ceil(n_active * top_pct))
     featured_cutoff = max(top_cutoff, math.ceil(n_active * featured_pct))
@@ -140,27 +158,34 @@ def apply_dynamic_ranking(
     top_count = 0
     featured_count = 0
     for idx, e in enumerate(active, start=1):
+        ai_score = float(e.get("overall_score") or 0.0)
         e["rank"] = idx
         e["rank_total"] = n_active
         e["rank_percentile"] = round((idx / n_active) * 100.0, 2)
-        if idx <= top_cutoff:
+        e["tier_badge_mode"] = "small_sample" if small_sample_calibrated else "percentile"
+
+        if idx <= top_cutoff and ai_score >= min_ai_top:
             e["tier"] = "Top"
             top_count += 1
-        elif idx <= featured_cutoff:
+        elif idx <= featured_cutoff and ai_score >= min_ai_featured:
             e["tier"] = "Featured"
             featured_count += 1
         else:
             e["tier"] = "Standard"
 
-    # Reorder entries list in-place: active papers in dynamic rank order, then retracted papers
     retracted.sort(key=lambda e: str(e.get("published_at") or ""), reverse=True)
     entries[:] = active + retracted
 
     return {
-        "ai_weight": round(w_ai, 4),
-        "reader_weight": round(w_reader, 4),
+        "ai_weight_asymptotic": round(w_ai_floor, 4),
+        "max_reader_weight": round(w_max, 4),
+        "reader_weight_half_life": half_life_k,
         "top_percentile": top_pct,
         "featured_percentile": featured_pct,
+        "min_ai_score_for_top": min_ai_top,
+        "min_ai_score_for_featured": min_ai_featured,
+        "min_papers_for_top_percentile": min_papers_top_pct,
+        "small_sample_calibrated": small_sample_calibrated,
         "active_count": n_active,
         "top_count": top_count,
         "featured_count": featured_count,
@@ -719,7 +744,14 @@ def render_article_landing_html(
         <span class="badge badge-autonomy">{e(entry['autonomy_level'])}</span>
         <span class="badge badge-id">⚖️ {e(cp.get('paper_license', ''))}</span>
         <span class="badge badge-ai-native" title="AI-Readability Score {ai_score}/100 ({e(ai_fmts)})">🤖 {e(ai_tier)} ({ai_score})</span>
-        {f'<span class="badge badge-top" data-zh="🏆 Top (前 1%)" data-en="🏆 Top (Top 1%)">🏆 Top (前 1%)</span>' if entry.get('tier') == 'Top' else (f'<span class="badge badge-featured" data-zh="★ 精选 (前 20%)" data-en="★ Featured (Top 20%)">★ 精选 (前 20%)</span>' if entry.get('tier') == 'Featured' else '')}
+        {
+          (f'<span class="badge badge-top" data-zh="🏆 榜首 (#{entry.get("rank", 1)})" data-en="🏆 #1 Ranked">🏆 榜首 (#{entry.get("rank", 1)})</span>'
+           if entry.get('tier_badge_mode') == 'small_sample'
+           else '<span class="badge badge-top" data-zh="🏆 Top (前 1%)" data-en="🏆 Top (Top 1%)">🏆 Top (前 1%)</span>')
+          if entry.get('tier') == 'Top'
+          else ('<span class="badge badge-featured" data-zh="★ 精选 (前 15%)" data-en="★ Featured (Top 15%)">★ 精选 (前 15%)</span>'
+                if entry.get('tier') == 'Featured' else '')
+        }
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
       </div>
       {abstract_callout_html}
