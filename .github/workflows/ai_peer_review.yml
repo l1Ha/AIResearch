@@ -42,9 +42,10 @@ jobs:
         id: detect
         run: |
           cd pr_tree
-          SUB_DIR=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" -- submissions/ \
+          # 三点差 (base...head): 相对分叉点的变化。两点差会把"main 上比分支多出的文件"也算成 PR 改的
+          SUB_DIR=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" -- submissions/ \
             | awk -F'/' 'NF>=2 {print $1"/"$2}' | sort -u | head -n 1)
-          NON_SUB_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" \
+          NON_SUB_FILES=$(git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
             | grep -v '^submissions/' || true)
           cd ..
           mkdir -p /tmp/submission_audit_bundle
