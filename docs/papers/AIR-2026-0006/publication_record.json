@@ -1,0 +1,356 @@
+{
+  "article_id": "AIR-2026-0006",
+  "status": "published",
+  "version": 1,
+  "published_at": "2026-12-26T02:50:41Z",
+  "published_date": "2026-12-26",
+  "updated_at": "2026-12-26T02:50:41Z",
+  "source_submission": "2026-12-generalmodule-gpu-backends",
+  "pr_number": 12,
+  "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "manuscript_sha256": "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52",
+  "copyright": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "https://github.com/l1Ha/QuantumGeneralModule",
+  "data_url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-26T02:50:41Z",
+      "manuscript_sha256": "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    }
+  ],
+  "corrigenda": [],
+  "retraction": null,
+  "metadata": {
+    "title": "GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "author_type": "human",
+        "role": "Corresponding Author / Project Supervision",
+        "corresponding": true,
+        "equal_contribution": false,
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China",
+        "credit_roles": [
+          "Conceptualization",
+          "Supervision",
+          "Resources"
+        ]
+      },
+      {
+        "name": "ZCode Research Agent",
+        "author_type": "ai",
+        "role": "AI Research Agent (GPU back-end implementation, verification, benchmarking, manuscript drafting)",
+        "model": "GLM-5.4",
+        "equal_contribution": false,
+        "affiliation": "ZCode Agent Harness",
+        "credit_roles": [
+          "Software",
+          "Investigation",
+          "Validation",
+          "Formal analysis",
+          "Visualization",
+          "Writing - Original Draft"
+        ]
+      }
+    ],
+    "funding": "",
+    "competing_interests": "The corresponding author, LI Hao, owns the GitHub repository that hosts AIResearch (l1Ha/AIResearch), the journal to which this manuscript is submitted; the authors declare no other competing interests.",
+    "acknowledgments": "",
+    "autonomy_level": "L2-CoScientist",
+    "discipline": "Computational Physics",
+    "keywords": [
+      "GPU computing",
+      "Fortran",
+      "cuFFT",
+      "cuBLAS",
+      "OpenACC",
+      "quantum dynamics",
+      "split-operator method",
+      "benchmarking",
+      "reproducibility"
+    ],
+    "abstract": "GeneralModule is a Fortran 2008 library for quantum-dynamics simulation with no external dependencies. We describe how three GPU back-ends — cuFFT for one- and two-dimensional FFTs, cuBLAS for applying sum-of-products (SOP) Hamiltonians, and hand-written OpenACC kernels for a device-resident split-operator propagator — were added behind the existing APIs without changing the default gfortran build, and how every device path is compared against a forced host path inside the ordinary regression suite. Dispatch is explicit (a compile-time constant, a runtime device probe and a size threshold, with an override argument used by the tests), and in non-GPU builds the back-end modules compile to fallback shells that return an error status instead of silently doing nothing. All 623 assertions pass in five build configurations, from serial gfortran to two GPU builds; an earlier GPU regression also passed while another job was using the GPU. Benchmarks were taken on a shared A100 node under a protocol that records the state of the GPU and the node with every timing, and are published as a machine-readable metrics file with raw logs and SHA-256 fingerprints. For a 128³ grid the cuBLAS path applies an eight-term SOP operator in 5.52 ms (2041 GF/s including host–device transfers), 196 times faster than 32 OpenMP threads on the 192-core EPYC host; the individual GEMM kernels reach 8.7–9.3 TF/s, 89–95% of the device's FP64 peak. The main scientific lesson is a catalogue of fourteen silent or misleading failures met on the way — a wrong predefined macro, host statements inside data regions, a data clause that drops its copy-in, argument-order conventions, a mis-mapped OpenACC loop, dead-code-eliminated benchmarks, an out-of-bounds write and an undefined status argument in pre-existing or freshly written code, and an OpenMP oversubscription pathology in which a test that needs 0.8 s serially did not finish in 22 minutes — each with the check that detects it. Two of them were found by the observers of the first end-to-end benchmark run of code that had already passed the full regression suite. Two earlier performance claims of this project are retracted as artefacts of these failures.",
+    "paper_file": "paper.md",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "https://github.com/l1Ha/QuantumGeneralModule",
+      "data_url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "python",
+        "bibtex",
+        "yaml"
+      ],
+      "description": "Source code repository of the library (Fortran sources, GPU back-ends, benchmark programs and the manuscript's rendering pipeline); machine-readable benchmark metrics (benchmarks/metrics.json), flat results table (benchmarks/results.csv), JSON Schema (benchmarks/metrics.schema.json) and raw benchmark/regression logs with node and GPU state files (benchmarks/results/)",
+      "license": "MIT (code); CC-BY-4.0 (benchmark data: benchmarks/results, metrics.json, results.csv)"
+    },
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "ZCode agent harness (model: GLM-5.4)",
+      "human_intervention": "Human author LI Hao set the objectives of the work (iterate the library until no room for improvement is left, run all heavy computation on the server and attend to hardware-utilisation efficiency), provided the compute environment (a shared A100 node) and requested the preparation and submission of this manuscript. The ZCode AI agent implemented the GPU back-ends and their fixes, designed and ran the regression suites and benchmark sessions on the server, built the metrics pipeline, assembled the figures and drafted the manuscript. The human author had not reviewed the manuscript line by line at the time of submission.",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-generalmodule-gpu-backends",
+    "title": "GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed",
+    "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "658c8742397acc438b3dd993a8bb98ff37a9d5affbbd1f90b9a20e47cfce5e52",
+    "paper_file": "paper.md",
+    "paper_format": "md",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "author_type": "human",
+        "role": "Corresponding Author / Project Supervision",
+        "corresponding": true,
+        "equal_contribution": false,
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China",
+        "credit_roles": [
+          "Conceptualization",
+          "Supervision",
+          "Resources"
+        ]
+      },
+      {
+        "name": "ZCode Research Agent",
+        "author_type": "ai",
+        "role": "AI Research Agent (GPU back-end implementation, verification, benchmarking, manuscript drafting)",
+        "model": "GLM-5.4",
+        "equal_contribution": false,
+        "affiliation": "ZCode Agent Harness",
+        "credit_roles": [
+          "Software",
+          "Investigation",
+          "Validation",
+          "Formal analysis",
+          "Visualization",
+          "Writing - Original Draft"
+        ]
+      }
+    ],
+    "discipline": "Computational Physics",
+    "autonomy_level": "L2-CoScientist",
+    "keywords": [
+      "GPU computing",
+      "Fortran",
+      "cuFFT",
+      "cuBLAS",
+      "OpenACC",
+      "quantum dynamics",
+      "split-operator method",
+      "benchmarking",
+      "reproducibility"
+    ],
+    "reviewed_at": "2026-12-26T02:50:41Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.94,
+    "decision": "Accept",
+    "tier": "Featured",
+    "applied_caps": [],
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 8.9,
+        "rationale": "篇幅 58544 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=有。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 9.3,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/QuantumGeneralModule`，数据链接: `https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 8.5,
+        "rationale": "结合正文深度（58544 字符、6 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 9.0,
+        "rationale": "检出 10 张数据表、6 幅图表、374 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.9,
+        "rationale": ".md 格式提交，26 个章节标题，20 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed》（Computational Physics，.md）全文约 58544 字符，包含 41 处公式/符号、10 张表格、6 幅图表、374 处定量数值及 20 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/QuantumGeneralModule`，数据链接: `https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `658c8742397acc43...`，检出引用/BibTeX 20 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/QuantumGeneralModule`，数据链接: `https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json`）。",
+    "strengths": [
+      "稿件篇幅与章节结构完整（约 58544 字符，26 个主要章节，41 处公式/符号推导）。",
+      "定量证据密度充分（检出 374 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "文献引用与前人工作署名清晰（检出 20 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, csv, python, bibtex, yaml，AI 可读评级：AI-Native）。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+    ],
+    "questions_for_authors": [
+      "文中核心定量结果（共检出 374 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/QuantumGeneralModule` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "https://github.com/l1Ha/QuantumGeneralModule",
+      "data_url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json",
+      "machine_readable_links_count": 3,
+      "detected_machine_formats": [
+        "json",
+        "csv"
+      ],
+      "description": "Source code repository of the library (Fortran sources, GPU back-ends, benchmark programs and the manuscript's rendering pipeline); machine-readable benchmark metrics (benchmarks/metrics.json), flat results table (benchmarks/results.csv), JSON Schema (benchmarks/metrics.schema.json) and raw benchmark/regression logs with node and GPU state files (benchmarks/results/)",
+      "checks": [
+        {
+          "url": "https://github.com/l1Ha/QuantumGeneralModule",
+          "final_url": "https://github.com/l1Ha/QuantumGeneralModule",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.6752,
+          "preview": "GitHub Repo: l1Ha/QuantumGeneralModule\nDescription: Modern Fortran 2008 & Python Quantum Dynamics Algorithm Library (AMO Physics, Sinc-DVR, Split-Operator, HHG, Ultrafast Optics, Non-adiabatic Dynamics)\nPrimary Language: Fortran | License: MIT | Default Branch: main\nStars: 0 | Last Pushed: 2026-12-26T01:41:21Z\nREADME Excerpt:\n# GeneralModule: 现代量子动力学通用算法库 (Fortran 2008 / Python)\n\n[![CI](https://github.com/l1Ha/QuantumGeneralModule/actions/workflows/ci.yml/badge.svg)](https://github.com/l1Ha/QuantumGeneralModule/actions/workflows/ci.yml)\n[![Fortran 2008](https://img.shields.io/badge/Fortran-2008-734f96.svg)](https://fortran-lang.org/)\n[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/)\n[![Tests: 623/623 Pass](https://img.shields.io/badge/Tests-623%2F623%20Pass%20(100%25)-brightgreen.svg)](tests/)\n[![Literature: 42 Topics](https://img.shields.io/badge/Literature-46%20Topics%20(PRL%2FPRA%2FRMP%2FScience%2FNature)-blue.svg)](LITERATURE.md)\n\n`GeneralModule` 是一个面向超快强场物理、分子光物理、前沿量子散射与表面动力学模拟的现代化通用科学计算算法库。该库遵循严格的 **Fortran 2008 规范**，具备高数值精度、零外部动态库强依赖、模块化架构与出色的 AI Agent 友好性。\n\n---\n\n## 🌟 核心特性\n\n1. **零外部库依赖 (Zero External Dependencies)**\n   - 内部集成高精度 Householder QL 实对称矩阵本征求解器、Gauss-Jordan 全主元实/复方阵求逆与 Cooley-Tukey 1D/2D 快速傅里叶变换（FFT）。\n   - 纯 Fortran 自包含样条插值、Lindblad 主方程、Krotov 最优控制、通用多通道定态密耦（Johnson Log-Derivative）、外场多基组散射、各向异性偶极耦合、超冷光缔合速率、少体 Efimov 物理、低维光晶格 CIR、自电离 Fano/CCR、交叉电磁场、三原子反应 PES、旋量 BEC 自旋动力学、三原子超球面反应动力学、偶极量子液滴 LHY、强场非顺序双电离 (NSDI)、磁/光 Feshbach 束缚态、阿秒瞬态吸收光谱 (ATAS)、双色反向圆偏振 PECD、超冷极性分子偶极遮蔽、里德堡原子阻塞、2D 表面量子散射与 SAR、气-固催化 Eley-Rideal 反应、金属表面非绝热电子摩擦 (GLE)、掠入射快原子衍射 (GIFAD)、冷离子-中性原子杂化极化散射、Tully 最少开关表面跳跃 (FSSH)、强场分子定向与超转子动力学、光晶格 Bose-Hubbard 映射、反应路径哈密顿量 (RPH/CVT)、相对论径向狄拉克方程、共振非弹性 X 射线散射 (RIXS) 以及亚稳态原子碰撞潘宁电离与缔合电离 (Penning & Associative Ionization) 求解器，无需强制链接外部 LAPACK/BLAS 或 FFTW，开箱即用。\n2. **现代 Fortran 2008 标准设计**\n   - 统一强类型参数定义（`real(dp) => real64`）。\n   - 纯函数（`pure function`）与显式 `intent(in/out/inout)` 契约，杜绝隐式全局变量副作用。\n3. **AI 友好型结构化接口 (AI-Friendly)**\n   - 算法模块支持统一顶层聚合入口：`use general_module`。\n   - 参数配置采用清晰的派生类型（Derived Types，如 `pulse_config_t`, `surface_lattice_t`, `i",
+          "error": "",
+          "field": "code_url",
+          "valid_format": true,
+          "detected_format": ""
+        },
+        {
+          "url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+          "final_url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.3317,
+          "preview": "Title: QuantumGeneralModule/benchmarks/results at main · l1Ha/QuantumGeneralModule · GitHub\nExcerpt: QuantumGeneralModule/benchmarks/results at main · l1Ha/QuantumGeneralModule · GitHub Skip to content <link crossorigin=\"anonymous\" media=\"all\" rel=\"stylesheet\" href=\"https://github.githubassets.com/assets/7207.110f4",
+          "error": "",
+          "field": "data_url",
+          "valid_format": true,
+          "detected_format": ""
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1262,
+          "preview": "{\n  \"schema_version\": \"1.0\",\n  \"title\": \"GeneralModule GPU / performance benchmark metrics\",\n  \"generated_at_utc\": \"2026-12-26T01:41:02Z\",\n  \"generator\": \"benchmarks/build_metrics.py (assembles raw benchmark logs; no measurement logic)\",\n  \"units\": {\n    \"time\": \"millisecond unless the key says otherwise\",\n    \"gflops\": \"1e9 floating-point operations per second\"\n  },\n  \"license\": {\n    \"this_file_and_raw_logs\": \"CC-BY-4.0 (LICENSE-DATA.md)\",\n    \"code\": \"MIT (LICENSE)\"\n  },\n  \"provenance\": {\n    \"code_repository\": \"https://github.com/l1Ha/QuantumGeneralModule\",\n    \"code_commit\": \"eead744b531258beeb389f3057fe80065232035e\",\n    \"benchmark_script\": \"benchmarks/run_server_benchmarks.sh\",\n    \"benchmark_date_utc\": \"2026-12-25T16:59:45Z\",\n    \"gpu\": {\n      \"name\": \"NVIDIA A100-SXM4-40GB\",\n      \"driver_version\": \"610.57.04\",\n      \"memory.total [MiB]\": \"40960 MiB\",\n      \"clocks.max.sm [MHz]\": \"1410 MHz\",\n      \"compute_cap\": \"8.0\"\n    },\n    \"cpu\": {\n      \"CPU(s)\": \"192\",\n      \"Model name\": \"AMD EPYC 9654 96-Core Processor\",\n      \"Thread(s) per core\": \"1\",\n      \"CPU(s) scaling MHz\": \"79%\",\n      \"CPU max MHz\": \"3709.3569\",\n      \"CPU min MHz\": \"1500.0000\",\n      \"NUMA node(s)\": \"2\"\n    },\n    \"software\": {\n      \"nvfortran\": \"NVIDIA Compilers and Tools Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.\",\n      \"gfortran\": \"GNU Fortran (GCC) 14.3.1 20251022 (Red Hat 14.3.1-4)\",\n      \"nvfortran_version\": \"nvfortran 25.5 (NVIDIA HPC SDK 25.5, user install)\",\n      \"node_gfortran\": \"GNU Fortran (GCC) 14.3.1\",\n      \"note\": \"local_* regression logs were produced on a 20-core workstation; server logs on the A100 node\",\n      \"local_gfortran\": \"GNU Fortran (Ubuntu 11.4.0) 11.4.0\"\n    },\n    \"gpu_state\": {\n      \"acc_access:gpu_state_before\": \"gpu_utilization_percent=0 other_compute_processes=0 load1=186.13 (idle)\",\n      \"after:gpu_state_after\": \"gpu_utilization_percent=0 other_compute_processes=0 load1=186.13\",\n      \"bench_gpu:gpu_state_before\": ",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1286,
+          "preview": "section,variant,size,metric,value,unit\r\nsop_apply_3d,call,6x6x6,points,216,count\r\nsop_apply_3d,call,6x6x6,terms,8,count\r\nsop_apply_3d,call,6x6x6,gflop_per_call,5.4e-05,count\r\nsop_apply_3d,call,6x6x6,device_cublas_ms,0.2101,ms\r\nsop_apply_3d,call,6x6x6,device_cublas_gflops,0.26,GF/s\r\nsop_apply_3d,call,6x6x6,rel_diff_device_vs_host,2.89e-16,1\r\nsop_apply_3d,call,6x6x6,host_serial_nvfortran_ms,0.0151,ms\r\nsop_apply_3d,call,6x6x6,device_acc_fallback_ms,0.2419,ms\r\nsop_apply_3d,call,6x6x6,device_acc_fallback_gflops,0.23,GF/s\r\nsop_apply_3d,call,6x6x6,host_gfortran_openmp32_ms,0.5,ms\r\nsop_apply_3d,call,6x6x6,host_gfortran_openmp32_gflops,0.11,GF/s\r\nsop_apply_3d,call,6x6x6,host_gfortran_1thread_ms,0.1,ms\r\nsop_apply_3d,call,6x6x6,host_gfortran_1thread_gflops,0.54,GF/s\r\nsop_apply_3d,call,6x6x6,host_nvfortran_openmp32_ms,0.4932,ms\r\nsop_apply_3d,call,6x6x6,host_nvfortran_openmp32_gflops,0.11,GF/s\r\nsop_apply_3d,call,6x6x6,speedup_cublas_vs_gfortran_openmp32,2.38,1\r\nsop_apply_3d,call,6x6x6,speedup_cublas_vs_host_serial_nvfortran,0.072,1\r\nsop_apply_3d,call,8x8x8,points,512,count\r\nsop_apply_3d,call,8x8x8,terms,8,count\r\nsop_apply_3d,call,8x8x8,gflop_per_call,0.000172,count\r\nsop_apply_3d,call,8x8x8,device_cublas_ms,0.2026,ms\r\nsop_apply_3d,call,8x8x8,device_cublas_gflops,0.85,GF/s\r\nsop_apply_3d,call,8x8x8,rel_diff_device_vs_host,2.86e-16,1\r\nsop_apply_3d,call,8x8x8,host_serial_nvfortran_ms,0.0455,ms\r\nsop_apply_3d,call,8x8x8,device_acc_fallback_ms,0.2485,ms\r\nsop_apply_3d,call,8x8x8,device_acc_fallback_gflops,0.69,GF/s\r\nsop_apply_3d,call,8x8x8,host_gfortran_openmp32_ms,0.4,ms\r\nsop_apply_3d,call,8x8x8,host_gfortran_openmp32_gflops,0.43,GF/s\r\nsop_apply_3d,call,8x8x8,host_gfortran_1thread_ms,0.3,ms\r\nsop_apply_3d,call,8x8x8,host_gfortran_1thread_gflops,0.57,GF/s\r\nsop_apply_3d,call,8x8x8,host_nvfortran_openmp32_ms,0.3667,ms\r\nsop_apply_3d,call,8x8x8,host_nvfortran_openmp32_gflops,0.47,GF/s\r\nsop_apply_3d,call,8x8x8,speedup_cublas_vs_gfortran_openmp32,1.974,1\r\nsop_apply_3d,call,8x8x8,speedup_cublas_",
+          "error": "",
+          "field": "structured_data_url",
+          "valid_format": true,
+          "detected_format": "csv"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1248,
+          "preview": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json\",\n  \"title\": \"GeneralModule benchmark metrics\",\n  \"description\": \"Schema for benchmarks/metrics.json, produced by benchmarks/build_metrics.py from the raw logs written by benchmarks/run_server_benchmarks.sh. Every numerical value is copied from a raw log; nothing is interpolated or estimated. Times are milliseconds unless the key says otherwise.\",\n  \"type\": \"object\",\n  \"required\": [\n    \"schema_version\",\n    \"generated_at_utc\",\n    \"units\",\n    \"provenance\",\n    \"dispatch_thresholds\"\n  ],\n  \"properties\": {\n    \"schema_version\": {\n      \"type\": \"string\",\n      \"const\": \"1.0\"\n    },\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"generated_at_utc\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    },\n    \"generator\": {\n      \"type\": \"string\"\n    },\n    \"units\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"time\": {\n          \"type\": \"string\"\n        },\n        \"gflops\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"license\": {\n      \"type\": \"object\",\n      \"description\": \"Licences of the repository this file belongs to: the metrics file and the raw logs are CC-BY-4.0, the code is MIT.\",\n      \"properties\": {\n        \"this_file_and_raw_logs\": {\n          \"type\": \"string\"\n        },\n        \"code\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"provenance\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"code_repository\",\n        \"node_state\",\n        \"raw_results_dir\",\n        \"raw_file_sha256\"\n      ],\n      \"properties\": {\n        \"code_repository\": {\n          \"type\": \"string\",\n          \"format\": \"uri\"\n        },\n        \"code_commit\": {\n          \"type\": [\n            \"string\",\n            \"null\"\n          ],\n          \"description\": \"Git commit of the benchmarked source; null if not recorded.\"\n        },\n        \"benchmark_script\": {\n          \"",
+          "error": "",
+          "field": "schema_or_api_url",
+          "valid_format": true,
+          "detected_format": "json"
+        }
+      ]
+    },
+    "ai_readiness": {
+      "score": 100,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": true,
+      "has_metrics_url": true,
+      "has_structured_data_url": true,
+      "has_schema_or_api_url": true,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "python",
+        "bibtex",
+        "yaml"
+      ],
+      "recommendations": []
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "https://github.com/l1Ha/QuantumGeneralModule",
+      "data_url": "https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json"
+    }
+  }
+}
