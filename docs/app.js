@@ -36,7 +36,7 @@
       statTotal: "已录用发表论文",
       statAvg: "平均审稿综合得分",
       statCode: "附可核验代码/数据链接比例",
-      statThreshold: "录用分数线 / 精选线",
+      statThreshold: "录用线 / 动态 Top·精选",
       searchPlaceholder: "搜索论文标题、摘要、关键词、AI模型、SHA-256 或刊号 (按 / 快捷聚焦，如 AIR-2026-0001)...",
       optAllDisciplines: "全部学科领域",
       optAllAutonomy: "全部自主等级",
@@ -46,8 +46,10 @@
       optAllLicenses: "全部版权协议",
       optAllFormats: "全部格式",
       optAllTier: "全部录用论文",
-      optFeaturedOnly: "仅看精选论文 (≥ 8.5)",
-      optSortScore: "按综合评分从高到低",
+      optTopOnly: "🏆 仅看 Top (前 1%)",
+      optFeaturedOnly: "★ 精选及以上 (前 20%)",
+      optSortRank: "动态综合排名 (AI:读者 1:1)",
+      optSortScore: "按 AI 审稿评分排序",
       optSortReader: "按读者防刷分评分排序",
       optSortDate: "按发表时间最新优先",
       optSortRepro: "按可复现性评分排序",
@@ -75,7 +77,8 @@
       overallLabel: "AI 审稿综合评分",
       publishedOn: "发表于",
       reviewerStamp: "审阅模型",
-      featuredBadge: "★ 精选论文 (Featured)",
+      topBadge: "🏆 Top (前 1%)",
+      featuredBadge: "★ 精选 (前 20%)",
       verifiedBadge: "✓ 附已核验代码/数据链接",
       retractedBadge: "⚠️ 已撤稿 (RETRACTED)",
       countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
@@ -125,7 +128,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       statTotal: "Published Articles",
       statAvg: "Mean Review Score",
       statCode: "Verified Code/Data Rate",
-      statThreshold: "Accept / Featured Cutoffs",
+      statThreshold: "Accept / Dynamic Tiers",
       searchPlaceholder: "Search title, abstract, keywords, AI model, SHA-256, or ID (press / to focus, e.g. AIR-2026-0001)...",
       optAllDisciplines: "All Disciplines",
       optAllAutonomy: "All Autonomy Levels",
@@ -135,7 +138,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       optAllLicenses: "All Licenses",
       optAllFormats: "All Formats",
       optAllTier: "All Accepted Papers",
-      optFeaturedOnly: "Featured Only (≥ 8.5)",
+      optTopOnly: "🏆 Top Only (Top 1%)",
+      optFeaturedOnly: "★ Featured & Top (Top 20%)",
+      optSortRank: "Dynamic Rank (1:1 AI & Reader)",
       optSortScore: "Sort by AI Review Score",
       optSortReader: "Sort by Reader Rating",
       optSortDate: "Sort by Most Recent",
@@ -164,7 +169,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       overallLabel: "AI Peer-Review Score",
       publishedOn: "Published",
       reviewerStamp: "Reviewer",
-      featuredBadge: "★ Featured",
+      topBadge: "🏆 Top (Top 1%)",
+      featuredBadge: "★ Featured (Top 20%)",
       verifiedBadge: "✓ Verified Code/Data Link",
       retractedBadge: "⚠️ RETRACTED",
       countTpl: (shown, total) => `Showing ${shown} / ${total}`,
@@ -845,6 +851,84 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     }
   }
 
+  function recomputeDynamicRanking(papers) {
+    // 1:1 weighted blend of AI score and protected reader score (strictly internal for ranking & dynamic Top 1% / Featured 20% tiers — never displayed)
+    const rCfg = catalog?.journal?.ranking || {};
+    const wAiRaw = Number(rCfg.ai_weight ?? 0.5);
+    const wReaderRaw = Number(rCfg.reader_weight ?? 0.5);
+    const wSum = wAiRaw + wReaderRaw > 0 ? wAiRaw + wReaderRaw : 1.0;
+    const wAi = wAiRaw / wSum;
+    const wReader = wReaderRaw / wSum;
+    const topPct = Number(rCfg.top_percentile ?? 0.01);
+    const featuredPct = Number(rCfg.featured_percentile ?? 0.2);
+
+    const active = [];
+    for (const p of papers || []) {
+      if (p.status === "retracted") {
+        p.rank = null;
+        p.rank_total = 0;
+        p.rank_percentile = null;
+        p.tier = "Retracted";
+      } else {
+        active.push(p);
+      }
+    }
+    const n = active.length;
+    if (n === 0) return;
+
+    const ratedScores = [];
+    for (const p of active) {
+      const rr = p.reader_ratings || {};
+      if (Number(rr.count || 0) > 0 && rr.protected_score !== null && rr.protected_score !== undefined) {
+        ratedScores.push(Number(rr.protected_score));
+      }
+    }
+    const priorMean = Number(active[0]?.reader_ratings?.prior_mean ?? 7.5);
+    let imputedReaderMean;
+    if (ratedScores.length >= 2) {
+      imputedReaderMean = ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length;
+    } else if (ratedScores.length === 1) {
+      imputedReaderMean = (ratedScores[0] + priorMean) / 2.0;
+    } else {
+      imputedReaderMean = active.reduce((a, p) => a + Number(p.overall_score || 0), 0) / n;
+    }
+
+    const scored = active.map((p) => {
+      const aiScore = Number(p.overall_score || 0);
+      const rr = p.reader_ratings || {};
+      const rCount = Number(rr.count || 0);
+      const effReader = rCount > 0 && rr.protected_score != null ? Number(rr.protected_score) : imputedReaderMean;
+      const composite = Math.round((wAi * aiScore + wReader * effReader) * 1e6) / 1e6;
+      return { p, composite, aiScore, rCount, pubAt: String(p.published_at || p.published_date || ""), id: String(p.article_id || "") };
+    });
+
+    scored.sort(
+      (a, b) =>
+        b.composite - a.composite ||
+        b.aiScore - a.aiScore ||
+        b.rCount - a.rCount ||
+        b.pubAt.localeCompare(a.pubAt) ||
+        a.id.localeCompare(b.id)
+    );
+
+    const topCutoff = Math.max(1, Math.ceil(n * topPct));
+    const featuredCutoff = Math.max(topCutoff, Math.ceil(n * featuredPct));
+
+    scored.forEach((item, idx) => {
+      const rank = idx + 1;
+      item.p.rank = rank;
+      item.p.rank_total = n;
+      item.p.rank_percentile = Math.round((rank / n) * 10000) / 100;
+      if (rank <= topCutoff) {
+        item.p.tier = "Top";
+      } else if (rank <= featuredCutoff) {
+        item.p.tier = "Featured";
+      } else {
+        item.p.tier = "Standard";
+      }
+    });
+  }
+
   function renderStats(papers, journalMeta) {
     const active = papers.filter((p) => p.status !== "retracted");
     document.getElementById("stat-total").textContent = String(active.length);
@@ -855,7 +939,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       document.getElementById("stat-code-rate").textContent = `${Math.round((verifiedCount / active.length) * 100)}%`;
     }
     if (journalMeta) {
-      document.getElementById("stat-threshold").textContent = `${journalMeta.accept_threshold} / ${journalMeta.featured_threshold}`;
+      const topP = Math.round(Number(journalMeta.ranking?.top_percentile ?? 0.01) * 100);
+      const featP = Math.round(Number(journalMeta.ranking?.featured_percentile ?? 0.2) * 100);
+      document.getElementById("stat-threshold").textContent = `≥ ${journalMeta.accept_threshold} · Top ${topP}% / ${featP}%`;
     }
   }
 
@@ -921,7 +1007,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       if (auto !== "ALL" && p.autonomy_level !== auto) return false;
       if (lic !== "ALL" && (p.copyright?.paper_license || "") !== lic) return false;
       if (fmt !== "ALL" && (p.manuscript_format || "md").toLowerCase() !== fmt) return false;
-      if (tier === "FEATURED" && p.tier !== "Featured") return false;
+      if (tier === "TOP" && p.tier !== "Top") return false;
+      if (tier === "FEATURED" && p.tier !== "Top" && p.tier !== "Featured") return false;
       if (codeOnly && !p.code_verified) return false;
       if (aiDataOnly && !(p.ai_readiness?.tier === "AI-Native" || p.ai_readiness?.has_machine_data_link)) return false;
       if (q) {
@@ -944,6 +1031,11 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     });
 
     filtered.sort((a, b) => {
+      if (sortBy === "rank_desc") {
+        const ra = a.rank != null ? Number(a.rank) : 999999;
+        const rb = b.rank != null ? Number(b.rank) : 999999;
+        return ra - rb || b.overall_score - a.overall_score;
+      }
       if (sortBy === "reader_desc") {
         // Rank established (>=3 ratings) papers above provisional (<3) ones, then by protected Bayesian score
         const ca = Number(a.reader_ratings?.count || 0) >= Number(a.reader_ratings?.min_votes_for_established || 3) ? 1 : 0;
@@ -1033,7 +1125,19 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
                 ${aiBadgeHtml}
                 ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
                 ${p.code_verified ? `<span class="badge badge-verified">${t("verifiedBadge")}</span>` : ""}
-                ${p.tier === "Featured" ? `<span class="badge badge-featured">${t("featuredBadge")}</span>` : ""}
+                ${
+                  p.tier === "Top"
+                    ? `<span class="badge badge-top" title="${L(
+                        `动态综合排名前 1%（当前第 ${p.rank || 1}/${p.rank_total || allPapers.length} 篇；AI 与读者评分 1:1 实时更新）`,
+                        `Dynamic Top 1% (Rank #${p.rank || 1}/${p.rank_total || allPapers.length}; 1:1 AI & reader rating)`
+                      )}">${t("topBadge")}</span>`
+                    : p.tier === "Featured"
+                    ? `<span class="badge badge-featured" title="${L(
+                        `动态综合排名前 20%（当前第 ${p.rank || 1}/${p.rank_total || allPapers.length} 篇；AI 与读者评分 1:1 实时更新）`,
+                        `Dynamic Top 20% (Rank #${p.rank || 1}/${p.rank_total || allPapers.length}; 1:1 AI & reader rating)`
+                      )}">${t("featuredBadge")}</span>`
+                    : ""
+                }
                 <span style="font-size:12px;color:var(--ink-muted)">${t("publishedOn")} ${escapeHtml(p.published_date)}</span>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
@@ -1197,6 +1301,13 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
             ? `<span class="badge ${p.ai_readiness.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">🤖 ${escapeHtml(
                 p.ai_readiness.tier
               )} (${Number(p.ai_readiness.score || 0)}/100)</span>`
+            : ""
+        }
+        ${
+          p.tier === "Top"
+            ? `<span class="badge badge-top">${t("topBadge")}</span>`
+            : p.tier === "Featured"
+            ? `<span class="badge badge-featured">${t("featuredBadge")}</span>`
             : ""
         }
         <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
@@ -1991,8 +2102,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
         <div class="review-callout" style="font-size:12.5px;margin-top:14px">
           ${L(
-            "<strong>🛡️ 七重防恶意刷分保护机制：</strong>① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；⑤ <strong>鲁棒统计聚合</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑 + 满 3 评正式解锁排序，且与官方 AI 同行评审分严格隔离）。",
-            "<strong>🛡️ Seven-Layer Anti-Abuse Protections:</strong> (1) <strong>Unforgeable 1-vote upsert</strong> via GitHub numeric ID or server-salted IP HMAC (immune to incognito/cookie clears); (2) <strong>Sybil &amp; bot defense</strong> (GitHub blocks bots and accounts &lt; 30 days old with tiered trust weights; gateway enforces single-use SHA-256 Proof-of-Work + honeypot + per-IP &amp; /24 subnet rate limits); (3) <strong>Author COI self-rating block</strong>; (4) <strong>Gibberish &amp; copy-paste collusion filter</strong> (3-gram Jaccard ≥ 0.85); (5) <strong>Robust aggregation</strong> (MAD outlier &amp; burst dampening + Bayesian prior smoothing + isolated from official AI review scores)."
+            "<strong>🛡️ 七重防恶意刷分保护机制：</strong>① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；⑤ <strong>鲁棒统计聚合与 1:1 动态排位</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯先验平滑；官方 AI 审稿分独立展示，综合排名按 AI:读者 1:1 动态定档 Top 前 1% / 精选前 20%，无读者评分暂按均分参与排名且不展示）。",
+            "<strong>🛡️ Seven-Layer Anti-Abuse Protections:</strong> (1) <strong>Unforgeable 1-vote upsert</strong> via GitHub numeric ID or server-salted IP HMAC (immune to incognito/cookie clears); (2) <strong>Sybil &amp; bot defense</strong> (GitHub blocks bots and accounts &lt; 30 days old with tiered trust weights; gateway enforces single-use SHA-256 Proof-of-Work + honeypot + per-IP &amp; /24 subnet rate limits); (3) <strong>Author COI self-rating block</strong>; (4) <strong>Gibberish &amp; copy-paste collusion filter</strong> (3-gram Jaccard ≥ 0.85); (5) <strong>Robust aggregation &amp; dynamic 1:1 ranking</strong> (MAD outlier &amp; burst dampening + Bayesian smoothing; official AI scores remain unchanged while dynamic Top 1% / Featured Top 20% tiers blend AI &amp; reader scores 1:1, imputing unrated papers at the mean for internal ranking only)."
           )}
         </div>
 
@@ -2174,9 +2285,10 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
 
         p.reader_ratings = res.reader_ratings;
+        recomputeDynamicRanking(allPapers);
         localStorage.setItem(`airesearch_rated_${p.article_id}`, new Date().toLocaleDateString());
         renderPapersList();
-        renderRatingsTab(p);
+        openPaperModal(p.article_id, "tab-ratings", false);
         const newStatus = document.getElementById("rr-status-msg");
         if (newStatus) {
           newStatus.style.color = "var(--green)";
@@ -2254,6 +2366,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       await probeRatingGateway();
       catalog = await loadCatalog();
       allPapers = catalog.papers || [];
+      recomputeDynamicRanking(allPapers);
       renderStats(allPapers, catalog.journal);
       populateDisciplineFilter(allPapers);
       applyLanguage();

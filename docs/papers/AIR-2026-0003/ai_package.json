@@ -90,7 +90,9 @@
   "peer_review": {
     "overall_score": 8.7,
     "decision": "Accept",
-    "tier": "Featured",
+    "tier": "Standard",
+    "rank": 4,
+    "rank_total": 6,
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
     "dimension_scores": {

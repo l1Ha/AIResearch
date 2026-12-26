@@ -294,6 +294,13 @@ body {
   color: var(--green);
 }
 
+.badge-top {
+  background: linear-gradient(135deg, #b91c1c, #d97706);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(185, 28, 28, 0.25);
+}
+
 .badge-featured {
   background: var(--gold-bg);
   color: var(--gold);
