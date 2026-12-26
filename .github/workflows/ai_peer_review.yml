@@ -57,22 +57,7 @@ jobs:
             mkdir -p "trusted_journal/$SUB_DIR"
             cp -R "pr_tree/$SUB_DIR/." "trusted_journal/$SUB_DIR/"
             cp -R "pr_tree/$SUB_DIR" "/tmp/submission_audit_bundle/submission_snapshot"
-            python3 -c '
-            import json, sys
-            non_sub = [x for x in sys.argv[4].splitlines() if x.strip()]
-            with open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8") as fh:
-                json.dump(
-                    {
-                        "found": True,
-                        "pr_number": int(sys.argv[1]),
-                        "sub_dir": sys.argv[2],
-                        "head_sha": sys.argv[3],
-                        "non_submission_files": non_sub,
-                    },
-                    fh,
-                    indent=2,
-                )
-            ' "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}" "$NON_SUB_FILES"
+            python3 -c 'import json, sys; non_sub = [x for x in sys.argv[4].splitlines() if x.strip()]; json.dump({"found": True, "pr_number": int(sys.argv[1]), "sub_dir": sys.argv[2], "head_sha": sys.argv[3], "non_submission_files": non_sub}, open("/tmp/submission_audit_bundle/pr_context.json", "w", encoding="utf-8"), indent=2)' "${{ github.event.pull_request.number }}" "$SUB_DIR" "${{ github.event.pull_request.head.sha }}" "$NON_SUB_FILES"
           fi
 
       - name: Step 1 - Validate Metadata, Author Email, Placeholders & Manuscript (*.md/*.pdf/*.docx)
