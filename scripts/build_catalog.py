@@ -259,15 +259,29 @@ def build_citations(
 
 
 def _render_static_md_inline(text: str) -> str:
-    # Protect inline code spans and inline LaTeX math BEFORE markdown bold/italic matching
-    code_tokens: list[str] = []
+    # 1. Protect inline code spans first so `$...$`, `*`, and literal HTML tags inside code stay untouched
+    code_tokens: list[tuple[str, str]] = []
 
     def _stash_code(m: re.Match[str]) -> str:
-        code_tokens.append(f"<code>{html.escape(m.group(1), quote=True)}</code>")
+        raw_code = m.group(1)
+        code_tokens.append((f"<code>{html.escape(raw_code, quote=True)}</code>", raw_code))
         return f"\x00CODE{len(code_tokens) - 1}\x00"
 
     raw = re.sub(r"`([^`]+)`", _stash_code, text)
 
+    # 1b. Protect inline images BEFORE math rendering so `$...$` or `<code>` never corrupt alt="..."
+    img_tokens: list[str] = []
+
+    def _stash_img(m: re.Match[str]) -> str:
+        plain_alt = re.sub(r"\x00CODE(\d+)\x00", lambda cm: code_tokens[int(cm.group(1))][1], m.group(1))
+        plain_alt = plain_alt.replace("$", "").strip()
+        src = html.escape(m.group(2).strip(), quote=True)
+        img_tokens.append(f'<img class="manuscript-figure" alt="{html.escape(plain_alt, quote=True)}" src="{src}" />')
+        return f"\x00IMG{len(img_tokens) - 1}\x00"
+
+    raw = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", _stash_img, raw)
+
+    # 2. Protect inline LaTeX math BEFORE HTML escaping & markdown emphasis matching
     math_tokens: list[str] = []
 
     def _stash_math(m: re.Match[str]) -> str:
@@ -278,7 +292,15 @@ def _render_static_md_inline(text: str) -> str:
     raw = re.sub(r"(?<!\\)\$([^$\n]+?)(?<!\\)\$", _stash_math, raw)
     raw = raw.replace(r"\*", "\x00AST\x00")
     s = html.escape(raw, quote=True)
-    s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img class="manuscript-figure" alt="\1" src="\2" />', s)
+
+    # 3. Restore strictly allowlisted, attribute-free inline typography tags (XSS-safe: zero attributes)
+    s = re.sub(
+        r"&lt;(/?(?:sup|sub|i|em|b|strong|u|small|s|del|mark|kbd))&gt;",
+        lambda m: f"<{m.group(1).lower()}>",
+        s,
+        flags=re.I,
+    )
+    s = re.sub(r"&lt;br\s*/?&gt;", "<br />", s, flags=re.I)
 
     link_tokens: list[str] = []
 
@@ -298,11 +320,12 @@ def _render_static_md_inline(text: str) -> str:
     s = re.sub(r"(^|[\s(])(https?://[^\s<)\]]+)", _stash_bare_url, s)
     s = re.sub(r"\[@([^\]]+)\]", r'<span class="badge badge-id">[\1]</span>', s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-    s = re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
+    s = re.sub(r"(?<![A-Za-z0-9])\*(?!\s|</)([^*\n]+?)(?<!\s|>)\*(?![A-Za-z0-9])", r"<em>\1</em>", s)
     s = s.replace("\x00AST\x00", "*")
     s = re.sub(r"\x00LINK(\d+)\x00", lambda m: link_tokens[int(m.group(1))], s)
+    s = re.sub(r"\x00IMG(\d+)\x00", lambda m: img_tokens[int(m.group(1))], s)
     s = re.sub(r"\x00MATH(\d+)\x00", lambda m: math_tokens[int(m.group(1))], s)
-    s = re.sub(r"\x00CODE(\d+)\x00", lambda m: code_tokens[int(m.group(1))], s)
+    s = re.sub(r"\x00CODE(\d+)\x00", lambda m: code_tokens[int(m.group(1))][0], s)
     return s
 
 
@@ -364,8 +387,15 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
                 i += 1
             out.append("<blockquote>" + "<br />".join(q_lines) + "</blockquote>")
             continue
-        if re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", stripped):
-            img_html = _render_static_md_inline(stripped)
+        img_m = re.fullmatch(r"!\[([^\]]*)\]\(([^)\s]+)\)", stripped)
+        if img_m:
+            raw_alt = img_m.group(1).strip()
+            raw_src = img_m.group(2).strip()
+            plain_alt = raw_alt.replace("`", "").replace("$", "").strip()
+            img_html = (
+                f'<img class="manuscript-figure" alt="{html.escape(plain_alt, quote=True)}" '
+                f'src="{html.escape(raw_src, quote=True)}" />'
+            )
             next_i = i + 1
             while next_i < len(lines) and not lines[next_i].strip():
                 next_i += 1
@@ -381,27 +411,48 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
                 ):
                     cap_lines.append(_render_static_md_inline(lines[j].strip()))
                     j += 1
-                cap_html = f"<figcaption>{' '.join(cap_lines)}</figcaption>"
+                cap_html = f'<figcaption class="manuscript-figcaption">{" ".join(cap_lines)}</figcaption>'
                 i = j
             else:
+                is_bare_label = bool(re.fullmatch(r"(?:Figure|Fig\.?|图)\s*\d+[a-z]?(?:\s*\(continued\))?\.?", raw_alt, re.I))
+                if len(raw_alt) >= 8 and not is_bare_label:
+                    cap_html = f'<figcaption class="manuscript-figcaption">{_render_static_md_inline(raw_alt)}</figcaption>'
                 i += 1
             out.append(f'<figure class="manuscript-figure-wrap">{img_html}{cap_html}</figure>')
             continue
         if "|" in raw and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i + 1]):
-            def _cells(row: str) -> list[str]:
-                return [_render_static_md_inline(c.strip()) for c in row.strip().strip("|").split("|")]
+            def _split_row(row: str) -> list[str]:
+                return [c.strip() for c in row.strip().strip("|").split("|")]
 
-            hdr = _cells(raw)
+            aligns = []
+            for spec in _split_row(lines[i + 1]):
+                sp = re.sub(r"\s+", "", spec)
+                if sp.startswith(":") and sp.endswith(":"):
+                    aligns.append("center")
+                elif sp.endswith(":"):
+                    aligns.append("right")
+                elif sp.startswith(":"):
+                    aligns.append("left")
+                else:
+                    aligns.append("")
+
+            def _al(idx: int) -> str:
+                return f' style="text-align:{aligns[idx]}"' if idx < len(aligns) and aligns[idx] else ""
+
+            hdr = [_render_static_md_inline(c) for c in _split_row(raw)]
             i += 2
             rows = []
             while i < len(lines) and "|" in lines[i] and lines[i].strip():
-                rows.append(_cells(lines[i]))
+                rows.append([_render_static_md_inline(c) for c in _split_row(lines[i])])
                 i += 1
             out.append(
                 '<div class="table-scroll-wrap"><table><thead><tr>'
-                + "".join(f"<th>{c}</th>" for c in hdr)
+                + "".join(f"<th{_al(ci)}>{c}</th>" for ci, c in enumerate(hdr))
                 + "</tr></thead><tbody>"
-                + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+                + "".join(
+                    "<tr>" + "".join(f"<td{_al(ci)}>{c}</td>" for ci, c in enumerate(r)) + "</tr>"
+                    for r in rows
+                )
                 + "</tbody></table></div>"
             )
             continue
@@ -419,9 +470,37 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
                 i += 1
             out.append("<ol>" + "".join(items) + "</ol>")
             continue
-        is_table_cap = bool(re.match(r"^\*\*(?:Table|表)\s*\d+", stripped, re.I))
-        out.append(f'<p{" class=\"table-caption-p\"" if is_table_cap else ""}>{_render_static_md_inline(raw)}</p>')
-        i += 1
+        p_raw_lines: list[str] = []
+        raw_first_stripped = stripped
+        while (
+            i < len(lines)
+            and lines[i].strip()
+            and not lines[i].strip().startswith(("#", "```", "$$", ">"))
+            and not re.fullmatch(r"[-*_]{3,}", lines[i].strip())
+            and not re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", lines[i].strip())
+            and not re.match(r"^\s*[-*]\s+", lines[i])
+            and not re.match(r"^\s*\d+\.\s+", lines[i])
+            and not ("|" in lines[i] and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i + 1]))
+        ):
+            p_raw_lines.append(lines[i])
+            i += 1
+        parts: list[str] = []
+        for k, cur_raw in enumerate(p_raw_lines):
+            clean_cur = re.sub(r"\\$", "", cur_raw).strip()
+            parts.append(_render_static_md_inline(clean_cur))
+            if k + 1 < len(p_raw_lines):
+                next_trim = p_raw_lines[k + 1].strip()
+                hard_break = (
+                    bool(re.search(r" {2,}$", cur_raw))
+                    or cur_raw.rstrip().endswith("\\")
+                    or bool(re.search(r"<br\s*/?>$", clean_cur, re.I))
+                    or bool(re.match(r"^<sup>", next_trim, re.I))
+                )
+                parts.append("<br />" if hard_break else " ")
+        is_table_cap = bool(re.match(r"^(?:\*\*|\*)?(?:Table|表)\s*\d+[a-z]?(?:\*\*|\*)?[.:：\s]", raw_first_stripped, re.I))
+        is_affil = len(p_raw_lines) > 1 and all(re.match(r"^<sup>", r.strip(), re.I) for r in p_raw_lines)
+        p_cls = ' class="table-caption-p"' if is_table_cap else (' class="affiliation-block-p"' if is_affil else "")
+        out.append(f"<p{p_cls}>{''.join(parts)}</p>")
     return "\n".join(out)
 
 
@@ -714,7 +793,7 @@ def render_article_landing_html(
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="../../styles.css?v=12" />
+  <link rel="stylesheet" href="../../styles.css?v=13" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">

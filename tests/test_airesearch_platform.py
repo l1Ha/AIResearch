@@ -1695,3 +1695,62 @@ def test_dynamic_progressive_60_40_ranking_quality_floors_and_small_sample() -> 
     s200 = build_catalog.apply_dynamic_ranking(cohort_200)
     assert s200["top_count"] == 2
     assert s200["featured_count"] == 28
+
+
+def test_markdown_rendering_superscripts_affiliations_and_figure_captions() -> None:
+    # 1. Safe attribute-free inline HTML tags render; code spans, non-allowlisted tags, and attributes stay escaped
+    inline_authors = build_catalog._render_static_md_inline(
+        "**LI Hao**<sup>1,\\*</sup>, **ZCode Research Agent**<sup>2</sup>"
+    )
+    assert inline_authors == "<strong>LI Hao</strong><sup>1,*</sup>, <strong>ZCode Research Agent</strong><sup>2</sup>"
+
+    # Unescaped * inside <sup> must not trigger bogus <em> across authors
+    inline_unescaped_star = build_catalog._render_static_md_inline(
+        "**Alice**<sup>1,*</sup>, **Bob**<sup>2,*</sup> and *et al.*"
+    )
+    assert "<em>" in inline_unescaped_star and "<em>et al.</em>" in inline_unescaped_star
+    assert "<sup>1,*</sup>" in inline_unescaped_star and "<sup>2,*</sup>" in inline_unescaped_star
+
+    # XSS / non-allowlisted tags / tags inside backticks MUST remain safely escaped
+    inline_xss = build_catalog._render_static_md_inline(
+        "Use `<benchmark>.state` and `<sup>` not <benchmark> or <script>alert(1)</script> or <sup onclick=\"x\">1</sup>"
+    )
+    assert "<code>&lt;benchmark&gt;.state</code>" in inline_xss
+    assert "<code>&lt;sup&gt;</code>" in inline_xss
+    assert "<script>" not in inline_xss and "&lt;script&gt;" in inline_xss
+    assert "onclick=" in inline_xss and "<sup onclick=" not in inline_xss
+    assert "&lt;benchmark&gt;" in inline_xss
+
+    # 2. Multi-line affiliation block starting with <sup> splits cleanly with <br />
+    body_md = "\n".join(
+        [
+            "<sup>1</sup> Southern University of Science and Technology",
+            "<sup>2</sup> ZCode agent harness (model: GLM-5.4)",
+            "<sup>\\*</sup> Corresponding author: a@example.edu",
+            "",
+            "![Figure 3. The three GEMM kernels of one SOP term: time and throughput against $n$ and `sop`.](figures/cublas_kernels.png)",
+            "",
+            "![Figure 7](figures/fig7a.png)",
+            "",
+            "| n | time (ms) |",
+            "|---:|---:|",
+            "| 128 | 5.52 |",
+            "",
+            "Table 2b. Comparison of sessions.",
+        ]
+    )
+    rendered = build_catalog._render_static_md_body(body_md)
+    assert 'class="affiliation-block-p"' in rendered
+    assert "<sup>1</sup> Southern University of Science and Technology<br /><sup>2</sup> ZCode agent harness" in rendered
+    assert "<br /><sup>*</sup> Corresponding author: a@example.edu</p>" in rendered
+    # Figure 3: clean plain alt attribute (no HTML/quotes corruption) AND rich rendered <figcaption>
+    assert 'alt="Figure 3. The three GEMM kernels of one SOP term: time and throughput against n and sop."' in rendered
+    assert 'src="figures/cublas_kernels.png"' in rendered
+    assert '<figcaption class="manuscript-figcaption">Figure 3.' in rendered
+    assert "<code>sop</code>" in rendered
+    # Bare label "Figure 7" without following caption must not emit redundant <figcaption>
+    assert '<img class="manuscript-figure" alt="Figure 7" src="figures/fig7a.png" /></figure>' in rendered
+    # Right-aligned table column & broadened Table 2b caption detection
+    assert '<th style="text-align:right">time (ms)</th>' in rendered
+    assert '<td style="text-align:right">5.52</td>' in rendered
+    assert '<p class="table-caption-p">Table 2b. Comparison of sessions.</p>' in rendered

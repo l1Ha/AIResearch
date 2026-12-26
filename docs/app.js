@@ -320,12 +320,25 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   }
 
   function formatInline(text, articleId) {
-    // 1. Protect inline code spans first so `$...$` or `*` inside code are untouched
+    // 1. Protect inline code spans first so `$...$`, `*`, or literal HTML tags inside code are untouched
     const codeTokens = [];
     let raw = String(text ?? "").replace(/`([^`]+)`/g, (_, code) => {
       const idx = codeTokens.length;
-      codeTokens.push(`<code>${escapeHtml(code)}</code>`);
+      codeTokens.push({ html: `<code>${escapeHtml(code)}</code>`, plain: code });
       return `\u0000CODE${idx}\u0000`;
+    });
+
+    // 1b. Protect inline manuscript images BEFORE math rendering so `$...$` or `<code>` never corrupt alt="..."
+    const imgTokens = [];
+    raw = raw.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
+      const idx = imgTokens.length;
+      const plainAlt = alt
+        .replace(/\u0000CODE(\d+)\u0000/g, (__, ci) => codeTokens[Number(ci)]?.plain || "")
+        .replace(/\$/g, "")
+        .trim();
+      const url = escapeHtml(resolveAsset(src, articleId));
+      imgTokens.push(`<img class="manuscript-figure" alt="${escapeHtml(plainAlt)}" src="${url}" />`);
+      return `\u0000IMG${idx}\u0000`;
     });
 
     // 2. Protect inline LaTeX math BEFORE HTML escaping so `<`, `>`, `&`, `'` render faithfully in KaTeX
@@ -336,15 +349,14 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       return `\u0000MATH${idx}\u0000`;
     });
 
-    // 2b. Protect escaped Markdown asterisks (e.g. `He\*`) so they render as literal `*` without breaking italics
+    // 2b. Protect escaped Markdown asterisks (e.g. `He\*`, `<sup>1,\*</sup>`) so they render as literal `*`
     raw = raw.replace(/\\\*/g, "\u0000AST\u0000");
 
     let s = escapeHtml(raw);
-    // 3. Inline manuscript images ![alt](src) — eager load so printing never drops below-the-fold figures
-    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, src) => {
-      const url = resolveAsset(src, articleId);
-      return `<img class="manuscript-figure" alt="${alt}" src="${url}" />`;
-    });
+    // 3. Restore strictly allowlisted, attribute-free inline typography tags (XSS-safe: zero attributes permitted)
+    s = s.replace(/&lt;(\/?(?:sup|sub|i|em|b|strong|u|small|s|del|mark|kbd))&gt;/gi, (_, tag) => `<${tag.toLowerCase()}>`);
+    s = s.replace(/&lt;br\s*\/?&gt;/gi, "<br />");
+
     // 4. Markdown links [label](url) — protect them from bare-URL auto-linking
     const linkTokens = [];
     s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
@@ -365,14 +377,15 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     });
     // 5. Citations [@key]
     s = s.replace(/\[@([^\]]+)\]/g, '<span class="badge badge-id">[$1]</span>');
-    // 6. Bold and italic
+    // 6. Bold and italic (avoid misfiring on `<sup>1,*</sup>`, `He*(2³S)`, or `2 * 3 * 4`)
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    s = s.replace(/(?<![A-Za-z0-9])\*(?!\s|<\/)([^*\n]+?)(?<!\s|>)\*(?![A-Za-z0-9])/g, "<em>$1</em>");
     // 7. Restore protected spans
     s = s.replace(/\u0000AST\u0000/g, "*");
     s = s.replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => linkTokens[Number(idx)] || "");
+    s = s.replace(/\u0000IMG(\d+)\u0000/g, (_, idx) => imgTokens[Number(idx)] || "");
     s = s.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)] || "");
-    s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || "");
+    s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)]?.html || "");
     return s;
   }
 
@@ -435,23 +448,33 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       }
 
       if (line.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:\-|]+\|[\s:\-|]*$/.test(lines[i + 1])) {
-        const parseRow = (r) =>
+        const splitRow = (r) =>
           r
             .trim()
             .replace(/^\|/, "")
             .replace(/\|$/, "")
             .split("|")
-            .map((c) => formatInline(c.trim(), articleId));
-        const headers = parseRow(line);
+            .map((c) => c.trim());
+        const aligns = splitRow(lines[i + 1]).map((spec) => {
+          const t = spec.replace(/\s+/g, "");
+          if (t.startsWith(":") && t.endsWith(":")) return "center";
+          if (t.endsWith(":")) return "right";
+          if (t.startsWith(":")) return "left";
+          return "";
+        });
+        const alignAttr = (idx) => (aligns[idx] ? ` style="text-align:${aligns[idx]}"` : "");
+        const headers = splitRow(line).map((c) => formatInline(c, articleId));
         i += 2;
         const rows = [];
         while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
-          rows.push(parseRow(lines[i]));
+          rows.push(splitRow(lines[i]).map((c) => formatInline(c, articleId)));
           i++;
         }
         out.push(
-          `<div class="table-scroll-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows
-            .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+          `<div class="table-scroll-wrap"><table><thead><tr>${headers
+            .map((h, ci) => `<th${alignAttr(ci)}>${h}</th>`)
+            .join("")}</tr></thead><tbody>${rows
+            .map((r) => `<tr>${r.map((c, ci) => `<td${alignAttr(ci)}>${c}</td>`).join("")}</tr>`)
             .join("")}</tbody></table></div>`
         );
         continue;
@@ -475,8 +498,12 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         continue;
       }
 
-      if (/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(line)) {
-        const imgHtml = formatInline(line.trim(), articleId);
+      const imgMatch = line.match(/^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/);
+      if (imgMatch) {
+        const rawAlt = imgMatch[1].trim();
+        const rawSrc = imgMatch[2].trim();
+        const plainAlt = rawAlt.replace(/`/g, "").replace(/\$/g, "").trim();
+        const imgHtml = `<img class="manuscript-figure" alt="${escapeHtml(plainAlt)}" src="${escapeHtml(resolveAsset(rawSrc, articleId))}" />`;
         // Bind an immediately following **Figure N.** / **图 N** / *Figure N* caption inside the SAME <figure>
         // so figures and their captions NEVER split across printed page breaks!
         let nextIdx = i + 1;
@@ -494,9 +521,15 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
             capLines.push(formatInline(lines[j].trim(), articleId));
             j++;
           }
-          capHtml = `<figcaption style="font-size:0.88em;line-height:1.55;color:var(--reader-ink-secondary, #4a5568);margin-top:8px;text-align:left">${capLines.join(" ")}</figcaption>`;
+          capHtml = `<figcaption class="manuscript-figcaption">${capLines.join(" ")}</figcaption>`;
           i = j;
         } else {
+          // If no separate caption paragraph follows, promote descriptive Markdown alt text (e.g. "Figure 1. Time per...")
+          // into a real rendered <figcaption> (supporting inline code and KaTeX), while skipping bare labels like "Figure 7".
+          const isBareLabel = /^(?:Figure|Fig\.?|图)\s*\d+[a-z]?(?:\s*\(continued\))?\.?$/i.test(rawAlt);
+          if (rawAlt.length >= 8 && !isBareLabel) {
+            capHtml = `<figcaption class="manuscript-figcaption">${formatInline(rawAlt, articleId)}</figcaption>`;
+          }
           i++;
         }
         out.push(`<figure class="manuscript-figure-wrap">${imgHtml}${capHtml}</figure>`);
@@ -528,7 +561,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         continue;
       }
 
-      const pLines = [];
+      const pRawLines = [];
       const rawFirstTrimmed = lines[i].trim();
       while (
         i < lines.length &&
@@ -541,11 +574,28 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         !/^\s*[-*]\s+/.test(lines[i]) &&
         !/^\s*\d+\.\s+/.test(lines[i])
       ) {
-        pLines.push(formatInline(lines[i].trim(), articleId));
+        pRawLines.push(lines[i]);
         i++;
       }
-      const isTableCaption = /^\*\*(?:Table|表)\s*\d+/i.test(rawFirstTrimmed);
-      out.push(`<p${isTableCaption ? ' class="table-caption-p"' : ""}>${pLines.join(" ")}</p>`);
+      const pHtmlParts = [];
+      for (let k = 0; k < pRawLines.length; k++) {
+        const curRaw = pRawLines[k];
+        const cleanCur = curRaw.replace(/\\$/, "").trim();
+        pHtmlParts.push(formatInline(cleanCur, articleId));
+        if (k + 1 < pRawLines.length) {
+          const nextTrim = pRawLines[k + 1].trim();
+          const hardBreak =
+            / {2,}$/.test(curRaw) ||
+            /\\$/.test(curRaw.trimEnd()) ||
+            /<br\s*\/?>$/i.test(cleanCur) ||
+            /^<sup>/i.test(nextTrim);
+          pHtmlParts.push(hardBreak ? "<br />" : " ");
+        }
+      }
+      const isTableCaption = /^(?:\*\*|\*)?(?:Table|表)\s*\d+[a-z]?(?:\*\*|\*)?[.:：\s]/i.test(rawFirstTrimmed);
+      const isAffilBlock = pRawLines.length > 1 && pRawLines.every((r) => /^<sup>/i.test(r.trim()));
+      const pCls = isTableCaption ? ' class="table-caption-p"' : isAffilBlock ? ' class="affiliation-block-p"' : "";
+      out.push(`<p${pCls}>${pHtmlParts.join("")}</p>`);
     }
     return out.join("\n");
   }

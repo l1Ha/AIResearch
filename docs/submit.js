@@ -685,6 +685,23 @@
   }
 
   function renderSimpleMarkdownPreview(md) {
+    const fmtInline = (text) => {
+      const codeTokens = [];
+      let raw = String(text || "").replace(/`([^`]+)`/g, (_, code) => {
+        const idx = codeTokens.length;
+        codeTokens.push(`<code>${escapeHtml(code)}</code>`);
+        return `\u0000PCODE${idx}\u0000`;
+      });
+      raw = raw.replace(/\\\*/g, "\u0000PAST\u0000");
+      let s = escapeHtml(raw);
+      s = s.replace(/&lt;(\/?(?:sup|sub|i|em|b|strong|u|small|s|del|mark|kbd))&gt;/gi, (_, tag) => `<${tag.toLowerCase()}>`);
+      s = s.replace(/&lt;br\s*\/?&gt;/gi, "<br />");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(?<![A-Za-z0-9])\*(?!\s|<\/)([^*\n]+?)(?<!\s|>)\*(?![A-Za-z0-9])/g, "<em>$1</em>");
+      s = s.replace(/\u0000PAST\u0000/g, "*");
+      s = s.replace(/\u0000PCODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || "");
+      return s;
+    };
     const lines = String(md || "").replace(/\r\n/g, "\n").slice(0, 8000).split("\n");
     const out = [];
     let i = 0;
@@ -703,7 +720,7 @@
       }
       const hm = line.match(/^(#{1,4})\s+(.+)$/);
       if (hm) {
-        out.push(`<h${hm[1].length}>${escapeHtml(hm[2])}</h${hm[1].length}>`);
+        out.push(`<h${hm[1].length}>${fmtInline(hm[2])}</h${hm[1].length}>`);
         i++;
         continue;
       }
@@ -727,8 +744,26 @@
         i++;
         continue;
       }
-      out.push(`<p>${escapeHtml(line)}</p>`);
-      i++;
+      const pRaw = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() !== "" &&
+        !lines[i].trim().startsWith("#") &&
+        !lines[i].trim().startsWith("```") &&
+        !lines[i].trim().startsWith("$$")
+      ) {
+        pRaw.push(lines[i]);
+        i++;
+      }
+      const parts = [];
+      for (let k = 0; k < pRaw.length; k++) {
+        parts.push(fmtInline(pRaw[k].trim()));
+        if (k + 1 < pRaw.length) {
+          const br = / {2,}$/.test(pRaw[k]) || /^<sup>/i.test(pRaw[k + 1].trim());
+          parts.push(br ? "<br />" : " ");
+        }
+      }
+      out.push(`<p>${parts.join("")}</p>`);
     }
     return out.join("\n");
   }
