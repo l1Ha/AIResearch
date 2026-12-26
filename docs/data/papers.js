@@ -49,7 +49,7 @@ window.AIRESEARCH_CATALOG = {
       "featured_count": 0
     }
   },
-  "generated_at": "2026-12-26T07:57:48Z",
+  "generated_at": "2026-12-26T08:07:26Z",
   "total_papers": 6,
   "papers": [
     {

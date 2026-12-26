@@ -714,7 +714,7 @@ def render_article_landing_html(
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="../../styles.css?v=11" />
+  <link rel="stylesheet" href="../../styles.css?v=12" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">
@@ -745,11 +745,11 @@ def render_article_landing_html(
         <span class="badge badge-id">⚖️ {e(cp.get('paper_license', ''))}</span>
         <span class="badge badge-ai-native" title="AI-Readability Score {ai_score}/100 ({e(ai_fmts)})">🤖 {e(ai_tier)} ({ai_score})</span>
         {
-          (f'<span class="badge badge-top" data-zh="🏆 榜首 (#{entry.get("rank", 1)})" data-en="🏆 #1 Ranked">🏆 榜首 (#{entry.get("rank", 1)})</span>'
+          ('<span class="badge badge-top" data-zh="🏆 榜首" data-en="🏆 #1 Ranked">🏆 榜首</span>'
            if entry.get('tier_badge_mode') == 'small_sample'
-           else '<span class="badge badge-top" data-zh="🏆 Top (前 1%)" data-en="🏆 Top (Top 1%)">🏆 Top (前 1%)</span>')
+           else '<span class="badge badge-top" data-zh="🏆 Top" data-en="🏆 Top">🏆 Top</span>')
           if entry.get('tier') == 'Top'
-          else ('<span class="badge badge-featured" data-zh="★ 精选 (前 15%)" data-en="★ Featured (Top 15%)">★ 精选 (前 15%)</span>'
+          else ('<span class="badge badge-featured" data-zh="★ 精选" data-en="★ Featured">★ 精选</span>'
                 if entry.get('tier') == 'Featured' else '')
         }
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>

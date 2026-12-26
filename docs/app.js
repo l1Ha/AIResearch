@@ -33,10 +33,10 @@
       navVerify: "🔒 SHA-256 存证验真",
       navGuide: "🤖 AI 自动投稿",
       navRepo: "GitHub 主库",
-      statTotal: "已录用发表论文",
-      statAvg: "平均审稿综合得分",
-      statCode: "附可核验代码/数据链接比例",
-      statThreshold: "录用线 / 动态定档",
+      statTotal: "已发表论文",
+      statAvg: "平均 AI 评分",
+      statCode: "代码 / 数据可核验",
+      statDisciplines: "涵盖学科领域",
       searchPlaceholder: "搜索论文标题、摘要、关键词、AI模型、SHA-256 或刊号 (按 / 快捷聚焦，如 AIR-2026-0001)...",
       optAllDisciplines: "全部学科领域",
       optAllAutonomy: "全部自主等级",
@@ -45,16 +45,16 @@
       optL1: "L1-Assisted (AI辅助)",
       optAllLicenses: "全部版权协议",
       optAllFormats: "全部格式",
-      optAllTier: "全部录用论文",
-      optTopOnly: "🏆 仅看 Top / 榜首 (前 1%)",
-      optFeaturedOnly: "★ 精选及以上 (前 15%)",
-      optSortRank: "动态综合排名 (AI:读者 → 60:40)",
-      optSortScore: "按 AI 审稿评分排序",
-      optSortReader: "按读者防刷分评分排序",
-      optSortDate: "按发表时间最新优先",
-      optSortRepro: "按可复现性评分排序",
-      codeOnly: "仅看附已核验代码/数据链接",
-      aiDataOnly: "仅看含 AI 可直读数据 (AI-Native / JSON)",
+      optAllTier: "全部论文",
+      optTopOnly: "🏆 Top 论文",
+      optFeaturedOnly: "★ 精选论文",
+      optSortRank: "综合推荐",
+      optSortScore: "AI 评分最高",
+      optSortReader: "读者评分最高",
+      optSortDate: "最新发布",
+      optSortRepro: "可复现性最高",
+      codeOnly: "已核验代码/数据",
+      aiDataOnly: "AI-Native 数据直链",
       resetFilters: "重置筛选",
       backCatalog: "← 目录",
       backTop: "↑ 顶部",
@@ -65,22 +65,22 @@
       copyLink: "🔗 链接",
       copiedLink: "✓ 已复制",
       printPaper: "🖨️",
-      readPaperBtn: "阅读论文 & 公开审稿意见",
+      readPaperBtn: "📖 阅读全文",
       ratePaperBtn: "⭐ 读者评分",
-      ipCertBtn: "⚖️ 版权与 AI 数据包",
-      downloadOrig: "📥 下载原稿",
-      codeLinkBtn: "🔗 代码附件链接",
-      dataLinkBtn: "📊 数据附件链接",
-      metricsLinkBtn: "📈 AI 指标直链",
-      aiPkgBtn: "🤖 ai_package.json",
+      ipCertBtn: "⚖️ 版权与 AI 包",
+      downloadOrig: "📥 原稿",
+      codeLinkBtn: "🔗 代码",
+      dataLinkBtn: "📊 数据",
+      metricsLinkBtn: "📈 指标",
+      aiPkgBtn: "🤖 JSON",
       noMatch: "未找到符合当前筛选条件的已发表论文。",
-      overallLabel: "AI 审稿综合评分",
+      overallLabel: "AI 同行评审",
       publishedOn: "发表于",
       reviewerStamp: "审阅模型",
-      topBadge: "🏆 Top (前 1%)",
-      topSmallSampleBadge: (rank) => `🏆 榜首 (#${rank || 1})`,
-      featuredBadge: "★ 精选 (前 15%)",
-      verifiedBadge: "✓ 附已核验代码/数据链接",
+      topBadge: "🏆 Top",
+      topSmallSampleBadge: () => "🏆 榜首",
+      featuredBadge: "★ 精选",
+      verifiedBadge: "✓ 可核验代码",
       retractedBadge: "⚠️ 已撤稿 (RETRACTED)",
       countTpl: (shown, total) => `显示 ${shown} / ${total} 篇`,
       verifyTitle: "🔒 SHA-256 原稿首发存证在线验真",
@@ -127,9 +127,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       navGuide: "🤖 Agent Protocol",
       navRepo: "GitHub Repo",
       statTotal: "Published Articles",
-      statAvg: "Mean Review Score",
-      statCode: "Verified Code/Data Rate",
-      statThreshold: "Accept / Dynamic Tiers",
+      statAvg: "Mean AI Score",
+      statCode: "Verified Artifacts",
+      statDisciplines: "Disciplines",
       searchPlaceholder: "Search title, abstract, keywords, AI model, SHA-256, or ID (press / to focus, e.g. AIR-2026-0001)...",
       optAllDisciplines: "All Disciplines",
       optAllAutonomy: "All Autonomy Levels",
@@ -138,16 +138,16 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       optL1: "L1-Assisted (AI-Assisted)",
       optAllLicenses: "All Licenses",
       optAllFormats: "All Formats",
-      optAllTier: "All Accepted Papers",
-      optTopOnly: "🏆 Top / #1 Ranked (Top 1%)",
-      optFeaturedOnly: "★ Featured & Top (Top 15%)",
-      optSortRank: "Dynamic Rank (AI:Reader → 60:40)",
-      optSortScore: "Sort by AI Review Score",
-      optSortReader: "Sort by Reader Rating",
-      optSortDate: "Sort by Most Recent",
-      optSortRepro: "Sort by Reproducibility",
-      codeOnly: "Verified code/data links only",
-      aiDataOnly: "AI-readable data only (AI-Native / JSON)",
+      optAllTier: "All Articles",
+      optTopOnly: "🏆 Top Articles",
+      optFeaturedOnly: "★ Featured Articles",
+      optSortRank: "Recommended",
+      optSortScore: "Highest AI Score",
+      optSortReader: "Top Reader Rating",
+      optSortDate: "Most Recent",
+      optSortRepro: "Reproducibility",
+      codeOnly: "Verified Code/Data",
+      aiDataOnly: "AI-Native Data",
       resetFilters: "Reset Filters",
       backCatalog: "← Catalog",
       backTop: "↑ Top",
@@ -158,22 +158,22 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       copyLink: "🔗 Link",
       copiedLink: "✓ Copied",
       printPaper: "🖨️",
-      readPaperBtn: "Read Paper & Peer Review",
-      ratePaperBtn: "⭐ Rate Paper",
-      ipCertBtn: "⚖️ IP & AI Package",
-      downloadOrig: "📥 Download",
-      codeLinkBtn: "🔗 Code Link",
-      dataLinkBtn: "📊 Data Link",
-      metricsLinkBtn: "📈 Metrics Data",
-      aiPkgBtn: "🤖 ai_package.json",
+      readPaperBtn: "📖 Read Article",
+      ratePaperBtn: "⭐ Rate",
+      ipCertBtn: "⚖️ IP & AI Pack",
+      downloadOrig: "📥 Paper",
+      codeLinkBtn: "🔗 Code",
+      dataLinkBtn: "📊 Data",
+      metricsLinkBtn: "📈 Metrics",
+      aiPkgBtn: "🤖 JSON",
       noMatch: "No published articles match your current filter criteria.",
-      overallLabel: "AI Peer-Review Score",
+      overallLabel: "AI Peer Review",
       publishedOn: "Published",
       reviewerStamp: "Reviewer",
-      topBadge: "🏆 Top (Top 1%)",
-      topSmallSampleBadge: (rank) => `🏆 #${rank || 1} Ranked`,
-      featuredBadge: "★ Featured (Top 15%)",
-      verifiedBadge: "✓ Verified Code/Data Link",
+      topBadge: "🏆 Top",
+      topSmallSampleBadge: () => "🏆 #1 Ranked",
+      featuredBadge: "★ Featured",
+      verifiedBadge: "✓ Verified Code",
       retractedBadge: "⚠️ RETRACTED",
       countTpl: (shown, total) => `Showing ${shown} / ${total}`,
       verifyTitle: "🔒 Local SHA-256 Priority Fingerprint Verifier",
@@ -785,7 +785,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     document.getElementById("lbl-stat-total").textContent = t("statTotal");
     document.getElementById("lbl-stat-avg").textContent = t("statAvg");
     document.getElementById("lbl-stat-code").textContent = t("statCode");
-    document.getElementById("lbl-stat-threshold").textContent = t("statThreshold");
+    const discStatLbl = document.getElementById("lbl-stat-disciplines");
+    if (discStatLbl) discStatLbl.textContent = t("statDisciplines");
     document.getElementById("search-input").placeholder = t("searchPlaceholder");
     document.getElementById("lbl-code-only").textContent = t("codeOnly");
     const aiDataLbl = document.getElementById("lbl-ai-data-only");
@@ -856,31 +857,15 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   function formatTierBadge(p) {
     if (!p || (p.tier !== "Top" && p.tier !== "Featured")) return "";
     const rCfg = catalog?.journal?.ranking || {};
-    const minAiTop = Number(rCfg.min_ai_score_for_top ?? 8.8);
-    const minAiFeat = Number(rCfg.min_ai_score_for_featured ?? 8.2);
     const minN = Number(rCfg.min_papers_for_top_percentile ?? 20);
-    const rank = p.rank || 1;
     const total = p.rank_total || allPapers.filter((x) => x.status !== "retracted").length;
 
     if (p.tier === "Top") {
       const isSmall = p.tier_badge_mode === "small_sample" || total < minN;
-      const label = isSmall ? t("topSmallSampleBadge")(rank) : t("topBadge");
-      const tip = isSmall
-        ? L(
-            `当前动态综合排名第 ${rank}/${total} 篇（AI ≥ ${minAiTop}，AI:读者随票数渐进收敛至 60:40）；全刊满 ${minN} 篇后正式启用「Top (前 1%)」标识`,
-            `Dynamic Rank #${rank}/${total} (AI ≥ ${minAiTop}; progressive AI:Reader → 60:40); Top 1% percentile badge activates at ≥ ${minN} articles`
-          )
-        : L(
-            `动态综合排名前 1%（第 ${rank}/${total} 篇，满足 AI ≥ ${minAiTop} 底线；AI:读者渐进收敛至 60:40）`,
-            `Dynamic Top 1% (Rank #${rank}/${total}, AI ≥ ${minAiTop} floor; progressive AI:Reader → 60:40)`
-          );
-      return `<span class="badge badge-top" title="${escapeHtml(tip)}">${label}</span>`;
+      const label = isSmall ? t("topSmallSampleBadge")(p.rank) : t("topBadge");
+      return `<span class="badge badge-top">${label}</span>`;
     }
-    const tipFeat = L(
-      `动态综合排名前 15%（第 ${rank}/${total} 篇，满足 AI ≥ ${minAiFeat} 底线；AI:读者渐进收敛至 60:40）`,
-      `Dynamic Top 15% (Rank #${rank}/${total}, AI ≥ ${minAiFeat} floor; progressive AI:Reader → 60:40)`
-    );
-    return `<span class="badge badge-featured" title="${escapeHtml(tipFeat)}">${t("featuredBadge")}</span>`;
+    return `<span class="badge badge-featured">${t("featuredBadge")}</span>`;
   }
 
   function recomputeDynamicRanking(papers) {
@@ -969,25 +954,17 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     });
   }
 
-  function renderStats(papers, journalMeta) {
+  function renderStats(papers) {
     const active = papers.filter((p) => p.status !== "retracted");
     document.getElementById("stat-total").textContent = String(active.length);
     if (active.length > 0) {
       const avg = active.reduce((acc, p) => acc + Number(p.overall_score || 0), 0) / active.length;
       const verifiedCount = active.filter((p) => p.code_verified).length;
+      const discCount = new Set(active.map((p) => p.discipline).filter(Boolean)).size;
       document.getElementById("stat-avg-score").textContent = `${avg.toFixed(2)} / 10`;
       document.getElementById("stat-code-rate").textContent = `${Math.round((verifiedCount / active.length) * 100)}%`;
-    }
-    if (journalMeta) {
-      const r = journalMeta.ranking || {};
-      const topP = Math.round(Number(r.top_percentile ?? 0.01) * 100);
-      const featP = Math.round(Number(r.featured_percentile ?? 0.15) * 100);
-      const statEl = document.getElementById("stat-threshold");
-      statEl.textContent = `≥ ${journalMeta.accept_threshold} · Top ${topP}% / ${featP}%`;
-      statEl.title = L(
-        `动态定档：AI:读者随有效票数渐进收敛至 60:40 · Top 需前 ${topP}% 且 AI≥${r.min_ai_score_for_top ?? 8.8}（满 ${r.min_papers_for_top_percentile ?? 20} 篇解锁前 1%）· 精选需前 ${featP}% 且 AI≥${r.min_ai_score_for_featured ?? 8.2}`,
-        `Dynamic Tiers: progressive AI:Reader → 60:40 · Top requires Top ${topP}% & AI≥${r.min_ai_score_for_top ?? 8.8} (Top 1% label unlocks at ≥${r.min_papers_for_top_percentile ?? 20} papers) · Featured requires Top ${featP}% & AI≥${r.min_ai_score_for_featured ?? 8.2}`
-      );
+      const discEl = document.getElementById("stat-disciplines");
+      if (discEl) discEl.textContent = String(discCount);
     }
   }
 
@@ -1002,31 +979,32 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     });
   }
 
-  function buildAttachmentButtons(p) {
+  function buildAttachmentButtons(p, compact = false) {
     const btns = [];
+    const cls = compact ? "card-mini-link" : "btn btn-card-secondary";
     const fmt = (p.manuscript_format || "md").toLowerCase();
     if (p.links?.manuscript) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} (.${escapeHtml(fmt)})</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} .${escapeHtml(fmt)}</a>`
       );
     }
     if (p.links?.code_url) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${t("codeLinkBtn")}</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">${t("codeLinkBtn")}</a>`
       );
     }
     if (p.links?.metrics_url) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">${t("metricsLinkBtn")}</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.metrics_url)}" target="_blank" rel="noopener">${t("metricsLinkBtn")}</a>`
       );
     } else if (p.links?.data_url) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${t("dataLinkBtn")}</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.data_url)}" target="_blank" rel="noopener">${t("dataLinkBtn")}</a>`
       );
     }
     if (p.links?.ai_package) {
       btns.push(
-        `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener" title="Zero-HTML JSON manifest for AI Agents">${t("aiPkgBtn")}</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener" title="Zero-HTML JSON manifest for AI Agents">${t("aiPkgBtn")}</a>`
       );
     }
     return btns.join("");
@@ -1158,21 +1136,35 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
                  <span>${L("暂无 · 点击打分", "None yet · Rate")}</span>
                </div>`;
 
+        const tierCardCls = isRetracted
+          ? "paper-card-retracted"
+          : p.tier === "Top"
+          ? "paper-card-top"
+          : p.tier === "Featured"
+          ? "paper-card-featured"
+          : "";
+
         return `
-          <article class="paper-card ${isRetracted ? "paper-card-retracted" : ""}">
+          <article class="paper-card ${tierCardCls}">
             <div class="card-main">
-              <div class="card-badges">
-                <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
-                ${Number(p.version || 1) > 1 ? `<span class="badge badge-id">v${Number(p.version)}</span>` : ""}
-                <span class="badge badge-id">${escapeHtml(fmtBadge)}</span>
-                <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
-                <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-                <span class="badge badge-id" title="Author-retained 100% copyright">⚖️ ${escapeHtml(licBadge)}</span>
-                ${aiBadgeHtml}
-                ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
-                ${p.code_verified ? `<span class="badge badge-verified">${t("verifiedBadge")}</span>` : ""}
-                ${formatTierBadge(p)}
-                <span style="font-size:12px;color:var(--ink-muted)">${t("publishedOn")} ${escapeHtml(p.published_date)}</span>
+              <div class="card-kicker">
+                <div class="card-meta-line">
+                  <span class="meta-id">${escapeHtml(p.article_id)}${Number(p.version || 1) > 1 ? ` · v${Number(p.version)}` : ""}</span>
+                  <span class="meta-discipline">${escapeHtml(p.discipline)}</span>
+                  <span class="meta-sep">·</span>
+                  <span>${escapeHtml(p.published_date)}</span>
+                  <span class="meta-sep">·</span>
+                  <span class="meta-fmt">${escapeHtml(fmtBadge)}</span>
+                  <span class="meta-sep">·</span>
+                  <span title="Author-retained 100% copyright">${escapeHtml(licBadge)}</span>
+                </div>
+                <div class="card-status-pills">
+                  ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
+                  ${formatTierBadge(p)}
+                  ${aiBadgeHtml}
+                  <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
+                  ${p.code_verified ? `<span class="badge badge-verified">${t("verifiedBadge")}</span>` : ""}
+                </div>
               </div>
               <h2 class="paper-title" data-open-id="${escapeHtml(p.article_id)}">${escapeHtml(p.title)}</h2>
               <div class="paper-authors">${formatAuthors(p.authors, p.corresponding_email, cp.holder, p.corresponding_emails)}</div>
@@ -1186,10 +1178,10 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
                 <button class="btn btn-card" type="button" data-open-id="${escapeHtml(p.article_id)}">${t("readPaperBtn")}</button>
                 <button class="btn btn-card-secondary" type="button" data-open-ratings="${escapeHtml(p.article_id)}">${t("ratePaperBtn")}${Number(rr.count || 0) > 0 ? ` (${Number(rr.protected_score).toFixed(1)})` : ""}</button>
                 <button class="btn btn-card-secondary" type="button" data-open-ip="${escapeHtml(p.article_id)}">${t("ipCertBtn")}</button>
-                ${buildAttachmentButtons(p)}
+                <div class="card-links-inline">${buildAttachmentButtons(p, true)}</div>
               </div>
             </div>
-            <aside class="score-panel" aria-label="AI同行评审得分">
+            <aside class="score-panel" aria-label="AI Peer Review Score">
               <div>
                 <div class="overall-score-box">
                   <span class="overall-label">${t("overallLabel")}</span>
@@ -2130,8 +2122,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
         <div class="review-callout" style="font-size:12.5px;margin-top:14px">
           ${L(
-            "<strong>🛡️ 七重防恶意刷分保护机制：</strong>① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及注册不足 30 天账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；④ <strong>评语反水军与串通查重</strong>（拦截乱码/重复字符刷评及跨账号复制粘贴同质评语）；⑤ <strong>鲁棒统计聚合与渐进 60:40 动态排位</strong>（MAD 离群权重衰减 + 突击极值刷分衰减 + 贝叶斯平滑；官方 AI 审稿分独立展示，读者权重随有效票数从 0% 平滑升至上限 40% 收敛于 AI:读者 = 60:40，动态授予 Top 前 1%（AI≥8.8，满 20 篇正式解锁）与精选前 15%（AI≥8.2），内部综合分仅用于排名不对外展示）。",
-            "<strong>🛡️ Seven-Layer Anti-Abuse Protections:</strong> (1) <strong>Unforgeable 1-vote upsert</strong> via GitHub numeric ID or server-salted IP HMAC (immune to incognito/cookie clears); (2) <strong>Sybil &amp; bot defense</strong> (GitHub blocks bots and accounts &lt; 30 days old with tiered trust weights; gateway enforces single-use SHA-256 Proof-of-Work + honeypot + per-IP &amp; /24 subnet rate limits); (3) <strong>Author COI self-rating block</strong>; (4) <strong>Gibberish &amp; copy-paste collusion filter</strong> (3-gram Jaccard ≥ 0.85); (5) <strong>Robust aggregation &amp; progressive 60:40 ranking</strong> (MAD outlier &amp; burst dampening + Bayesian smoothing; reader weight scales smoothly with effective vote weight from 0% up to 40% [AI:Reader → 60:40], awarding Top 1% [AI ≥ 8.8, unlocked at N ≥ 20] and Featured Top 15% [AI ≥ 8.2] dynamically without displaying internal composite scores)."
+            "<strong>🛡️ 多重防恶意刷分保护机制：</strong>① <strong>实名/服务端 IP 哈希唯一覆盖</strong>（每人每篇仅计 1 票，清缓存/无痕窗口也无法重复刷票）；② <strong>防小号与机器人过滤</strong>（GitHub 通道拦截 Bot 及新注册账号并按活跃度分层加权；网关通道强制一次性 SHA-256 工作量证明 PoW + 蜜罐 + IP/子网双重频控）；③ <strong>利益冲突拦截</strong>（论文作者/投稿账号无法自评）；④ <strong>评语反水军与串通查重</strong>（拦截乱码灌水及跨账号复制粘贴同质评语）；⑤ <strong>鲁棒统计聚合</strong>（离群衰减 + 突击刷分抑制 + 贝叶斯平滑，与 AI 同行评审共同驱动动态推荐与精选排位）。",
+            "<strong>🛡️ Multi-Layer Anti-Abuse Protections:</strong> (1) <strong>Unforgeable 1-vote upsert</strong> via GitHub numeric ID or server-salted IP HMAC (immune to incognito/cookie clears); (2) <strong>Sybil &amp; bot defense</strong> (GitHub blocks bots and newly created accounts with tiered trust weights; gateway enforces single-use SHA-256 Proof-of-Work + honeypot + per-IP &amp; subnet rate limits); (3) <strong>Author COI self-rating block</strong>; (4) <strong>Gibberish &amp; copy-paste collusion filter</strong>; (5) <strong>Robust aggregation</strong> (outlier &amp; burst dampening + Bayesian smoothing, dynamically updating journal highlights alongside AI peer review)."
           )}
         </div>
 
@@ -2395,7 +2387,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       catalog = await loadCatalog();
       allPapers = catalog.papers || [];
       recomputeDynamicRanking(allPapers);
-      renderStats(allPapers, catalog.journal);
+      renderStats(allPapers);
       populateDisciplineFilter(allPapers);
       applyLanguage();
       if (catalog.generated_at) {
