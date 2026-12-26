@@ -9,13 +9,18 @@ window.AIRESEARCH_CATALOG = {
     "accept_threshold": 7.0,
     "featured_threshold": 8.5,
     "ranking": {
-      "ai_weight": 0.5,
-      "reader_weight": 0.5,
+      "ai_weight_asymptotic": 0.6,
+      "max_reader_weight": 0.4,
+      "reader_weight_half_life": 5.0,
       "top_percentile": 0.01,
-      "featured_percentile": 0.2,
+      "featured_percentile": 0.15,
+      "min_ai_score_for_top": 8.8,
+      "min_ai_score_for_featured": 8.2,
+      "min_papers_for_top_percentile": 20,
+      "small_sample_calibrated": true,
       "active_count": 6,
       "top_count": 1,
-      "featured_count": 1,
+      "featured_count": 0,
       "hide_composite_score": true
     },
     "stats": {
@@ -41,10 +46,10 @@ window.AIRESEARCH_CATALOG = {
       },
       "retracted_count": 0,
       "top_count": 1,
-      "featured_count": 1
+      "featured_count": 0
     }
   },
-  "generated_at": "2026-12-26T07:51:04Z",
+  "generated_at": "2026-12-26T07:57:48Z",
   "total_papers": 6,
   "papers": [
     {
@@ -356,7 +361,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     },
     {
       "article_id": "AIR-2026-0005",
@@ -431,7 +437,7 @@ window.AIRESEARCH_CATALOG = {
       },
       "overall_score": 8.94,
       "review_tier": "Featured",
-      "tier": "Featured",
+      "tier": "Standard",
       "rank": 2,
       "rank_total": 6,
       "rank_percentile": 33.33,
@@ -649,7 +655,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     },
     {
       "article_id": "AIR-2026-0002",
@@ -922,7 +929,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     },
     {
       "article_id": "AIR-2026-0003",
@@ -1169,7 +1177,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     },
     {
       "article_id": "AIR-2026-0001",
@@ -1442,7 +1451,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     },
     {
       "article_id": "AIR-2026-0004",
@@ -1659,7 +1669,8 @@ window.AIRESEARCH_CATALOG = {
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
-      }
+      },
+      "tier_badge_mode": "small_sample"
     }
   ]
 };
