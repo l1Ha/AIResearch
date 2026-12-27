@@ -24,8 +24,10 @@
   <meta property="og:url" content="https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html" />
   <link rel="canonical" href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="../../styles.css?v=13" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
+  <link rel="stylesheet" href="../../styles.css?v=14" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "identifier": "AIR-2026-0007", "headline": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention", "name": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention", "datePublished": "2026-12-27", "dateModified": "2026-12-27T04:21:45Z", "abstract": "AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.", "keywords": "retrieval-augmented question answering, evidence grounding, selective prediction, abstention, symbolic information extraction, relation binding, provenance", "author": [{"@type": "Person", "name": "Li Hao", "affiliation": {"@type": "Organization", "name": "Independent / Academic Research"}}], "isPartOf": {"@type": "Periodical", "name": "AIResearch"}, "license": "CC-BY-NC-4.0", "copyrightHolder": {"@type": "Organization", "name": "2026 Li Hao"}, "url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html"}</script>
 </head>
 <body class="standalone-article">
@@ -70,8 +72,7 @@
         
         <a class="btn btn-card-secondary" href="publication_record.json" target="_blank" rel="noopener" data-zh="🧾 出版存证档案 JSON" data-en="🧾 Publication Record JSON">🧾 出版存证档案 JSON</a>
       </div>
-      <section><p>﻿# AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention</p>
-<p><strong>Authors:</strong> Li Hao  <code>*</code>  \r\n<strong>Corresponding author:</strong> Li Hao (lih_ao@outlook.com)<br /><strong>Discipline:</strong> Computer Science / Artificial Intelligence<br /><strong>Paper license:</strong> CC-BY-NC-4.0</p>
+      <section><p><strong>Authors:</strong> Li Hao  <code>*</code>  \r\n<strong>Corresponding author:</strong> Li Hao (lih_ao@outlook.com)<br /><strong>Discipline:</strong> Computer Science / Artificial Intelligence<br /><strong>Paper license:</strong> CC-BY-NC-4.0</p>
 <h2>Abstract</h2>
 <p>Large language models can answer questions fluently even when a supplied document does not support the answer. This paper presents AuModel, a training-free, material-driven question-answering engine designed around evidence traceability and selective abstention. AuModel treats the runtime material as the only knowledge source, combines BM25 retrieval with symbolic extraction, resolves entity and relation bindings, routes questions to typed operators, aggregates multiple perturbed evidence paths, and audits every answer against cited source spans. When the requested relation or value is not supported, the system returns an explicit abstention. The design also includes deterministic arithmetic and formula solving, table normalization, bounded state simulation, conflict detection, and material-derived self-probes. On the repository&#x27;s 321-case regression benchmark, AuModel achieved 321/321 cases, including 35 explicit abstention cases. A fixed-seed held-out evaluation built from 20 randomly sampled sentences of an official Chinese government report achieved 12/12 cases after two general mechanism fixes: numeric attribute hard constraints, relation-aware list extraction, and routing of progress questions away from lifecycle-state extraction. These results establish implementation-level behavior and a small excerpt-level evaluation, not broad out-of-domain generalization. The paper formalizes the system as evidence-constrained selective prediction and documents its failure modes, provenance protocol, and reproducibility requirements.</p>
 <p><strong>Keywords:</strong> retrieval-augmented question answering; evidence grounding; selective prediction; abstention; symbolic information extraction; relation binding; provenance</p>
@@ -205,6 +206,9 @@
     apply(lang);
     var btn = document.getElementById('sa-lang-toggle');
     if (btn) btn.onclick = function(){ lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('airesearch_lang', lang); apply(lang); };
+    window.addEventListener('beforeprint', function(){
+      document.querySelectorAll('img.manuscript-figure').forEach(function(img){ img.loading = 'eager'; });
+    });
   })();
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>

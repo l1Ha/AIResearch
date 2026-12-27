@@ -1749,8 +1749,35 @@ def test_markdown_rendering_superscripts_affiliations_and_figure_captions() -> N
     assert '<figcaption class="manuscript-figcaption">Figure 3.' in rendered
     assert "<code>sop</code>" in rendered
     # Bare label "Figure 7" without following caption must not emit redundant <figcaption>
-    assert '<img class="manuscript-figure" alt="Figure 7" src="figures/fig7a.png" /></figure>' in rendered
+    assert '<img class="manuscript-figure" loading="lazy" decoding="async" alt="Figure 7" src="figures/fig7a.png" /></figure>' in rendered
     # Right-aligned table column & broadened Table 2b caption detection
     assert '<th style="text-align:right">time (ms)</th>' in rendered
     assert '<td style="text-align:right">5.52</td>' in rendered
     assert '<p class="table-caption-p">Table 2b. Comparison of sessions.</p>' in rendered
+
+    # 3. BOM (\ufeff), H5/H6 headings, #hashtag without space, bare >, and CR endings must never hang
+    tricky_md = "\ufeff# My BOM Paper\r\n\r\n##### Deep Heading\r\n###### H6 Heading\r\n#NotAHeadingTag\r\n>\r\n> Quote line\r\nTrailing CR\r"
+    tricky_html = build_catalog._render_static_md_body(tricky_md, strip_duplicate_title="My BOM Paper")
+    assert "<h1>My BOM Paper</h1>" not in tricky_html
+    assert "<h5>Deep Heading</h5>" in tricky_html
+    assert "<h6>H6 Heading</h6>" in tricky_html
+    assert "<p>#NotAHeadingTag</p>" in tricky_html
+    assert "<blockquote>" in tricky_html
+    assert "<p>Trailing CR</p>" in tricky_html
+
+
+def test_slim_catalog_index_omits_full_manuscript_text() -> None:
+    full_path = REPO_ROOT / "docs" / "data" / "papers.json"
+    slim_path = REPO_ROOT / "docs" / "data" / "catalog_index.json"
+    js_path = REPO_ROOT / "docs" / "data" / "papers.js"
+    assert full_path.is_file() and slim_path.is_file() and js_path.is_file()
+    slim = json.loads(slim_path.read_text(encoding="utf-8"))
+    assert slim.get("index_mode") == "slim"
+    assert len(slim["papers"]) >= 1
+    for p in slim["papers"]:
+        assert "manuscript_text" not in p
+        assert "references_bib" not in p
+        assert p.get("links", {}).get("manuscript")
+    # Slim index must be meaningfully smaller than full papers.json
+    assert slim_path.stat().st_size < full_path.stat().st_size * 0.5
+    assert js_path.stat().st_size < full_path.stat().st_size * 0.5

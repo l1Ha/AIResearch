@@ -702,12 +702,17 @@
       s = s.replace(/\u0000PCODE(\d+)\u0000/g, (_, idx) => codeTokens[Number(idx)] || "");
       return s;
     };
-    const lines = String(md || "").replace(/\r\n/g, "\n").slice(0, 8000).split("\n");
+    const lines = String(md || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").slice(0, 8000).split("\n");
     const out = [];
     let i = 0;
+    const isPreviewBlock = (idx) => {
+      const t = lines[idx].trim();
+      return !t || t.startsWith("```") || t.startsWith("$$") || /^#{1,6}\s+/.test(t);
+    };
     while (i < lines.length) {
       const line = lines[i];
-      if (line.trim().startsWith("```")) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("```")) {
         const buf = [];
         i++;
         while (i < lines.length && !lines[i].trim().startsWith("```")) {
@@ -718,16 +723,16 @@
         out.push(`<pre><code>${buf.join("\n")}</code></pre>`);
         continue;
       }
-      const hm = line.match(/^(#{1,4})\s+(.+)$/);
+      const hm = trimmed.match(/^(#{1,6})\s+(.+)$/);
       if (hm) {
         out.push(`<h${hm[1].length}>${fmtInline(hm[2])}</h${hm[1].length}>`);
         i++;
         continue;
       }
-      if (line.trim().startsWith("$$")) {
+      if (trimmed.startsWith("$$")) {
         const mb = [];
-        if (line.trim().length > 4 && line.trim().endsWith("$$")) {
-          mb.push(line.trim().slice(2, -2));
+        if (trimmed.length > 4 && trimmed.endsWith("$$")) {
+          mb.push(trimmed.slice(2, -2));
           i++;
         } else {
           i++;
@@ -740,18 +745,13 @@
         out.push(`<div class="math-block">${escapeHtml(mb.join(" "))}</div>`);
         continue;
       }
-      if (line.trim() === "") {
+      if (trimmed === "") {
         i++;
         continue;
       }
-      const pRaw = [];
-      while (
-        i < lines.length &&
-        lines[i].trim() !== "" &&
-        !lines[i].trim().startsWith("#") &&
-        !lines[i].trim().startsWith("```") &&
-        !lines[i].trim().startsWith("$$")
-      ) {
+      const pRaw = [lines[i]];
+      i++;
+      while (i < lines.length && !isPreviewBlock(i)) {
         pRaw.push(lines[i]);
         i++;
       }

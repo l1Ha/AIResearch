@@ -24,6 +24,13 @@
   let lastRenderedWithKatex = false;
   let ratingGatewayOnline = false;
   let ratingApiBase = "";
+  let openModalSeq = 0;
+  let dirtyTabs = new Set();
+  let scrollRafPending = false;
+  const manuscriptTextCache = new Map();
+  const manuscriptFetchInflight = new Map();
+  const renderedBodyCache = new Map();
+  const prefetchedPaperIds = new Set();
 
   const I18N = {
     zh: {
@@ -337,7 +344,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         .replace(/\$/g, "")
         .trim();
       const url = escapeHtml(resolveAsset(src, articleId));
-      imgTokens.push(`<img class="manuscript-figure" alt="${escapeHtml(plainAlt)}" src="${url}" />`);
+      imgTokens.push(`<img class="manuscript-figure" loading="lazy" decoding="async" alt="${escapeHtml(plainAlt)}" src="${url}" />`);
       return `\u0000IMG${idx}\u0000`;
     });
 
@@ -392,11 +399,25 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   function renderMarkdown(md, articleId, options = {}) {
     if (!md) return "<p><em>暂无正文文本预览，请点击上方原文档按钮查看或下载。</em></p>";
     const stripTitleText = String(options.stripDuplicateTitle || "").trim().toLowerCase();
-    const lines = md.replace(/\r\n/g, "\n").split("\n");
+    // Strip UTF-8 BOM (\uFEFF) and normalize CRLF / bare CR so line-start regexes never stall
+    const lines = String(md).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
     const out = [];
     let i = 0;
     let firstHeadingChecked = false;
     let secCounter = 0;
+
+    const isBlockStarter = (idx) => {
+      const l = lines[idx];
+      const t = l.trim();
+      if (t === "") return true;
+      if (t.startsWith("```") || t.startsWith("$$") || t.startsWith(">")) return true;
+      if (/^([-*_]){3,}$/.test(t)) return true;
+      if (/^#{1,6}\s+/.test(t)) return true;
+      if (/^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$/.test(l)) return true;
+      if (/^\s*[-*]\s+/.test(l) || /^\s*\d+\.\s+/.test(l)) return true;
+      if (l.includes("|") && idx + 1 < lines.length && /^\s*\|?[\s:\-|]+\|[\s:\-|]*$/.test(lines[idx + 1])) return true;
+      return false;
+    };
 
     while (i < lines.length) {
       const line = lines[i];
@@ -437,7 +458,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         continue;
       }
 
-      if (trimmed.startsWith("> ")) {
+      if (trimmed.startsWith(">")) {
         const qLines = [];
         while (i < lines.length && lines[i].trim().startsWith(">")) {
           qLines.push(formatInline(lines[i].trim().replace(/^>\s?/, ""), articleId));
@@ -480,7 +501,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         continue;
       }
 
-      const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+      const hMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
       if (hMatch) {
         const level = hMatch[1].length;
         const hText = hMatch[2].trim();
@@ -503,7 +524,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         const rawAlt = imgMatch[1].trim();
         const rawSrc = imgMatch[2].trim();
         const plainAlt = rawAlt.replace(/`/g, "").replace(/\$/g, "").trim();
-        const imgHtml = `<img class="manuscript-figure" alt="${escapeHtml(plainAlt)}" src="${escapeHtml(resolveAsset(rawSrc, articleId))}" />`;
+        const imgHtml = `<img class="manuscript-figure" loading="lazy" decoding="async" alt="${escapeHtml(plainAlt)}" src="${escapeHtml(resolveAsset(rawSrc, articleId))}" />`;
         // Bind an immediately following **Figure N.** / **图 N** / *Figure N* caption inside the SAME <figure>
         // so figures and their captions NEVER split across printed page breaks!
         let nextIdx = i + 1;
@@ -515,7 +536,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
           while (
             j < lines.length &&
             lines[j].trim() !== "" &&
-            !lines[j].trim().startsWith("#") &&
+            !/^#{1,6}\s+/.test(lines[j].trim()) &&
             !/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[j])
           ) {
             capLines.push(formatInline(lines[j].trim(), articleId));
@@ -561,19 +582,11 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         continue;
       }
 
-      const pRawLines = [];
-      const rawFirstTrimmed = lines[i].trim();
-      while (
-        i < lines.length &&
-        lines[i].trim() !== "" &&
-        !lines[i].trim().startsWith("#") &&
-        !lines[i].trim().startsWith("```") &&
-        !lines[i].trim().startsWith("$$") &&
-        !lines[i].trim().startsWith("> ") &&
-        !/^\s*!\[[^\]]*\]\([^)]+\)\s*$/.test(lines[i]) &&
-        !/^\s*[-*]\s+/.test(lines[i]) &&
-        !/^\s*\d+\.\s+/.test(lines[i])
-      ) {
+      // Always consume at least the current line so an infinite loop is mathematically impossible
+      const rawFirstTrimmed = trimmed;
+      const pRawLines = [lines[i]];
+      i++;
+      while (i < lines.length && !isBlockStarter(i)) {
         pRawLines.push(lines[i]);
         i++;
       }
@@ -622,7 +635,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   function renderLatex(tex, articleId) {
     if (!tex) return "<p><em>暂无 LaTeX 源码预览，请点击上方原稿按钮下载 .tex 文件。</em></p>";
-    let body = String(tex).replace(/\r\n/g, "\n").replace(/(?<!\\)%[^\n]*/g, "");
+    let body = String(tex).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/(?<!\\)%[^\n]*/g, "");
     const mDoc = body.match(/\\begin\{document\}([\s\S]*?)\\end\{document\}/);
     if (mDoc) body = mDoc[1];
     body = body
@@ -1345,51 +1358,123 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     updateUrlState(null, null);
   }
 
-  function openPaperModal(articleId, initialTab = "tab-manuscript", syncUrl = true) {
-    const p = allPapers.find((x) => x.article_id === articleId);
-    if (!p) return;
-    currentPaperId = articleId;
-    currentTabId = initialTab;
-    if (syncUrl) updateUrlState(articleId, initialTab);
+  async function ensurePaperContent(p) {
+    if (!p) return { text: "", bib: "", failed: false };
+    const id = p.article_id;
+    const cached = manuscriptTextCache.get(id);
+    if (cached) {
+      p.manuscript_text = cached.text;
+      if (cached.bib) p.references_bib = cached.bib;
+      return { ...cached, failed: false };
+    }
+    if (typeof p.manuscript_text === "string" && p.manuscript_text.length > 0) {
+      const entry = { text: p.manuscript_text, bib: p.references_bib || "" };
+      manuscriptTextCache.set(id, entry);
+      return { ...entry, failed: false };
+    }
+    if (manuscriptFetchInflight.has(id)) {
+      return await manuscriptFetchInflight.get(id);
+    }
 
+    const fmt = (p.manuscript_format || "md").toLowerCase();
+    const promise = (async () => {
+      let text = "";
+      let bib = p.references_bib || "";
+      let failed = false;
+      try {
+        const tasks = [];
+        if ((fmt === "md" || fmt === "tex") && p.links?.manuscript) {
+          tasks.push(
+            fetch(p.links.manuscript)
+              .then((r) => (r.ok ? r.text() : ""))
+              .then((t) => {
+                text = t;
+              })
+              .catch(() => {
+                failed = true;
+              })
+          );
+        } else if (p.links?.ai_package) {
+          tasks.push(
+            fetch(p.links.ai_package)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((pkg) => {
+                if (pkg && typeof pkg.extracted_manuscript_text === "string") {
+                  text = pkg.extracted_manuscript_text;
+                }
+              })
+              .catch(() => {
+                failed = true;
+              })
+          );
+        }
+        if (!bib && p.links?.references_bib) {
+          tasks.push(
+            fetch(p.links.references_bib)
+              .then((r) => (r.ok ? r.text() : ""))
+              .then((b) => {
+                bib = b;
+              })
+              .catch(() => {})
+          );
+        }
+        await Promise.all(tasks);
+      } catch {
+        failed = true;
+      } finally {
+        manuscriptFetchInflight.delete(id);
+      }
+
+      if (text) {
+        p.manuscript_text = text;
+        if (bib) p.references_bib = bib;
+        manuscriptTextCache.set(id, { text, bib });
+      }
+      return { text, bib, failed: failed && !text };
+    })();
+
+    manuscriptFetchInflight.set(id, promise);
+    return await promise;
+  }
+
+  function prefetchPaper(articleId) {
+    if (!articleId || prefetchedPaperIds.has(articleId)) return;
+    if (window.location.protocol === "file:") return;
+    const p = allPapers.find((x) => x.article_id === articleId);
+    if (!p || manuscriptTextCache.has(articleId) || (typeof p.manuscript_text === "string" && p.manuscript_text.length > 0)) {
+      return;
+    }
+    prefetchedPaperIds.add(articleId);
+    ensurePaperContent(p).catch(() => {});
+  }
+
+  function buildManuscriptRenderedHtml(p) {
+    const fmt = (p.manuscript_format || "md").toLowerCase();
+    const katexReady = Boolean(window.katex && typeof window.katex.renderToString === "function");
+    lastRenderedWithKatex = katexReady;
+    const cacheKey = `${p.article_id}|${katexReady ? "k" : "f"}`;
+    if (renderedBodyCache.has(cacheKey)) {
+      return renderedBodyCache.get(cacheKey);
+    }
+    let html;
+    try {
+      html =
+        fmt === "tex"
+          ? renderLatex(p.manuscript_text, p.article_id)
+          : renderMarkdown(p.manuscript_text, p.article_id, { stripDuplicateTitle: p.title });
+    } catch (err) {
+      html = `<div class="submit-error">${L("正文解析异常，已切换为纯文本视图：", "Rendering fallback active: ")}${escapeHtml(
+        err?.message || String(err)
+      )}</div><pre class="code-box" style="white-space:pre-wrap">${escapeHtml(p.manuscript_text || "")}</pre>`;
+    }
+    renderedBodyCache.set(cacheKey, html);
+    return html;
+  }
+
+  function mountManuscriptDom(p, renderedBodyHtml, options = {}) {
     const fmt = (p.manuscript_format || "md").toLowerCase();
     const cp = p.copyright || {};
     const lic = cp.paper_license || "CC-BY-NC-4.0";
-
-    const barId = document.getElementById("reader-bar-id");
-    const barTitle = document.getElementById("reader-bar-title");
-    if (barId) barId.textContent = p.article_id;
-    if (barTitle) {
-      barTitle.textContent = p.title;
-      barTitle.classList.remove("visible");
-    }
-
-    document.getElementById("modal-meta-top").innerHTML = `
-      <div class="card-badges">
-        <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
-        <span class="badge badge-id">v${Number(p.version || 1)}</span>
-        <span class="badge badge-id">.${escapeHtml(fmt)}</span>
-        <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
-        <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
-        <span class="badge badge-id">⚖️ ${escapeHtml(lic)}</span>
-        ${
-          p.ai_readiness?.tier
-            ? `<span class="badge ${p.ai_readiness.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">🤖 ${escapeHtml(
-                p.ai_readiness.tier
-              )} (${Number(p.ai_readiness.score || 0)}/100)</span>`
-            : ""
-        }
-        ${formatTierBadge(p)}
-        <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
-        ${p.status === "retracted" ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
-      </div>`;
-    document.getElementById("modal-title").textContent = p.title;
-    document.getElementById("modal-authors").innerHTML = `${formatAuthors(
-      p.authors,
-      p.corresponding_email,
-      cp.holder,
-      p.corresponding_emails
-    )} · ${t("publishedOn")} ${escapeHtml(p.published_date)}`;
 
     const retractionBanner =
       p.status === "retracted" && p.retraction
@@ -1410,7 +1495,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
            </div>`
         : "";
 
-    // Tab 1: Manuscript with auto-deduplicated Abstract/H1, sticky TOC sidebar & figure zoom
     const pdfEmbed =
       fmt === "pdf" && p.links?.manuscript
         ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:78vh;border:1px solid var(--reader-border);border-radius:8px;" title="PDF Preview"></iframe></div>`
@@ -1437,18 +1521,16 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         )}</pre></details>`
       : "";
     const bodyHasAbstract =
-      (fmt === "md" && /^(?:#{1,3}\s+|\*\*)(?:abstract|摘要)\b/im.test(p.manuscript_text || "")) ||
-      (fmt === "tex" && /\\begin\{abstract\}/i.test(p.manuscript_text || ""));
+      !options.isLoading &&
+      ((fmt === "md" && /^(?:\uFEFF)?(?:#{1,3}\s+|\*\*)(?:abstract|摘要)\b/im.test(p.manuscript_text || "")) ||
+        (fmt === "tex" && /\\begin\{abstract\}/i.test(p.manuscript_text || "")));
     const abstractBoxHtml =
       p.abstract && !bodyHasAbstract
         ? `<div class="review-callout"><strong>${L("摘要 (Abstract)：", "Abstract: ")}</strong>${escapeHtml(p.abstract)}</div>`
         : "";
-    lastRenderedWithKatex = Boolean(window.katex && typeof window.katex.renderToString === "function");
-    const renderedBodyHtml =
-      fmt === "tex"
-        ? renderLatex(p.manuscript_text, p.article_id)
-        : renderMarkdown(p.manuscript_text, p.article_id, { stripDuplicateTitle: p.title });
-    const copyrightFooterNotice = `
+    const copyrightFooterNotice = options.isLoading
+      ? ""
+      : `
       <div class="review-callout" style="margin-top:24px;font-size:13px">
         <strong>⚖️ ${L("著作权与学术引用保护声明：", "Copyright & Attribution Notice:")}</strong> ${L(
           `本文完整著作权归 <strong>© ${escapeHtml(cp.holder || "The Author(s)")}</strong> 所有，受 <strong>${escapeHtml(lic)}</strong> 协议保护（${escapeHtml(explainLicense(lic))}）。`,
@@ -1481,11 +1563,12 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         </div>
       </div>`;
 
-    // Populate sticky Table of Contents from rendered h2/h3 headings
     const tocList = document.getElementById("reader-toc-list");
     const tocSidebar = document.getElementById("reader-toc-sidebar");
     const layoutEl = document.getElementById("reader-manuscript-layout");
-    const headingNodes = Array.from(document.querySelectorAll("#tab-manuscript .reader-article-col h2[id], #tab-manuscript .reader-article-col h3[id]"));
+    const headingNodes = Array.from(
+      document.querySelectorAll("#tab-manuscript .reader-article-col h2[id], #tab-manuscript .reader-article-col h3[id]")
+    );
     if (tocList && headingNodes.length >= 2) {
       tocList.innerHTML = headingNodes
         .map(
@@ -1507,13 +1590,53 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       layoutEl.classList.add("toc-hidden");
     }
 
-    // Make all rendered figures click-to-zoom inside Lightbox
     document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
       img.title = L("点击放大查看高清插图", "Click to zoom figure");
       img.onclick = () => openFigureLightbox(img);
     });
+  }
 
-    // Tab 2: Open AI Peer Review + 5-Dimension SVG Radar Chart
+  async function renderManuscriptTab(p, seq) {
+    if (!p) return;
+    const hasText =
+      manuscriptTextCache.has(p.article_id) || (typeof p.manuscript_text === "string" && p.manuscript_text.length > 0);
+    if (hasText) {
+      const cached = manuscriptTextCache.get(p.article_id);
+      if (cached) {
+        p.manuscript_text = cached.text;
+        if (cached.bib) p.references_bib = cached.bib;
+      }
+      mountManuscriptDom(p, buildManuscriptRenderedHtml(p), { isLoading: false });
+      updateReaderScrollState();
+      return;
+    }
+
+    // Show immediate non-blocking skeleton while fetching only this paper's manuscript file
+    mountManuscriptDom(
+      p,
+      `<div class="reader-loading-state"><div class="reader-spinner" aria-hidden="true"></div><div>${L(
+        "正在按需加载论文正文...",
+        "Loading manuscript..."
+      )}</div></div>`,
+      { isLoading: true }
+    );
+
+    const loaded = await ensurePaperContent(p);
+    if (seq !== openModalSeq || currentPaperId !== p.article_id) return;
+
+    if (loaded.failed && !p.manuscript_text) {
+      const fallbackHtml = `<div class="review-callout">${L(
+        "未能自动拉取正文文件（若为本地 file:// 直接双击打开，请点击上方「独立归档页」或使用本地 HTTP 服务浏览）。",
+        "Could not fetch manuscript file directly. Use the Archival Page or Download button above."
+      )}</div>`;
+      mountManuscriptDom(p, fallbackHtml, { isLoading: false });
+      return;
+    }
+    mountManuscriptDom(p, buildManuscriptRenderedHtml(p), { isLoading: false });
+    updateReaderScrollState();
+  }
+
+  function renderReviewTab(p) {
     const dims = p.dimension_scores || {};
     const dimRows = Object.keys(dims)
       .map((k) => {
@@ -1586,11 +1709,11 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         <h3>${L("致作者质询 (Questions for Authors)", "Questions for Authors")}</h3>
         ${renderList(p.questions_for_authors, L("无", "None"))}
       </div>`;
+  }
 
-    // Tab 3 (Ratings): Anti-Abuse Reader Ratings & Interactive Submission
-    renderRatingsTab(p);
-
-    // Tab 4: Digital IP Certificate, In-Browser SHA-256 Verifier, Version History & Multi-Format Citation
+  function renderIpAndCodeTab(p) {
+    const cp = p.copyright || {};
+    const lic = cp.paper_license || "CC-BY-NC-4.0";
     const att = p.attachment_audit || {};
     const disc = p.ai_disclosure || {};
     const notProvided = L("未提供", "Not provided");
@@ -1794,7 +1917,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         </div>
       </div>`;
 
-    // Bind AI package copy button
     const copyAiPkgBtn = document.getElementById("btn-copy-ai-pkg");
     if (copyAiPkgBtn && aiPkgAbsUrl) {
       copyAiPkgBtn.onclick = async () => {
@@ -1807,7 +1929,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       };
     }
 
-    // Bind inline SHA-256 verifier
     const inlineVerifyInput = document.getElementById("paper-inline-verify-input");
     const inlineVerifyOut = document.getElementById("paper-inline-verify-out");
     if (inlineVerifyInput) {
@@ -1837,7 +1958,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       };
     }
 
-    // Bind multi-format citation switcher
     let activeCiteFmt = "bibtex";
     const citeBox = document.getElementById("citation-box");
     const copyCiteBtn = document.getElementById("btn-copy-cite");
@@ -1871,11 +1991,77 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         URL.revokeObjectURL(url);
       };
     }
+  }
 
-    switchTab(initialTab, false);
+  function renderTabIfDirty(tabId) {
+    if (!currentPaperId || !dirtyTabs.has(tabId)) return;
+    const p = allPapers.find((x) => x.article_id === currentPaperId);
+    if (!p) return;
+    dirtyTabs.delete(tabId);
+    if (tabId === "tab-manuscript") {
+      renderManuscriptTab(p, openModalSeq);
+    } else if (tabId === "tab-review") {
+      renderReviewTab(p);
+    } else if (tabId === "tab-ratings") {
+      renderRatingsTab(p);
+    } else if (tabId === "tab-code") {
+      renderIpAndCodeTab(p);
+    }
+  }
+
+  function openPaperModal(articleId, initialTab = "tab-manuscript", syncUrl = true) {
+    const p = allPapers.find((x) => x.article_id === articleId);
+    if (!p) return;
+    openModalSeq += 1;
+    currentPaperId = articleId;
+    currentTabId = initialTab;
+    if (syncUrl) updateUrlState(articleId, initialTab);
+
+    const fmt = (p.manuscript_format || "md").toLowerCase();
+    const cp = p.copyright || {};
+    const lic = cp.paper_license || "CC-BY-NC-4.0";
+
+    const barId = document.getElementById("reader-bar-id");
+    const barTitle = document.getElementById("reader-bar-title");
+    if (barId) barId.textContent = p.article_id;
+    if (barTitle) {
+      barTitle.textContent = p.title;
+      barTitle.classList.remove("visible");
+    }
+
+    document.getElementById("modal-meta-top").innerHTML = `
+      <div class="card-badges">
+        <span class="badge badge-id">${escapeHtml(p.article_id)}</span>
+        <span class="badge badge-id">v${Number(p.version || 1)}</span>
+        <span class="badge badge-id">.${escapeHtml(fmt)}</span>
+        <span class="badge badge-discipline">${escapeHtml(p.discipline)}</span>
+        <span class="badge badge-autonomy">${escapeHtml(p.autonomy_level)}</span>
+        <span class="badge badge-id">⚖️ ${escapeHtml(lic)}</span>
+        ${
+          p.ai_readiness?.tier
+            ? `<span class="badge ${p.ai_readiness.tier === "AI-Native" ? "badge-ai-native" : "badge-ai-friendly"}">🤖 ${escapeHtml(
+                p.ai_readiness.tier
+              )} (${Number(p.ai_readiness.score || 0)}/100)</span>`
+            : ""
+        }
+        ${formatTierBadge(p)}
+        <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
+        ${p.status === "retracted" ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
+      </div>`;
+    document.getElementById("modal-title").textContent = p.title;
+    document.getElementById("modal-authors").innerHTML = `${formatAuthors(
+      p.authors,
+      p.corresponding_email,
+      cp.holder,
+      p.corresponding_emails
+    )} · ${t("publishedOn")} ${escapeHtml(p.published_date)}`;
+
+    // Open modal IMMEDIATELY (< 5 ms) and lazily render only the active tab; other tabs render on first click
+    dirtyTabs = new Set(["tab-manuscript", "tab-review", "tab-ratings", "tab-code"]);
     applyReaderPreferences();
     document.getElementById("paper-modal").classList.remove("hidden");
     document.body.classList.add("reader-open");
+    switchTab(initialTab, false);
     const scroller = document.getElementById("reader-scroll-container");
     if (scroller) scroller.scrollTop = 0;
     updateReaderScrollState();
@@ -1889,6 +2075,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     document.querySelectorAll(".tab-pane").forEach((pane) => {
       pane.classList.toggle("hidden", pane.id !== tabId);
     });
+    renderTabIfDirty(tabId);
     if (syncUrl && currentPaperId) {
       updateUrlState(currentPaperId, tabId);
     }
@@ -2376,17 +2563,31 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   }
 
   async function probeRatingGateway() {
+    // Skip probing /api/health on static GitHub Pages or file:// origins so we avoid a wasted 404 round-trip
+    const host = String(window.location.hostname || "").toLowerCase();
+    if (window.location.protocol === "file:" || host.endsWith(".github.io")) {
+      ratingGatewayOnline = false;
+      return;
+    }
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1500) : null;
     try {
-      const resp = await fetch("/api/health", { method: "GET" });
+      const resp = await fetch("/api/health", { method: "GET", signal: ctrl?.signal });
       if (resp.ok) {
         const data = await resp.json();
         if (data && data.ok && Array.isArray(data.endpoints) && data.endpoints.includes("/api/rate")) {
           ratingGatewayOnline = true;
           ratingApiBase = "";
+          if (currentPaperId && currentTabId === "tab-ratings") {
+            const p = allPapers.find((x) => x.article_id === currentPaperId);
+            if (p) renderRatingsTab(p);
+          }
         }
       }
     } catch {
       ratingGatewayOnline = false;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -2410,46 +2611,89 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     }
   }
 
-  async function loadCatalog() {
-    // Always revalidate catalog so newly published papers and verified reader ratings
-    // bypass GitHub Pages' 10-minute CDN cache; fall back to bundled papers.js offline.
+  function applyCatalogData(nextCatalog, isBackgroundRefresh = false) {
+    if (!nextCatalog || !Array.isArray(nextCatalog.papers)) return false;
+    const prevGen = catalog?.generated_at;
+    const prevCount = allPapers.length;
+    catalog = nextCatalog;
+    // Preserve any already-fetched manuscript texts across background refresh
+    allPapers = (catalog.papers || []).map((p) => {
+      const cached = manuscriptTextCache.get(p.article_id);
+      if (cached) {
+        p.manuscript_text = cached.text;
+        if (cached.bib) p.references_bib = cached.bib;
+      }
+      return p;
+    });
+    recomputeDynamicRanking(allPapers);
+    if (isBackgroundRefresh && prevGen && prevGen === catalog.generated_at && prevCount === allPapers.length) {
+      return false;
+    }
+    renderStats(allPapers);
+    populateDisciplineFilter(allPapers);
+    applyLanguage();
+    if (catalog.generated_at) {
+      document.getElementById("catalog-updated").textContent = `Updated ${catalog.generated_at}`;
+    }
+    return true;
+  }
+
+  async function revalidateCatalogInBackground() {
+    if (window.location.protocol === "file:") return;
     try {
-      const resp = await fetch(`data/papers.json?v=${Date.now()}`, { cache: "no-store" });
+      // Use lightweight catalog_index.json with HTTP ETag revalidation (0-byte 304 when unchanged)
+      let resp = await fetch("data/catalog_index.json", { cache: "no-cache" });
+      if (!resp.ok) {
+        resp = await fetch("data/papers.json", { cache: "no-cache" });
+      }
       if (resp.ok) {
         const fresh = await resp.json();
         if (fresh && Array.isArray(fresh.papers)) {
-          return fresh;
+          const changed = applyCatalogData(fresh, true);
+          if (changed && !currentPaperId) {
+            handleDeepLinkFromUrl();
+          }
         }
       }
     } catch {
-      // offline or file:// protocol; fall back below
+      // offline — bundled catalog already rendered
     }
-    if (window.AIRESEARCH_CATALOG) {
-      return window.AIRESEARCH_CATALOG;
+  }
+
+  async function ensureAllFiguresLoadedForPrint() {
+    const imgs = Array.from(document.querySelectorAll("#tab-manuscript .manuscript-figure"));
+    imgs.forEach((img) => {
+      img.loading = "eager";
+    });
+    const pending = imgs
+      .filter((img) => !img.complete || img.naturalWidth === 0)
+      .map(
+        (img) =>
+          new Promise((resolve) => {
+            const done = () => resolve();
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+            if (typeof img.decode === "function") img.decode().then(done, done);
+          })
+      );
+    if (pending.length > 0) {
+      await Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, 3500))]);
     }
-    const resp = await fetch("data/papers.json");
-    return await resp.json();
   }
 
   async function init() {
-    try {
-      await probeRatingGateway();
-      catalog = await loadCatalog();
-      allPapers = catalog.papers || [];
-      recomputeDynamicRanking(allPapers);
-      renderStats(allPapers);
-      populateDisciplineFilter(allPapers);
-      applyLanguage();
-      if (catalog.generated_at) {
-        document.getElementById("catalog-updated").textContent = `Updated ${catalog.generated_at}`;
-      }
-      handleDeepLinkFromUrl();
-    } catch (err) {
-      document.getElementById("papers-list").innerHTML = `<div class="empty-state"><p>加载论文目录失败：${escapeHtml(err.message)}</p></div>`;
+    // 1. Bind ALL UI controls IMMEDIATELY so buttons/filters/modals are never blocked by network latency
+    let searchDebounceTimer = null;
+    const searchInputEl = document.getElementById("search-input");
+    if (searchInputEl) {
+      searchInputEl.addEventListener("input", () => {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(renderPapersList, 120);
+      });
+      searchInputEl.addEventListener("change", renderPapersList);
     }
 
     [
-      "search-input",
       "filter-discipline",
       "filter-autonomy",
       "filter-license",
@@ -2484,7 +2728,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       applyLanguage();
     };
 
-    document.getElementById("papers-list").addEventListener("click", (e) => {
+    const papersListEl = document.getElementById("papers-list");
+    papersListEl.addEventListener("click", (e) => {
       const openEl = e.target.closest("[data-open-id]");
       if (openEl) {
         openPaperModal(openEl.dataset.openId, "tab-manuscript");
@@ -2500,6 +2745,24 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         openPaperModal(ipEl.dataset.openIp, "tab-code");
       }
     });
+    // Prefetch manuscript text silently on card hover/focus for 0-ms click-to-open
+    papersListEl.addEventListener(
+      "mouseover",
+      (e) => {
+        const card = e.target.closest("[data-open-id], .paper-card");
+        const id = card?.dataset?.openId || card?.querySelector?.("[data-open-id]")?.dataset?.openId;
+        if (id) prefetchPaper(id);
+      },
+      { passive: true }
+    );
+    papersListEl.addEventListener(
+      "focusin",
+      (e) => {
+        const id = e.target.closest("[data-open-id]")?.dataset?.openId;
+        if (id) prefetchPaper(id);
+      },
+      { passive: true }
+    );
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -2514,7 +2777,18 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
     const readerScroller = document.getElementById("reader-scroll-container");
     if (readerScroller) {
-      readerScroller.addEventListener("scroll", updateReaderScrollState, { passive: true });
+      readerScroller.addEventListener(
+        "scroll",
+        () => {
+          if (scrollRafPending) return;
+          scrollRafPending = true;
+          requestAnimationFrame(() => {
+            scrollRafPending = false;
+            updateReaderScrollState();
+          });
+        },
+        { passive: true }
+      );
     }
     const backTopBtn = document.getElementById("btn-reader-top");
     if (backTopBtn && readerScroller) {
@@ -2575,7 +2849,13 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       }
     };
 
-    document.getElementById("btn-print-paper").onclick = () => {
+    window.addEventListener("beforeprint", () => {
+      document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
+        img.loading = "eager";
+      });
+    });
+
+    document.getElementById("btn-print-paper").onclick = async () => {
       const activePaper = allPapers.find((x) => x.article_id === currentPaperId);
       // For native PDF manuscripts on the Manuscript tab, open the original PDF directly so the browser prints crisp native vector PDF pages
       if (
@@ -2586,6 +2866,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       ) {
         window.open(activePaper.links.manuscript, "_blank", "noopener");
         return;
+      }
+      if (currentTabId === "tab-manuscript") {
+        await ensureAllFiguresLoadedForPrint();
       }
       const origTitle = document.title;
       if (activePaper) {
@@ -2603,10 +2886,16 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     // If KaTeX finished loading asynchronously after a paper was already opened, seamlessly upgrade math in place
     window.addEventListener("airesearch-katex-ready", () => {
       if (currentPaperId && !lastRenderedWithKatex && !document.getElementById("paper-modal").classList.contains("hidden")) {
-        const scroller = document.getElementById("reader-scroll-container");
-        const savedScroll = scroller ? scroller.scrollTop : 0;
-        openPaperModal(currentPaperId, currentTabId, false);
-        if (scroller) scroller.scrollTop = savedScroll;
+        const p = allPapers.find((x) => x.article_id === currentPaperId);
+        if (!p) return;
+        if (currentTabId === "tab-manuscript") {
+          const scroller = document.getElementById("reader-scroll-container");
+          const savedScroll = scroller ? scroller.scrollTop : 0;
+          renderManuscriptTab(p, openModalSeq);
+          if (scroller) scroller.scrollTop = savedScroll;
+        } else {
+          dirtyTabs.add("tab-manuscript");
+        }
       }
     });
 
@@ -2688,6 +2977,27 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     });
 
     window.addEventListener("popstate", handleDeepLinkFromUrl);
+
+    // 2. Render IMMEDIATELY from slim bundled window.AIRESEARCH_CATALOG (0-ms first paint!),
+    //    then revalidate lightweight catalog_index.json & optional rating gateway in the background.
+    try {
+      if (window.AIRESEARCH_CATALOG && Array.isArray(window.AIRESEARCH_CATALOG.papers)) {
+        applyCatalogData(window.AIRESEARCH_CATALOG, false);
+        handleDeepLinkFromUrl();
+        revalidateCatalogInBackground();
+      } else {
+        let resp = await fetch("data/catalog_index.json", { cache: "no-cache" });
+        if (!resp.ok) resp = await fetch("data/papers.json");
+        const fresh = await resp.json();
+        applyCatalogData(fresh, false);
+        handleDeepLinkFromUrl();
+      }
+    } catch (err) {
+      document.getElementById("papers-list").innerHTML = `<div class="empty-state"><p>加载论文目录失败：${escapeHtml(err.message)}</p></div>`;
+    }
+
+    // Non-blocking background gateway probe (skipped on *.github.io)
+    probeRatingGateway();
   }
 
   document.addEventListener("DOMContentLoaded", init);

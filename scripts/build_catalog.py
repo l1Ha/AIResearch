@@ -332,10 +332,31 @@ def _render_static_md_inline(text: str) -> str:
 def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
     """Render Markdown manuscript (headings, display math, lists, figures+captions, blockquotes, pipe tables) for static pages."""
     out: list[str] = []
-    lines = md.splitlines()
+    clean_md = (md or "").lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    lines = clean_md.splitlines()
     i = 0
     first_heading_checked = False
     strip_title_norm = strip_duplicate_title.strip().lower()
+
+    def _is_block_start(idx: int) -> bool:
+        raw_l = lines[idx].rstrip()
+        st = raw_l.strip()
+        if not st:
+            return True
+        if st.startswith(("```", "$$", ">")):
+            return True
+        if re.fullmatch(r"[-*_]{3,}", st):
+            return True
+        if re.match(r"^#{1,6}\s+", st):
+            return True
+        if re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", st):
+            return True
+        if re.match(r"^\s*[-*]\s+", raw_l) or re.match(r"^\s*\d+\.\s+", raw_l):
+            return True
+        if "|" in raw_l and idx + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[idx + 1]):
+            return True
+        return False
+
     while i < len(lines):
         raw = lines[i].rstrip()
         stripped = raw.strip()
@@ -368,7 +389,7 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
             out.append("<hr />")
             i += 1
             continue
-        hm = re.match(r"^(#{1,4})\s+(.*)$", raw)
+        hm = re.match(r"^(#{1,6})\s+(.*)$", stripped)
         if hm:
             lvl = len(hm.group(1))
             htxt = hm.group(2).strip()
@@ -393,7 +414,7 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
             raw_src = img_m.group(2).strip()
             plain_alt = raw_alt.replace("`", "").replace("$", "").strip()
             img_html = (
-                f'<img class="manuscript-figure" alt="{html.escape(plain_alt, quote=True)}" '
+                f'<img class="manuscript-figure" loading="lazy" decoding="async" alt="{html.escape(plain_alt, quote=True)}" '
                 f'src="{html.escape(raw_src, quote=True)}" />'
             )
             next_i = i + 1
@@ -406,7 +427,7 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
                 while (
                     j < len(lines)
                     and lines[j].strip()
-                    and not lines[j].strip().startswith("#")
+                    and not re.match(r"^#{1,6}\s+", lines[j].strip())
                     and not re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", lines[j].strip())
                 ):
                     cap_lines.append(_render_static_md_inline(lines[j].strip()))
@@ -470,18 +491,11 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
                 i += 1
             out.append("<ol>" + "".join(items) + "</ol>")
             continue
-        p_raw_lines: list[str] = []
+        # Always consume at least the current line so an infinite loop is mathematically impossible
+        p_raw_lines: list[str] = [lines[i]]
         raw_first_stripped = stripped
-        while (
-            i < len(lines)
-            and lines[i].strip()
-            and not lines[i].strip().startswith(("#", "```", "$$", ">"))
-            and not re.fullmatch(r"[-*_]{3,}", lines[i].strip())
-            and not re.fullmatch(r"!\[[^\]]*\]\([^)]+\)", lines[i].strip())
-            and not re.match(r"^\s*[-*]\s+", lines[i])
-            and not re.match(r"^\s*\d+\.\s+", lines[i])
-            and not ("|" in lines[i] and i + 1 < len(lines) and re.match(r"^\s*\|?[\s:\-|]+\|[\s:\-|]*$", lines[i + 1]))
-        ):
+        i += 1
+        while i < len(lines) and not _is_block_start(i):
             p_raw_lines.append(lines[i])
             i += 1
         parts: list[str] = []
@@ -792,8 +806,10 @@ def render_article_landing_html(
   <meta property="og:url" content="{e(landing_url)}" />
   <link rel="canonical" href="{e(landing_url)}" />
   <link rel="alternate" type="application/json" href="ai_package.json" title="AI-Readable Machine-Actionable Package" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="../../styles.css?v=13" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
+  <link rel="stylesheet" href="../../styles.css?v=14" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">
@@ -891,6 +907,9 @@ def render_article_landing_html(
     apply(lang);
     var btn = document.getElementById('sa-lang-toggle');
     if (btn) btn.onclick = function(){{ lang = lang === 'zh' ? 'en' : 'zh'; localStorage.setItem('airesearch_lang', lang); apply(lang); }};
+    window.addEventListener('beforeprint', function(){{
+      document.querySelectorAll('img.manuscript-figure').forEach(function(img){{ img.loading = 'eager'; }});
+    }});
   }})();
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -1199,10 +1218,11 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
 
             bib_rel = str(meta.get("bib_file", "")).strip()
             references_raw = (
-                (pub_dir / bib_rel).read_text(encoding="utf-8", errors="replace")
+                (pub_dir / bib_rel).read_text(encoding="utf-8-sig", errors="replace")
                 if bib_rel and (pub_dir / bib_rel).is_file()
                 else ""
             )
+            bib_link_rel = f"papers/{article_id}/{bib_rel}" if (bib_rel and (pub_dir / bib_rel).is_file()) else ""
 
             att = meta.get("attachments") or {}
             code_url = str(att.get("code_url", "") if isinstance(att, dict) else rec.get("code_url", "")).strip()
@@ -1365,6 +1385,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "ai_package": f"papers/{article_id}/ai_package.json",
                     "permalink": f"?paper={article_id}",
                     "manuscript": f"papers/{article_id}/{paper_rel}",
+                    "references_bib": bib_link_rel,
                     "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
                     "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
                     "code_url": code_url,
@@ -1437,9 +1458,25 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     out_json = data_dir / "papers.json"
     out_json.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # Build lightweight web index (strips full manuscript_text & references_bib so initial portal
+    # payload stays tiny and scales to 100+ papers; reader fetches individual manuscripts on demand).
+    slim_entries = [
+        {k: v for k, v in e.items() if k not in {"manuscript_text", "references_bib"}}
+        for e in entries
+    ]
+    slim_catalog = {
+        **catalog,
+        "index_mode": "slim",
+        "papers": slim_entries,
+    }
+    out_index_json = data_dir / "catalog_index.json"
+    out_index_json.write_text(json.dumps(slim_catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
     out_js = data_dir / "papers.js"
     out_js.write_text(
-        "window.AIRESEARCH_CATALOG = " + json.dumps(catalog, ensure_ascii=False, indent=2) + ";\n",
+        "window.AIRESEARCH_CATALOG = "
+        + json.dumps(slim_catalog, ensure_ascii=False, separators=(",", ":"))
+        + ";\n",
         encoding="utf-8",
     )
 

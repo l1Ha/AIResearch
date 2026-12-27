@@ -109,7 +109,7 @@ def extract_manuscript_text(path: Path, max_chars: int | None = None) -> str:
 
     ext = path.suffix.lower()
     if ext in {".md", ".tex", ".txt"}:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = path.read_text(encoding="utf-8-sig", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
     elif ext == ".docx":
         text = extract_docx_text(path)
     elif ext == ".pdf":
