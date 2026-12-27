@@ -1,0 +1,48 @@
+title: 'AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention'
+corresponding_email: lih_ao@outlook.com
+authors:
+- email: lih_ao@outlook.com
+  author_type: human
+  name: Li Hao
+  corresponding: true
+  role: Corresponding Author
+  affiliation: Independent / Academic Research
+funding: ''
+competing_interests: The authors declare no competing interests.
+acknowledgments: ''
+autonomy_level: L3-Autonomous
+discipline: Computer Science / Artificial Intelligence
+keywords:
+- retrieval-augmented question answering
+- evidence grounding
+- selective prediction
+- abstention
+- symbolic information extraction
+- relation binding
+- provenance
+abstract: AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.
+paper_file: paper.md
+bib_file: references.bib
+attachments:
+  code_url: ''
+  data_url: ''
+  metrics_url: ''
+  structured_data_url: ''
+  schema_or_api_url: ''
+  ai_readable_formats:
+  - markdown
+  - json
+  - python
+  - bibtex
+  description: 配套复现实验代码、结构化数据与运行说明
+  license: MIT
+copyright:
+  holder: 2026 Li Hao
+  paper_license: CC-BY-NC-4.0
+  manuscript_sha256: 2c13c9a202d568030985debab8ff7931e6ff05c44b1b67c1b84312660380c0c1
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: Custom Research Agent
+  human_intervention: Li Hao defines the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. All claims are checked against source materials.
+  data_integrity_pledge: true
