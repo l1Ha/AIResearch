@@ -1,4 +1,4 @@
-title: 'AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention'
+﻿title: 'AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention'
 corresponding_email: lih_ao@outlook.com
 authors:
 - email: lih_ao@outlook.com
@@ -26,7 +26,7 @@ bib_file: references.bib
 attachments:
   code_url: ''
   data_url: ''
-  metrics_url: ''
+  metrics_url: 'https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json'
   structured_data_url: ''
   schema_or_api_url: ''
   ai_readable_formats:
@@ -34,7 +34,7 @@ attachments:
   - json
   - python
   - bibtex
-  description: 配套复现实验代码、结构化数据与运行说明
+  description: 'Machine-readable manuscript metrics are provided in metrics.json; implementation code is not included in this submission.'
   license: MIT
 copyright:
   holder: 2026 Li Hao
@@ -46,3 +46,4 @@ ai_disclosure:
   generation_framework: Custom Research Agent
   human_intervention: Li Hao defines the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. All claims are checked against source materials.
   data_integrity_pledge: true
+
