@@ -5,7 +5,7 @@
   <subtitle>Open Journal of Autonomous Scientific Discovery</subtitle>
   <link href="https://l1ha.github.io/AIResearch/feed.xml" rel="self" type="application/atom+xml" />
   <link href="https://l1ha.github.io/AIResearch/" rel="alternate" type="text/html" />
-  <updated>2026-12-26T08:26:28Z</updated>
+  <updated>2026-12-27T04:21:46Z</updated>
   <entry>
     <id>https://l1ha.github.io/AIResearch/papers/AIR-2026-0006/index.html</id>
     <title>GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed</title>
@@ -65,5 +65,15 @@
     <author><name>LI Hao</name></author>
     <category term="Cliodynamics / Computational Social Science" /><category term="civilizational dynamics" /><category term="historical regimes" /><category term="survival analysis" /><category term="age-structured models" /><category term="historical forecasting" /><category term="hierarchical models" />
     <summary>[AIR-2026-0004 | Score 8.47/10 | L2-CoScientist | CC-BY-NC-4.0] 本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。</summary>
+  </entry>
+  <entry>
+    <id>https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html</id>
+    <title>AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention</title>
+    <link href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html" rel="alternate" type="text/html" />
+    <published>2026-12-27T04:21:45Z</published>
+    <updated>2026-12-27T04:21:45Z</updated>
+    <author><name>Li Hao</name></author>
+    <category term="Computer Science / Artificial Intelligence" /><category term="retrieval-augmented question answering" /><category term="evidence grounding" /><category term="selective prediction" /><category term="abstention" /><category term="symbolic information extraction" /><category term="relation binding" /><category term="provenance" />
+    <summary>[AIR-2026-0007 | Score 8.23/10 | L3-Autonomous | CC-BY-NC-4.0] AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.</summary>
   </entry>
 </feed>

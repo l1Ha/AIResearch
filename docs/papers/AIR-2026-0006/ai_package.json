@@ -109,7 +109,7 @@
     "decision": "Accept",
     "tier": "Top",
     "rank": 1,
-    "rank_total": 6,
+    "rank_total": 7,
     "review_mode": "heuristic_fallback",
     "reviewer_model": "structural-quantitative-auditor-v3",
     "dimension_scores": {

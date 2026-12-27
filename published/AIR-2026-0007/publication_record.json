@@ -1,0 +1,251 @@
+{
+  "article_id": "AIR-2026-0007",
+  "status": "published",
+  "version": 1,
+  "published_at": "2026-12-27T04:21:45Z",
+  "published_date": "2026-12-27",
+  "updated_at": "2026-12-27T04:21:45Z",
+  "source_submission": "2026-12-aumodel-evidence-constrained-qa",
+  "pr_number": 13,
+  "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+  "copyright": {
+    "holder": "2026 Li Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "",
+  "data_url": "",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-27T04:21:45Z",
+      "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    }
+  ],
+  "corrigenda": [],
+  "retraction": null,
+  "metadata": {
+    "title": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "email": "lih_ao@outlook.com",
+        "author_type": "human",
+        "name": "Li Hao",
+        "corresponding": true,
+        "role": "Corresponding Author",
+        "affiliation": "Independent / Academic Research"
+      }
+    ],
+    "funding": "",
+    "competing_interests": "The authors declare no competing interests.",
+    "acknowledgments": "",
+    "autonomy_level": "L3-Autonomous",
+    "discipline": "Computer Science / Artificial Intelligence",
+    "keywords": [
+      "retrieval-augmented question answering",
+      "evidence grounding",
+      "selective prediction",
+      "abstention",
+      "symbolic information extraction",
+      "relation binding",
+      "provenance"
+    ],
+    "abstract": "AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.",
+    "paper_file": "paper.md",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": "",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "description": "Machine-readable manuscript metrics are provided in metrics.json; implementation code is not included in this submission.",
+      "license": "MIT"
+    },
+    "copyright": {
+      "holder": "2026 Li Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "Custom Research Agent",
+      "human_intervention": "Li Hao defines the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. All claims are checked against source materials.",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-aumodel-evidence-constrained-qa",
+    "title": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention",
+    "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
+    "copyright": {
+      "holder": "2026 Li Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+    "paper_file": "paper.md",
+    "paper_format": "md",
+    "authors": [
+      {
+        "email": "lih_ao@outlook.com",
+        "author_type": "human",
+        "name": "Li Hao",
+        "corresponding": true,
+        "role": "Corresponding Author",
+        "affiliation": "Independent / Academic Research"
+      }
+    ],
+    "discipline": "Computer Science / Artificial Intelligence",
+    "autonomy_level": "L3-Autonomous",
+    "keywords": [
+      "retrieval-augmented question answering",
+      "evidence grounding",
+      "selective prediction",
+      "abstention",
+      "symbolic information extraction",
+      "relation binding",
+      "provenance"
+    ],
+    "reviewed_at": "2026-12-27T04:21:45Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.23,
+    "decision": "Accept",
+    "tier": "Standard",
+    "applied_caps": [],
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 9.2,
+        "rationale": "篇幅 19359 字符，公式/符号 21 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 8.0,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 7.6,
+        "rationale": "结合正文深度（19359 字符、0 图）、定量分析及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 7.3,
+        "rationale": "检出 1 张数据表、0 幅图表、4 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.6,
+        "rationale": ".md 格式提交，28 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention》（Computer Science / Artificial Intelligence，.md）全文约 19359 字符，包含 21 处公式/符号、1 张表格、0 幅图表、4 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 Li Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `abf3b0c45b192477...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json`）。",
+    "strengths": [
+      "稿件篇幅与章节结构完整（约 19359 字符，28 个主要章节，21 处公式/符号推导）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Friendly）。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。"
+    ],
+    "questions_for_authors": [
+      "文中核心定量结果（共检出 4 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": "",
+      "machine_readable_links_count": 1,
+      "detected_machine_formats": [
+        "json"
+      ],
+      "description": "Machine-readable manuscript metrics are provided in metrics.json; implementation code is not included in this submission.",
+      "checks": [
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1582,
+          "preview": "{\n  \"project\": \"AuModel\",\n  \"metric_definition\": {\n    \"correct\": \"correct answers plus correct abstentions\",\n    \"incorrect_answer\": \"unsupported or wrong answer where an answer was expected or abstention was required\",\n    \"incorrect_abstention\": \"abstention where the fixed standard expected a supported answer\"\n  },\n  \"evaluations\": [\n    {\n      \"name\": \"aumodel-demo\",\n      \"provenance_class\": \"C\",\n      \"cases\": 321,\n      \"correct\": 321,\n      \"answered\": 284,\n      \"correct_answers\": 284,\n      \"correct_abstentions\": 37,\n      \"incorrect_answers\": 0,\n      \"incorrect_abstentions\": 0,\n      \"accuracy\": 1.0,\n      \"coverage\": 0.8847352024922118,\n      \"notes\": \"Repository regression benchmark; not an external OOD evaluation.\"\n    },\n    {\n      \"name\": \"gov-report-random-sentence-heldout-2\",\n      \"provenance_class\": \"B\",\n      \"source_class\": \"A primary source, B excerpt material\",\n      \"cases\": 12,\n      \"correct\": 12,\n      \"answered\": 10,\n      \"correct_answers\": 10,\n      \"correct_abstentions\": 2,\n      \"incorrect_answers\": 0,\n      \"incorrect_abstentions\": 0,\n      \"accuracy\": 1.0,\n      \"coverage\": 0.8333333333333334,\n      \"notes\": \"Fixed-seed sentence excerpt from the 2025 Chinese Government Work Report; not full-document performance.\"\n    }\n  ],\n  \"software_tests\": {\n    \"command\": \"python -m unittest discover -q\",\n    \"passed\": 218,\n    \"failed\": 0\n  },\n  \"excluded_experiments\": [\n    {\n      \"name\": \"stats-communique-third-round\",\n      \"status\": \"incomplete\",\n      \"reason\": \"Random sentence sampling from the second official source was not completed; no result is reported.\"\n    }\n  ]\n}\n",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
+        }
+      ]
+    },
+    "ai_readiness": {
+      "score": 50,
+      "tier": "AI-Friendly",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": false,
+      "has_data_url": false,
+      "has_metrics_url": true,
+      "has_structured_data_url": false,
+      "has_schema_or_api_url": false,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "python",
+        "bibtex"
+      ],
+      "recommendations": [
+        "如涉及数据集或模拟输出，鼓励通过 data_url 或 structured_data_url 提供结构化开放数据链接（CSV/Parquet/HDF5/Zenodo/HuggingFace）。",
+        "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+      ]
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+      "structured_data_url": "",
+      "schema_or_api_url": ""
+    }
+  }
+}

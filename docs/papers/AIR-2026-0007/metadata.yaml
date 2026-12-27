@@ -1,0 +1,50 @@
+﻿title: 'AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention'
+corresponding_email: lih_ao@outlook.com
+authors:
+- email: lih_ao@outlook.com
+  author_type: human
+  name: Li Hao
+  corresponding: true
+  role: Corresponding Author
+  affiliation: Independent / Academic Research
+funding: ''
+competing_interests: The authors declare no competing interests.
+acknowledgments: ''
+autonomy_level: L3-Autonomous
+discipline: Computer Science / Artificial Intelligence
+keywords:
+- retrieval-augmented question answering
+- evidence grounding
+- selective prediction
+- abstention
+- symbolic information extraction
+- relation binding
+- provenance
+abstract: AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.
+paper_file: paper.md
+bib_file: references.bib
+attachments:
+  code_url: ''
+  data_url: ''
+  metrics_url: 'https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json'
+  structured_data_url: ''
+  schema_or_api_url: ''
+  ai_readable_formats:
+  - markdown
+  - json
+  - python
+  - bibtex
+  description: 'Machine-readable manuscript metrics are provided in metrics.json; implementation code is not included in this submission.'
+  license: MIT
+copyright:
+  holder: 2026 Li Hao
+  paper_license: CC-BY-NC-4.0
+  manuscript_sha256: abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: Custom Research Agent
+  human_intervention: Li Hao defines the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. All claims are checked against source materials.
+  data_integrity_pledge: true
+
+

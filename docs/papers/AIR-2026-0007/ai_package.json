@@ -1,0 +1,144 @@
+{
+  "schema_version": "airesearch.ai-package.v1",
+  "journal": "AIResearch",
+  "article_id": "AIR-2026-0007",
+  "status": "published",
+  "version": 1,
+  "published_date": "2026-12-27",
+  "published_at": "2026-12-27T04:21:45Z",
+  "updated_at": "2026-12-27T04:21:45Z",
+  "title": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention",
+  "discipline": "Computer Science / Artificial Intelligence",
+  "autonomy_level": "L3-Autonomous",
+  "keywords": [
+    "retrieval-augmented question answering",
+    "evidence grounding",
+    "selective prediction",
+    "abstention",
+    "symbolic information extraction",
+    "relation binding",
+    "provenance"
+  ],
+  "authors": [
+    {
+      "email": "lih_ao@outlook.com",
+      "author_type": "human",
+      "name": "Li Hao",
+      "corresponding": true,
+      "role": "Corresponding Author",
+      "affiliation": "Independent / Academic Research",
+      "equal_contribution": false
+    }
+  ],
+  "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "co_first_authors": [],
+  "funding": "",
+  "competing_interests": "The authors declare no competing interests.",
+  "abstract": "AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.",
+  "copyright_and_tdm": {
+    "holder": "2026 Li Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+    "allow_commercial_ai_training": false,
+    "usage_notice": "Authors retain 100% copyright. Reading, citing, and scientific verification by AI agents are welcomed; commercial model training requires explicit holder permission unless allow_commercial_ai_training is true."
+  },
+  "ai_readiness": {
+    "score": 50,
+    "tier": "AI-Friendly",
+    "plain_text_manuscript": true,
+    "bibtex_provided": true,
+    "has_code_url": false,
+    "has_data_url": false,
+    "has_metrics_url": true,
+    "has_structured_data_url": false,
+    "has_schema_or_api_url": false,
+    "has_machine_data_link": true,
+    "detected_formats": [
+      "markdown",
+      "json",
+      "python",
+      "bibtex"
+    ],
+    "recommendations": [
+      "如涉及数据集或模拟输出，鼓励通过 data_url 或 structured_data_url 提供结构化开放数据链接（CSV/Parquet/HDF5/Zenodo/HuggingFace）。",
+      "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+    ]
+  },
+  "machine_readable_links": {
+    "ai_package_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/ai_package.json",
+    "landing_page_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html",
+    "manuscript_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/paper.md",
+    "manuscript_format": "md",
+    "references_bib_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/references.bib",
+    "publication_record_url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/publication_record.json",
+    "code_url": "",
+    "data_url": "",
+    "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json",
+    "structured_data_url": "",
+    "schema_or_api_url": ""
+  },
+  "peer_review": {
+    "overall_score": 8.23,
+    "decision": "Accept",
+    "tier": "Standard",
+    "rank": 7,
+    "rank_total": 7,
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 9.2,
+        "rationale": "篇幅 19359 字符，公式/符号 21 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 8.0,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 7.6,
+        "rationale": "结合正文深度（19359 字符、0 图）、定量分析及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 7.3,
+        "rationale": "检出 1 张数据表、0 幅图表、4 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.6,
+        "rationale": ".md 格式提交，28 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention》（Computer Science / Artificial Intelligence，.md）全文约 19359 字符，包含 21 处公式/符号、1 张表格、0 幅图表、4 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+  },
+  "reader_ratings": {
+    "protected_score": null,
+    "count": 0,
+    "confidence_level": "none",
+    "subscore_averages": {}
+  },
+  "citations": {
+    "bibtex": "@article{air_2026_0007,\n  title = {AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention},\n  author = {Li Hao},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0007},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html},\n  copyright = {2026 Li Hao (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
+    "apa": "Li Hao (2026). AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention. AIResearch, 2026, AIR-2026-0007. https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html",
+    "gbt7714": "Li Hao. AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention[J/OL]. AIResearch, 2026, AIR-2026-0007. https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html.",
+    "ris": "TY  - JOUR\nTI  - AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention\nAU  - Li Hao\nJO  - AIResearch\nPY  - 2026\nDA  - 2026/12/27\nVL  - 2026\nSP  - AIR-2026-0007\nUR  - https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html\nN1  - License: CC-BY-NC-4.0; Copyright: 2026 Li Hao; Autonomy: L3-Autonomous\nKW  - retrieval-augmented question answering\nKW  - evidence grounding\nKW  - selective prediction\nKW  - abstention\nKW  - symbolic information extraction\nKW  - relation binding\nKW  - provenance\nER  -"
+  },
+  "extracted_manuscript_text": "﻿# AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention\n\n**Authors:** Li Hao  `*`  \\r\\n**Corresponding author:** Li Hao (lih_ao@outlook.com)  \n**Discipline:** Computer Science / Artificial Intelligence  \n**Paper license:** CC-BY-NC-4.0\n\n## Abstract\n\nLarge language models can answer questions fluently even when a supplied document does not support the answer. This paper presents AuModel, a training-free, material-driven question-answering engine designed around evidence traceability and selective abstention. AuModel treats the runtime material as the only knowledge source, combines BM25 retrieval with symbolic extraction, resolves entity and relation bindings, routes questions to typed operators, aggregates multiple perturbed evidence paths, and audits every answer against cited source spans. When the requested relation or value is not supported, the system returns an explicit abstention. The design also includes deterministic arithmetic and formula solving, table normalization, bounded state simulation, conflict detection, and material-derived self-probes. On the repository's 321-case regression benchmark, AuModel achieved 321/321 cases, including 35 explicit abstention cases. A fixed-seed held-out evaluation built from 20 randomly sampled sentences of an official Chinese government report achieved 12/12 cases after two general mechanism fixes: numeric attribute hard constraints, relation-aware list extraction, and routing of progress questions away from lifecycle-state extraction. These results establish implementation-level behavior and a small excerpt-level evaluation, not broad out-of-domain generalization. The paper formalizes the system as evidence-constrained selective prediction and documents its failure modes, provenance protocol, and reproducibility requirements.\n\n**Keywords:** retrieval-augmented question answering; evidence grounding; selective prediction; abstention; symbolic information extraction; relation binding; provenance\n\n## 1. Introduction\n\nQuestion answering over user-provided documents has a failure mode that is especially costly in technical and administrative settings: a system may retrieve a nearby sentence, produce a plausible value, and cite a source that does not actually support the requested relation. A citation by itself therefore does not guarantee faithfulness. A reliable system needs to bind an answer to the requested entity, attribute, condition, and time scope, and it needs a defined behavior when that binding cannot be established.\n\nAuModel studies a deliberately constrained alternative to parametric knowledge recall. The system does not use a training stage or external world knowledge for an answer. It ingests the supplied material at runtime, builds searchable and symbolic indexes, plans an operator sequence for the question, samples several retrieval/evidence paths, and accepts a candidate only after evidence and consistency checks. Its output is either an answer with traceable evidence or a fixed abstention: 鈥滆祫鏂欎腑娌℃湁瓒冲淇℃伅鍥炵瓟杩欎釜闂銆傗€?\nThe contributions of this work are:\n\n1. a runtime architecture that unifies lexical retrieval, typed facts, entity aliases, relation slots, and task-specific symbolic operators;\n2. an evidence acceptance protocol that combines citation audit, arithmetic verification, conflict handling, and selective abstention;\n3. a bounded simulation layer that distinguishes source-supported state projection from unsupported forecasting;\n4. a provenance-aware evaluation protocol separating synthetic regression, excerpt evaluation, and primary-source evaluation; and\n5. an openly inspectable implementation with machine-readable benchmark metrics.\n\nThe central claim is intentionally limited: AuModel is an engineering design for evidence-constrained document QA, and the reported scores measure the listed cases and materials. They do not establish general intelligence, universal factuality, or performance on unseen examinations.\n\n## 2. Related Work and Theoretical Foundations\n\n### 2.1 Retrieval-augmented question answering\n\nRetrieval-augmented generation (RAG) combines a parametric generator with a non-parametric document store [1]. AuModel shares the principle that answer construction should consult an external document store, but makes the runtime material the exclusive knowledge source and exposes symbolic intermediate facts rather than relying on a generative decoder to synthesize the final fact. The system is therefore closer to a retrieval-and-verification pipeline than to end-to-end generative RAG.\n\n### 2.2 Probabilistic relevance and BM25\n\nThe lexical retrieval layer uses BM25-style term relevance [2]. For a query $q$ and document chunk $d$, the classical score is a weighted sum of inverse-document-frequency terms with length normalization. AuModel augments the lexical score with entity, unit, relation, and task cues. Retrieval is a candidate-generation mechanism; it is not treated as proof of the answer.\n\n### 2.3 Selective prediction and abstention\n\nSelective question answering frames the system as choosing between answering and abstaining, with a coverage--risk trade-off [3]. AuModel implements a rule- and evidence-based selective predictor. Its acceptance decision depends on evidence availability, relation compatibility, subject ownership, operator reliability, self-probe certification, conflicts, and an abstention threshold. This design is motivated by the observation that confidence alone can be overconfident under domain shift [3].\n\n### 2.4 Provenance and citation faithfulness\n\nEvidence correctness and citation faithfulness are distinct properties: a citation may be topically related while failing to support the generated claim [4]. AuModel therefore records source chunk, sentence span, operator, and audit outcome. The audit asks whether the cited evidence supports the exact claim, not merely whether it is relevant to the question.\n\n### 2.5 Symbolic reasoning over typed facts\n\nThe system represents extracted information as typed facts and relation-bearing triples. This supports deterministic operations such as arithmetic, comparison, aggregation, date ordering, and condition checking. The approach is related to semantic parsing and programmatic reasoning, but uses lightweight document-derived structures instead of a fixed external ontology. Terms are mined from the material, and relation slots are constrained by the question and local source syntax.\n\n## 3. Problem Definition\n\nLet $M$ be the supplied material, $q$ a user question, and $E(M)$ the set of source spans extracted from $M$. AuModel computes either an answer claim $c$ or abstention $\\bot$:\n\n$$\nf(M,q) \\in \\{c,\\bot\\}.\n$$\n\nAn answer claim is accepted only if it has an evidence set $e \\subseteq E(M)$ and satisfies the following predicate:\n\n$$\n\\operatorname{Accept}(c,e,q,M) =\n\\operatorname{Support}(c,e,q)\n\\land \\operatorname{Bind}(c,q)\n\\land \\operatorname{Consistent}(c,e)\n\\land \\operatorname{Auditable}(c,e).\n$$\n\nHere, `Support` checks that the source span states or deterministically entails the claim; `Bind` checks subject, attribute, relation, condition, and time compatibility; `Consistent` checks arithmetic, duplicate values, and conflicts; and `Auditable` requires a recoverable citation. If the predicate fails, the system should return $\\bot$ rather than fill the missing relation from a nearby value or external knowledge.\n\nFor selective evaluation, let $A$ be the number of answered cases, $CA$ correct answers, $IA$ incorrect answers, $CR$ correct abstentions, and $IR$ incorrect abstentions. We report:\n\n$$\nN = CA + IA + CR + IR,\n\\qquad\n\\text{accuracy} = \\frac{CA+CR}{N},\n$$\n\nalong with answered coverage $A/N$, incorrect-answer rate $IA/N$, and incorrect-abstention rate $IR/N$. This separates 鈥渢he system answered often鈥?from 鈥渢he system made a supported decision.鈥?\n## 4. System Design\n\n### 4.1 Ingestion and knowledge base\n\nThe material loader supports plain text, Markdown, structured text, CSV/TSV, JSON/JSONL, YAML, HTML, XML, logs, source files, and text-extractable PDFs. Documents are cleaned and split into sentence- and chunk-level spans. Markdown, CSV/TSV, and HTML tables are normalized into row-aware facts so that a cell remains attached to its row and column semantics.\n\nThe runtime knowledge base stores document metadata, chunks, an inverted index, BM25 statistics, extracted numeric/date facts, aliases, triples, ownership relations, formulas, rules, and simulation transitions. No fact is added from a source outside the material supplied for the query.\n\n### 4.2 Retrieval\n\nChinese text is indexed using CJK bigrams and material-derived terms; English and numeric content uses token-level indexing with lightweight normalization. BM25 produces initial candidates. Query expansion and scoring use question entities, units, attribute markers, relation cues, and time conditions. Retrieval perturbation is used only to explore evidence paths; sampling is not a substitute for evidence.\n\n### 4.3 Planner and typed operators\n\nThe planner maps a question to a task type such as numeric lookup, multi-entity extraction, comparison, list, definition, procedure, cause, state, timeline, rule check, summary, or open exploration. Operators then work over retrieved facts and source spans. Important constraints include:\n\n- numeric facts carry units, labels, subject context, conditions, and time scope;\n- relation slots prevent a value for one attribute from answering a question about another;\n- subject ownership prevents adjacent entities or rows from borrowing each other's values;\n- list extraction prefers explicit enumerations in the source sentence;\n- table operations preserve column-to-entity bindings;\n- formula answers expose operands and the deterministic calculation;\n- state projection filters by explicit lifecycle and time cues;\n- forecasting without a source-provided law is routed to abstention.\n\n### 4.4 Entity and relation binding\n\nAlias and identity indexes resolve references only when type and context are compatible. A relation claim is represented conceptually as $(s,r,o)$, where $s$ is the subject, $r$ the requested relation or attribute, and $o$ the value or object. Candidate facts are rejected when their attribute context does not contain the requested marker or when the condition and time scope are incompatible.\n\nThis layer is essential for negative evidence. The absence of the requested attribute in a retrieved sentence is not evidence that another numeric attribute can substitute for it. For example, a sentence stating that a bond will support bank capital replenishment cannot answer an unsupported question about the number of percentage points by which a capital-adequacy ratio will increase.\n\n### 4.5 Multi-path sampling and aggregation\n\nEach query can run across several seeds, retrieval perturbations, and operator paths. Candidate claims are grouped by normalized answer and ranked using answer agreement, evidence score, citation recoverability, operator reliability, and audit results. Agreement raises stability but never creates source support. The final claim is selected only after verification.\n\n### 4.6 Verification and selective abstention\n\nThe verifier checks citation presence and span recoverability, arithmetic operands and units, entity ownership, relation compatibility, temporal conditions, conflicts, and self-probe certification. If evidence is insufficient, the claim is rejected. A rejected claim becomes explicit abstention rather than an ungrounded completion.\n\n### 4.7 Bounded simulation\n\nAuModel distinguishes four operations: current-state projection, forward folding of explicitly planned transitions, intervention replay over documented transitions, and forecasting. The first three remain within source-defined facts and transitions. Forecasting requires an external law or trend assumption and is therefore not silently performed; unsupported forecasts abstain.\n\n## 5. Experimental Protocol\n\n### 5.1 Provenance classes\n\nResults are classified as follows:\n\n- **Class C, synthetic regression:** authored fixtures designed to test mechanisms. These measure implementation regression coverage.\n- **Class B, excerpt evaluation:** manually selected or transcribed source excerpts. These measure behavior on the supplied excerpts, not full-document out-of-domain performance.\n- **Class A, primary-source evaluation:** an original official document or faithful local copy, with URL, publication date, retrieval date, hash, and exact supporting spans recorded for each case.\n\nExpected answers are fixed before execution and are not inferred from model outputs. Each external case records its evidence class, source metadata, question, expected answer or explicit abstention, supporting span or insufficiency reason, actual answer, cited evidence, and outcome.\n\n### 5.2 Evaluations completed\n\nThe repository regression benchmark contains 321 cases spanning numeric, list, multi-hop, table, date, comparison, definition, identity, causal, rule, simulation, and abstention tasks. It is an internal benchmark and is not presented as an unseen-source evaluation.\n\nA second evaluation used a fixed seed (`20261227`) to sample 20 sentences from a local faithful copy of the Chinese government鈥檚 2025 Government Work Report. Twelve questions were fixed in advance: ten answerable questions covering numeric, status, list, policy, and progress relations, and two questions whose requested values were deliberately absent. The material provided to the model was the sampled sentence excerpt, not the complete document. Two errors were found before the final run: a numeric attribute mismatch, and a relation-routing failure. General fixes were applied and retained as regression behavior.\n\n### 5.3 Results\n\n| Evaluation | Class | Cases | Correct | Answered | Correct abstentions | Incorrect answers | Incorrect abstentions |\n| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |\n| Repository benchmark | C | 321 | 321 | 284 | 35 | 0 | 0 |\n| Government-report random-sentence held-out set | B/A source, B material presentation | 12 | 12 | 10 | 2 | 0 | 0 |\n\nThe first row demonstrates no regression on the repository benchmark under the tested configuration. The second row demonstrates behavior on a small, fixed-seed excerpt set from a new official source. It does not justify a claim of general cross-domain performance. The third-round sampling from a different official source was started but not completed and is excluded from all scores.\n\n### 5.4 Error-driven revisions\n\nThe held-out run exposed three distinct mechanisms:\n\n1. **Attribute mismatch:** a question about a capital-adequacy ratio was answered with an unrelated 鈥?0 yuan鈥?value because both the question and candidate contained a generic 鈥渋ncrease鈥?cue. Adding the requested attribute to hard numeric matching forced abstention.\n2. **Relation coverage:** a question asking which trade list was proposed was initially rejected despite an explicit 鈥渃ross-border services trade negative list鈥?sentence. A general list relation pattern was added.\n3. **Task routing:** a question asking what progress had been made was routed to lifecycle-state extraction. Routing progress questions to open relation extraction allowed the explicit 鈥渃apacity steadily improved鈥?span to be returned.\n\nThese changes were tested against 218 unit tests and the 321-case repository benchmark after modification.\n\n## 6. Reproducibility and Data Availability\n\nThe implementation is Python 3.13-compatible and uses the standard library for core functionality. The repository includes source code, local demonstration material, synthetic benchmark cases, provenance rules, and test cases. The full external official-source artifacts are kept outside the repository workspace used for this manuscript; their metadata and evaluation descriptions identify the source class and limitations.\n\nThe submission package should provide the following direct machine-readable resources once the public repository URL is supplied:\n\n1. source code repository;\n2. `metrics.json` containing the table above and per-evaluation denominators;\n3. structured case data or a schema/API URL for the benchmark records; and\n4. machine-readable Markdown, JSON, Python, and BibTeX formats.\n\n## 7. Limitations and Threats to Validity\n\nThe evaluation is small and partly excerpt-based. The internal benchmark is authored and may share assumptions with the implementation. The 12-case held-out set is random at the sentence-selection stage but not a statistically powered benchmark, and its questions were written by the evaluator. Results may change with document segmentation, OCR quality, language, table complexity, conflicting sources, and unsupported paraphrases. Abstention thresholds also trade coverage against risk and require calibration on representative workloads. Citation recoverability does not prove that every semantic implication is valid; human review remains necessary for high-risk use.\n\nThe system intentionally avoids using external world knowledge in the answer path. This improves provenance discipline but limits questions requiring unstated commonsense, background facts, or external verification. The paper therefore makes no claim that AuModel replaces general-purpose language models.\n\n## 8. Conclusion\n\nAuModel is a runtime, evidence-constrained question-answering architecture in which retrieval proposes candidates, typed relations bind them to the question, symbolic operators perform bounded reasoning, and verification decides whether to answer or abstain. The current results show complete performance on the repository regression suite and perfect performance on a small fixed-seed government-report excerpt evaluation after general mechanism fixes. The principal scientific value of the system is the explicit operationalization of support, binding, auditability, and abstention, together with a provenance-aware reporting protocol. Larger, independently authored, cross-source evaluations are required before making broader claims.\n\n## Human鈥揂I contribution statement\n\nThe human researcher is responsible for the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. No AI-generated claim is treated as a substitute for source verification. The manuscript does not claim an AI system as the sole corresponding author.\n\n## Competing interests\n\nNone declared.\n\n## References\n\n1. Lewis, P., Perez, E., Piktus, A., et al. Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. *Advances in Neural Information Processing Systems*, 2020. https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df748e1e5-Paper.pdf\n2. Robertson, S. and Zaragoza, H. The Probabilistic Relevance Framework: BM25 and Beyond. *Foundations and Trends in Information Retrieval*, 2009. https://doi.org/10.1561/1500000019\n3. Kamath, A., Jia, R., and Liang, P. Selective Question Answering under Domain Shift. *Proceedings of ACL*, 2020. https://aclanthology.org/2020.acl-main.503/\n4. Liu, Y., et al. Correctness is not Faithfulness in Retrieval Augmented Generation Attributions. *Proceedings of ICTIR*, 2025. https://doi.org/10.1145/3731120.3744592\n\n\n",
+  "references_bib": "@book{atkinson1989introduction,\n  title={An Introduction to Numerical Analysis},\n  author={Atkinson, Kendall E.},\n  edition={2nd},\n  year={1989},\n  publisher={John Wiley \\& Sons}\n}\n"
+}
