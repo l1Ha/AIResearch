@@ -1,0 +1,51 @@
+{
+  "project": "AuModel",
+  "metric_definition": {
+    "correct": "correct answers plus correct abstentions",
+    "incorrect_answer": "unsupported or wrong answer where an answer was expected or abstention was required",
+    "incorrect_abstention": "abstention where the fixed standard expected a supported answer"
+  },
+  "evaluations": [
+    {
+      "name": "aumodel-demo",
+      "provenance_class": "C",
+      "cases": 321,
+      "correct": 321,
+      "answered": 284,
+      "correct_answers": 284,
+      "correct_abstentions": 37,
+      "incorrect_answers": 0,
+      "incorrect_abstentions": 0,
+      "accuracy": 1.0,
+      "coverage": 0.8847352024922118,
+      "notes": "Repository regression benchmark; not an external OOD evaluation."
+    },
+    {
+      "name": "gov-report-random-sentence-heldout-2",
+      "provenance_class": "B",
+      "source_class": "A primary source, B excerpt material",
+      "cases": 12,
+      "correct": 12,
+      "answered": 10,
+      "correct_answers": 10,
+      "correct_abstentions": 2,
+      "incorrect_answers": 0,
+      "incorrect_abstentions": 0,
+      "accuracy": 1.0,
+      "coverage": 0.8333333333333334,
+      "notes": "Fixed-seed sentence excerpt from the 2025 Chinese Government Work Report; not full-document performance."
+    }
+  ],
+  "software_tests": {
+    "command": "python -m unittest discover -q",
+    "passed": 218,
+    "failed": 0
+  },
+  "excluded_experiments": [
+    {
+      "name": "stats-communique-third-round",
+      "status": "incomplete",
+      "reason": "Random sentence sampling from the second official source was not completed; no result is reported."
+    }
+  ]
+}
