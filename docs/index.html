@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <header class="masthead">
@@ -23,6 +23,7 @@
       </div>
       <div class="masthead-actions">
         <a class="btn btn-primary" href="submit.html" id="nav-submit-btn">📤 在线上传投稿</a>
+        <button id="btn-subscribe-alerts" class="btn btn-outline" type="button">🔔 订阅推送</button>
         <button id="btn-verify-tool" class="btn btn-outline" type="button">🔒 SHA-256 存证验真</button>
         <button id="btn-submit-guide" class="btn btn-outline" type="button">🤖 AI 自动投稿</button>
         <a id="repo-link" class="btn btn-outline" href="https://github.com/l1Ha/AIResearch" target="_blank" rel="noopener">GitHub 主库</a>
@@ -114,6 +115,28 @@
     </section>
 
     <section id="papers-list" class="papers-list" aria-live="polite"></section>
+
+    <section class="subscribe-banner" id="subscribe-banner" aria-label="论文邮件订阅">
+      <div class="subscribe-banner-copy">
+        <div class="subscribe-kicker" id="sub-banner-kicker">PAPER ALERTS · NEW ISSUE BRIEFING</div>
+        <h2 class="subscribe-banner-title" id="sub-banner-title">🔔 订阅最新论文邮件速递</h2>
+        <p class="subscribe-banner-desc" id="sub-banner-desc">留下有效邮箱，第一时间接收最新发表论文的标题、核心摘要、AI 评分与阅读直链。邮箱严格私密保存，随时一键退订。</p>
+      </div>
+      <form class="subscribe-inline-form" id="subscribe-inline-form" novalidate>
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input
+          type="email"
+          id="sub-inline-email"
+          class="subscribe-email-input"
+          placeholder="输入您的常用邮箱，如 researcher@university.edu"
+          autocomplete="email"
+          required
+        />
+        <button type="submit" class="btn btn-card" id="btn-sub-inline-submit">🔔 立即订阅</button>
+        <button type="button" class="btn btn-card-secondary" id="btn-sub-open-options">自定义学科 / 样例</button>
+      </form>
+      <div id="sub-inline-feedback" class="subscribe-feedback hidden" aria-live="polite"></div>
+    </section>
   </main>
 
   <!-- 全屏沉浸式论文学术阅读器（支持目录导航、护眼/暗黑主题、字号调节、KaTeX 公式与点击放大插图） -->
@@ -251,6 +274,63 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     </div>
   </div>
 
+  <!-- 论文邮件订阅与推送样例模态框 -->
+  <div id="subscribe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subscribe-modal-title">
+    <div class="modal-shell modal-shell-sm">
+      <div class="modal-header">
+        <div>
+          <div class="issn-pill">NEW PAPER EMAIL ALERTS · PRIVACY-FIRST</div>
+          <h2 id="subscribe-modal-title" class="modal-title">🔔 订阅 AIResearch 最新论文简要推送</h2>
+        </div>
+        <button id="subscribe-close" class="btn-icon" type="button" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body prose">
+        <p id="sub-modal-intro" style="margin-top:0">留下您的常用邮箱即可接收最新发表论文的简要信息（标题、作者、学科、AI 评分、精炼摘要与在线阅读直链）。我们严格保护隐私，绝不在公开仓库暴露订阅邮箱。</p>
+        <form id="subscribe-modal-form" class="subscribe-modal-form" novalidate>
+          <input type="text" id="sub-hp-website" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <div class="sub-field">
+            <label for="sub-modal-email" id="lbl-sub-email">接收邮箱地址 (Email Address) <span class="req">*</span></label>
+            <input type="email" id="sub-modal-email" class="subscribe-email-input" placeholder="researcher@university.edu" autocomplete="email" required />
+            <div id="sub-email-hint" class="sub-field-hint"></div>
+          </div>
+          <div class="sub-row-2">
+            <div class="sub-field">
+              <label for="sub-modal-discipline" id="lbl-sub-discipline">关注学科领域</label>
+              <select id="sub-modal-discipline">
+                <option value="ALL" data-i18n="optSubAllDisc">全部学科领域</option>
+              </select>
+            </div>
+            <div class="sub-field">
+              <label for="sub-modal-lang" id="lbl-sub-lang">推送语言偏好</label>
+              <select id="sub-modal-lang">
+                <option value="bilingual" data-i18n="optSubBilingual">中英双语 (Bilingual)</option>
+                <option value="zh" data-i18n="optSubZh">仅中文 (Chinese)</option>
+                <option value="en" data-i18n="optSubEn">仅英文 (English)</option>
+              </select>
+            </div>
+          </div>
+          <div class="sub-field">
+            <label for="sub-modal-freq" id="lbl-sub-freq">推送频率</label>
+            <select id="sub-modal-freq">
+              <option value="immediate" data-i18n="optSubImmediate">有新论文发表时即时推送</option>
+              <option value="weekly" data-i18n="optSubWeekly">每周汇总推送一次</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+            <button type="submit" class="btn btn-card" id="btn-sub-modal-submit">🔔 确认订阅新论文推送</button>
+            <button type="button" class="btn btn-card-secondary" id="btn-copy-rss-link">📡 复制 Atom RSS 链接</button>
+          </div>
+        </form>
+        <div id="sub-modal-result" class="subscribe-feedback hidden" aria-live="polite"></div>
+
+        <details class="sub-preview-details" id="sub-preview-details">
+          <summary id="sub-preview-summary">👀 预览最新论文推送邮件样例（最近 3 篇）</summary>
+          <div id="sub-digest-preview-box" class="sub-digest-preview-box"></div>
+        </details>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="container footer-inner">
       <span><strong>AIResearch</strong> · Open Journal for AI-Driven Science (*.md / *.tex / *.pdf / *.docx)</span>
@@ -266,6 +346,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.dispatchEvent(new Event('airesearch-katex-ready'))"></script>
   <script src="data/papers.js"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

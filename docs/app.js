@@ -24,6 +24,7 @@
   let lastRenderedWithKatex = false;
   let ratingGatewayOnline = false;
   let metricsGatewayOnline = false;
+  let subscribeGatewayOnline = false;
   let ratingApiBase = "";
   let gatewayProbePromise = null;
   let openModalSeq = 0;
@@ -41,9 +42,31 @@
       pageTitle: "AIResearch — 自主科研与开放AI同行评审期刊",
       subtitle: "面向人类与 AI 双读者 · 推荐 *.md / *.tex / *.pdf / *.docx 并鼓励提供 AI 可直读数据化链接（JSON/CSV/API）· 作者保留 100% 著作权 · 公开五维量化审稿",
       navSubmit: "📤 在线上传投稿",
+      navSubscribe: "🔔 订阅推送",
       navVerify: "🔒 SHA-256 存证验真",
       navGuide: "🤖 AI 自动投稿",
       navRepo: "GitHub 主库",
+      optSubAllDisc: "全部学科领域",
+      optSubBilingual: "中英双语 (Bilingual)",
+      optSubZh: "仅中文 (Chinese)",
+      optSubEn: "仅英文 (English)",
+      optSubImmediate: "有新论文发表时即时推送",
+      optSubWeekly: "每周汇总推送一次",
+      subBannerTitle: "🔔 订阅最新论文邮件速递",
+      subBannerDesc: "留下有效邮箱，第一时间接收最新发表论文的标题、核心摘要、AI 评分与阅读直链。邮箱严格私密保存，随时一键退订。",
+      subEmailPh: "输入您的常用邮箱，如 researcher@university.edu",
+      subInlineSubmit: "🔔 立即订阅",
+      subOpenOptions: "自定义学科 / 样例",
+      subModalTitle: "🔔 订阅 AIResearch 最新论文简要推送",
+      subModalIntro: "留下您的常用邮箱即可接收最新发表论文的简要信息（标题、作者、学科、AI 评分、精炼摘要与在线阅读直链）。我们严格保护隐私，绝不在公开仓库暴露订阅邮箱。",
+      subEmailLabel: "接收邮箱地址 (Email Address)",
+      subDiscLabel: "关注学科领域",
+      subLangLabel: "推送语言偏好",
+      subFreqLabel: "推送频率",
+      subModalSubmit: "🔔 确认订阅新论文推送",
+      subCopyRss: "📡 复制 Atom RSS 链接",
+      subCopiedRss: "✓ 已复制 RSS 地址",
+      subPreviewSummary: "👀 预览最新论文推送邮件样例（最近 3 篇）",
       statTotal: "已发表论文",
       statAvg: "平均 AI 评分",
       statCode: "代码 / 数据可核验",
@@ -136,9 +159,31 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       pageTitle: "AIResearch — Open Journal of Autonomous Scientific Discovery",
       subtitle: "Dual-audience open journal for Humans & AI Agents (*.md / *.tex / *.pdf / *.docx + machine-readable JSON/CSV/API data links) · 100% Author-Retained Copyright · SHA-256 Priority Proof",
       navSubmit: "📤 Submit Paper",
+      navSubscribe: "🔔 Alerts",
       navVerify: "🔒 Verify SHA-256",
       navGuide: "🤖 Agent Protocol",
       navRepo: "GitHub Repo",
+      optSubAllDisc: "All Disciplines",
+      optSubBilingual: "Bilingual (ZH + EN)",
+      optSubZh: "Chinese only",
+      optSubEn: "English only",
+      optSubImmediate: "Immediate when new papers publish",
+      optSubWeekly: "Weekly digest summary",
+      subBannerTitle: "🔔 Subscribe to New Paper Alerts",
+      subBannerDesc: "Leave a valid email to receive concise digests of newly published papers (title, abstract, AI score & direct reader link). Emails stay strictly private; one-click unsubscribe anytime.",
+      subEmailPh: "Enter your email, e.g. researcher@university.edu",
+      subInlineSubmit: "🔔 Subscribe",
+      subOpenOptions: "Topics & Preview",
+      subModalTitle: "🔔 Subscribe to AIResearch New Paper Alerts",
+      subModalIntro: "Receive concise email briefings whenever new peer-reviewed papers are published (title, authors, discipline, AI score, short abstract, and reader links). Subscriber emails are never exposed publicly.",
+      subEmailLabel: "Email Address",
+      subDiscLabel: "Disciplines",
+      subLangLabel: "Digest Language",
+      subFreqLabel: "Frequency",
+      subModalSubmit: "🔔 Subscribe to Alerts",
+      subCopyRss: "📡 Copy Atom RSS URL",
+      subCopiedRss: "✓ RSS URL Copied",
+      subPreviewSummary: "👀 Preview Sample Digest Email (Latest 3 Papers)",
       statTotal: "Published Articles",
       statAvg: "Mean AI Score",
       statCode: "Verified Artifacts",
@@ -850,9 +895,41 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     const submitNav = document.getElementById("nav-submit-btn");
     submitNav.textContent = t("navSubmit");
     submitNav.href = currentLang === "en" ? "submit.html?lang=en" : "submit.html";
+    const subNav = document.getElementById("btn-subscribe-alerts");
+    if (subNav) subNav.textContent = t("navSubscribe");
     document.getElementById("btn-verify-tool").textContent = t("navVerify");
     document.getElementById("btn-submit-guide").textContent = t("navGuide");
     document.getElementById("repo-link").textContent = t("navRepo");
+    // Subscription banner & modal localization
+    const subBT = document.getElementById("sub-banner-title");
+    if (subBT) subBT.textContent = t("subBannerTitle");
+    const subBD = document.getElementById("sub-banner-desc");
+    if (subBD) subBD.textContent = t("subBannerDesc");
+    const subIE = document.getElementById("sub-inline-email");
+    if (subIE) subIE.placeholder = t("subEmailPh");
+    const subIS = document.getElementById("btn-sub-inline-submit");
+    if (subIS) subIS.textContent = t("subInlineSubmit");
+    const subOO = document.getElementById("btn-sub-open-options");
+    if (subOO) subOO.textContent = t("subOpenOptions");
+    const subMT = document.getElementById("subscribe-modal-title");
+    if (subMT) subMT.textContent = t("subModalTitle");
+    const subMI = document.getElementById("sub-modal-intro");
+    if (subMI) subMI.textContent = t("subModalIntro");
+    const subEL = document.getElementById("lbl-sub-email");
+    if (subEL) subEL.innerHTML = `${escapeHtml(t("subEmailLabel"))} <span class="req">*</span>`;
+    const subDL = document.getElementById("lbl-sub-discipline");
+    if (subDL) subDL.textContent = t("subDiscLabel");
+    const subLL = document.getElementById("lbl-sub-lang");
+    if (subLL) subLL.textContent = t("subLangLabel");
+    const subFL = document.getElementById("lbl-sub-freq");
+    if (subFL) subFL.textContent = t("subFreqLabel");
+    const subMS = document.getElementById("btn-sub-modal-submit");
+    if (subMS) subMS.textContent = t("subModalSubmit");
+    const subCR = document.getElementById("btn-copy-rss-link");
+    if (subCR) subCR.textContent = t("subCopyRss");
+    const subPS = document.getElementById("sub-preview-summary");
+    if (subPS) subPS.textContent = t("subPreviewSummary");
+    renderSubscribeDigestPreview();
     document.getElementById("lbl-stat-total").textContent = t("statTotal");
     document.getElementById("lbl-stat-avg").textContent = t("statAvg");
     document.getElementById("lbl-stat-code").textContent = t("statCode");
@@ -1330,16 +1407,234 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
   }
 
   function populateDisciplineFilter(papers) {
-    const select = document.getElementById("filter-discipline");
-    const existing = new Set(Array.from(select.options).map((o) => o.value));
     const disciplines = Array.from(new Set(papers.map((p) => p.discipline).filter(Boolean))).sort();
-    disciplines.forEach((d) => {
-      if (existing.has(d)) return;
-      const opt = document.createElement("option");
-      opt.value = d;
-      opt.textContent = d;
-      select.appendChild(opt);
+    ["filter-discipline", "sub-modal-discipline"].forEach((selectId) => {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const existing = new Set(Array.from(select.options).map((o) => o.value));
+      disciplines.forEach((d) => {
+        if (existing.has(d)) return;
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        select.appendChild(opt);
+      });
     });
+  }
+
+  const SUB_EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+  const SUB_BLOCKED_DOMAINS = new Set([
+    "example.com", "example.org", "example.net", "test.com", "localhost", "invalid",
+    "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com",
+    "throwawaymail.com", "yopmail.com", "sharklasers.com", "trashmail.com",
+  ]);
+  const SUB_BLOCKED_LOCALS = new Set(["test", "example", "your.email", "yourname", "placeholder", "noreply", "no-reply"]);
+  const SUB_TYPO_MAP = {
+    "gmial.com": "gmail.com",
+    "gamil.com": "gmail.com",
+    "gmai.com": "gmail.com",
+    "gmail.con": "gmail.com",
+    "outlok.com": "outlook.com",
+    "outllok.com": "outlook.com",
+    "hotmial.com": "hotmail.com",
+    "qq.con": "qq.com",
+    "163.con": "163.com",
+    "126.con": "126.com",
+  };
+
+  function validateSubscriberEmailClient(rawEmail) {
+    const em = String(rawEmail || "").trim().toLowerCase();
+    if (!em) {
+      return { ok: false, email: "", error: L("请输入您的电子邮箱地址。", "Please enter your email address.") };
+    }
+    if (em.length > 254 || em.includes("..") || !SUB_EMAIL_RE.test(em)) {
+      return { ok: false, email: "", error: L("邮箱格式不正确，请检查是否完整（例如 name@university.edu）。", "Invalid email format (e.g. name@university.edu).") };
+    }
+    const [local, domain] = em.split("@");
+    if (SUB_BLOCKED_LOCALS.has(local) || SUB_BLOCKED_DOMAINS.has(domain)) {
+      return {
+        ok: false,
+        email: "",
+        error: L(`不支持占位符或临时邮箱域名（${domain}），请填写真实常用邮箱。`, `Placeholder or disposable domain (${domain}) is not allowed.`),
+      };
+    }
+    if (SUB_TYPO_MAP[domain]) {
+      const suggestion = `${local}@${SUB_TYPO_MAP[domain]}`;
+      return {
+        ok: false,
+        email: "",
+        suggestion,
+        error: L(`域名似乎拼写有误，您是否想输入 ${suggestion}？`, `Possible typo — did you mean ${suggestion}?`),
+      };
+    }
+    return { ok: true, email: em, error: "" };
+  }
+
+  function renderSubscribeDigestPreview() {
+    const box = document.getElementById("sub-digest-preview-box");
+    if (!box) return;
+    const latest = [...allPapers]
+      .filter((p) => p.status !== "retracted")
+      .sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")))
+      .slice(0, 3);
+    if (latest.length === 0) {
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--ink-muted)">${L("暂无已发表论文样例。", "No published papers yet.")}</div>`;
+      return;
+    }
+    box.innerHTML = latest
+      .map((p) => {
+        const shortAbs =
+          String(p.abstract || "").length > 180
+            ? `${String(p.abstract || "").slice(0, 179).trim()}…`
+            : String(p.abstract || "");
+        return `<div class="sub-digest-item">
+          <div class="sub-digest-item-meta"><strong>${escapeHtml(p.article_id)}</strong> · ${escapeHtml(p.discipline)} · ${escapeHtml(
+          p.published_date
+        )} · ⭐ ${Number(p.overall_score || 0).toFixed(2)} / 10</div>
+          <div class="sub-digest-item-title">${escapeHtml(p.title)}</div>
+          <p class="sub-digest-item-abs">${escapeHtml(shortAbs)}</p>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function openSubscribeModal(prefillEmail = "") {
+    const modal = document.getElementById("subscribe-modal");
+    if (!modal) return;
+    const emailInput = document.getElementById("sub-modal-email");
+    if (emailInput && prefillEmail) emailInput.value = prefillEmail;
+    renderSubscribeDigestPreview();
+    modal.classList.remove("hidden");
+    if (emailInput) setTimeout(() => emailInput.focus(), 40);
+  }
+
+  async function submitSubscription({ emailRaw, disciplines, language, frequency, website, feedbackEl }) {
+    if (!feedbackEl) return;
+    const check = validateSubscriberEmailClient(emailRaw);
+    if (!check.ok) {
+      feedbackEl.className = "subscribe-feedback is-error";
+      feedbackEl.classList.remove("hidden");
+      const fixBtn = check.suggestion
+        ? ` <button type="button" class="btn btn-card-secondary" style="padding:2px 8px;font-size:12px;margin-left:6px" data-use-email="${escapeHtml(
+            check.suggestion
+          )}">${L("一键更正", "Use suggestion")}</button>`
+        : "";
+      feedbackEl.innerHTML = `⚠️ ${escapeHtml(check.error)}${fixBtn}`;
+      return;
+    }
+
+    const subCfg = catalog?.journal?.subscriptions || {};
+    if (isLocalOriginHost() && gatewayProbePromise) {
+      await gatewayProbePromise;
+    }
+
+    const liveApiBase = subscribeGatewayOnline
+      ? ""
+      : String(subCfg.subscribe_api_url || "").trim().replace(/\/$/, "");
+
+    // 1. Live Subscription API (Self-Hosted Gateway OR Configured Cloudflare Worker)
+    if (subscribeGatewayOnline || liveApiBase) {
+      feedbackEl.className = "subscribe-feedback is-info";
+      feedbackEl.classList.remove("hidden");
+      feedbackEl.textContent = L("⏳ 正在提交订阅请求...", "⏳ Submitting subscription...");
+      try {
+        const resp = await fetch(`${liveApiBase}/api/subscribe`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: check.email,
+            disciplines: Array.isArray(disciplines) && disciplines.length ? disciplines : ["ALL"],
+            language: language || "bilingual",
+            frequency: frequency || "immediate",
+            website: website || "",
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        try {
+          localStorage.setItem("airesearch_subscribed_email", check.email);
+        } catch {}
+        feedbackEl.className = "subscribe-feedback is-success";
+        if (data.status === "pending" && data.confirmation_sent) {
+          feedbackEl.innerHTML = L(
+            `✅ 验证邮件已发送至 <strong>${escapeHtml(check.email)}</strong>，请查收并点击确认链接以激活新论文简要推送。`,
+            `✅ Confirmation email sent to <strong>${escapeHtml(check.email)}</strong>. Please click the verification link to activate alerts.`
+          );
+        } else {
+          feedbackEl.innerHTML = L(
+            `✅ 订阅成功！<strong>${escapeHtml(check.email)}</strong> 已登记接收最新发表论文的简要信息推送（可随时一键退订）。`,
+            `✅ Subscribed! <strong>${escapeHtml(check.email)}</strong> is now enrolled for concise new-paper digests (unsubscribe anytime).`
+          );
+        }
+        return;
+      } catch (err) {
+        feedbackEl.className = "subscribe-feedback is-error";
+        feedbackEl.textContent = L(`订阅失败：${err.message}`, `Subscription failed: ${err.message}`);
+        return;
+      }
+    }
+
+    // 2. Configured Buttondown newsletter endpoint (zero-server GitHub Pages mode)
+    const bdUser = String(subCfg.buttondown_username || "").trim();
+    if (bdUser) {
+      const formUrl = `https://buttondown.com/api/emails/embed-subscribe/${encodeURIComponent(bdUser)}`;
+      feedbackEl.className = "subscribe-feedback is-success";
+      feedbackEl.classList.remove("hidden");
+      feedbackEl.innerHTML = L(
+        `✅ 邮箱 <strong>${escapeHtml(check.email)}</strong> 校验通过！<form action="${escapeHtml(
+          formUrl
+        )}" method="post" target="_blank" style="display:inline;margin-left:8px"><input type="hidden" name="email" value="${escapeHtml(
+          check.email
+        )}" /><button type="submit" class="btn btn-card" style="padding:4px 12px;font-size:12px">确认提交至邮件推送服务 →</button></form>`,
+        `✅ Email <strong>${escapeHtml(check.email)}</strong> validated! <form action="${escapeHtml(
+          formUrl
+        )}" method="post" target="_blank" style="display:inline;margin-left:8px"><input type="hidden" name="email" value="${escapeHtml(
+          check.email
+        )}" /><button type="submit" class="btn btn-card" style="padding:4px 12px;font-size:12px">Complete Email Subscription →</button></form>`
+      );
+      return;
+    }
+
+    // 3. Static GitHub Pages without external mail relay configured yet:
+    //    NEVER leak email to public GitHub Issues — provide private mailto opt-in + Atom RSS + GitHub Watch!
+    const feedUrl = subCfg.feed_url || `${(catalog?.journal?.portal_url || "https://l1ha.github.io/AIResearch/").replace(/\/$/, "")}/feed.xml`;
+    const edEmail = String(subCfg.editorial_contact_email || "").trim();
+    const discLabel = Array.isArray(disciplines) && disciplines.length ? disciplines.join(", ") : "ALL";
+    const mailSubj = encodeURIComponent(`[AIResearch Paper Alerts] Subscribe: ${check.email}`);
+    const mailBody = encodeURIComponent(
+      `Hello AIResearch Editorial Team,\n\nPlease enroll my email for concise new-paper digest alerts:\n` +
+        `- Subscriber Email: ${check.email}\n` +
+        `- Disciplines: ${discLabel}\n` +
+        `- Language: ${language || "bilingual"}\n` +
+        `- Frequency: ${frequency || "immediate"}\n`
+    );
+    const mailtoHref = edEmail ? `mailto:${encodeURIComponent(edEmail)}?subject=${mailSubj}&body=${mailBody}` : "";
+    const repoSlug = catalog?.journal?.repository_slug || "l1Ha/AIResearch";
+
+    try {
+      localStorage.setItem("airesearch_subscribed_email", check.email);
+    } catch {}
+
+    feedbackEl.className = "subscribe-feedback is-info";
+    feedbackEl.classList.remove("hidden");
+    feedbackEl.innerHTML = L(
+      `<div><strong>✅ 邮箱格式校验通过（${escapeHtml(check.email)}）</strong></div>
+       <div style="margin-top:4px;font-size:12.5px;color:var(--ink-secondary)">当前门户运行在静态 GitHub Pages 托管模式（为保护您的隐私，绝不会将邮箱写入公开仓库）。请选择以下任意一种私密订阅方式：</div>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+         ${mailtoHref ? `<a class="btn btn-card" href="${mailtoHref}" style="padding:6px 12px;font-size:12.5px">✉️ 私密邮件登记（直达编辑部）</a>` : ""}
+         <button type="button" class="btn btn-card-secondary" data-copy-feed="${escapeHtml(feedUrl)}" style="padding:6px 12px;font-size:12.5px">📡 复制 Atom RSS（Follow/Feedly 实时推送）</button>
+         <a class="btn btn-card-secondary" href="https://github.com/${escapeHtml(repoSlug)}" target="_blank" rel="noopener" style="padding:6px 12px;font-size:12.5px">👀 GitHub Watch 通知</a>
+       </div>`,
+      `<div><strong>✅ Valid email verified (${escapeHtml(check.email)})</strong></div>
+       <div style="margin-top:4px;font-size:12.5px;color:var(--ink-secondary)">This portal is hosted on static GitHub Pages — to protect your privacy, subscriber emails are never stored in public GitHub issues. Choose a private alert channel below:</div>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+         ${mailtoHref ? `<a class="btn btn-card" href="${mailtoHref}" style="padding:6px 12px;font-size:12.5px">✉️ Private Editorial Opt-In (Email)</a>` : ""}
+         <button type="button" class="btn btn-card-secondary" data-copy-feed="${escapeHtml(feedUrl)}" style="padding:6px 12px;font-size:12.5px">📡 Copy Atom RSS Feed</button>
+         <a class="btn btn-card-secondary" href="https://github.com/${escapeHtml(repoSlug)}" target="_blank" rel="noopener" style="padding:6px 12px;font-size:12.5px">👀 Watch on GitHub</a>
+       </div>`
+    );
   }
 
   function buildAttachmentButtons(p, compact = false) {
@@ -2901,6 +3196,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     if (window.location.protocol === "file:" || host.endsWith(".github.io")) {
       ratingGatewayOnline = false;
       metricsGatewayOnline = false;
+      subscribeGatewayOnline = false;
       return;
     }
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -2921,11 +3217,15 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
           if (data.endpoints.includes("/api/metrics/event")) {
             metricsGatewayOnline = true;
           }
+          if (data.endpoints.includes("/api/subscribe")) {
+            subscribeGatewayOnline = true;
+          }
         }
       }
     } catch {
       ratingGatewayOnline = false;
       metricsGatewayOnline = false;
+      subscribeGatewayOnline = false;
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -3299,6 +3599,118 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       if (e.target.id === "guide-modal") document.getElementById("guide-modal").classList.add("hidden");
     });
 
+    // Email Alerts Subscription Modal & Inline Banner
+    const subscribeModal = document.getElementById("subscribe-modal");
+    const subNavBtn = document.getElementById("btn-subscribe-alerts");
+    const subCloseBtn = document.getElementById("subscribe-close");
+    const subOpenOptsBtn = document.getElementById("btn-sub-open-options");
+    if (subNavBtn) subNavBtn.onclick = () => openSubscribeModal();
+    if (subCloseBtn && subscribeModal) subCloseBtn.onclick = () => subscribeModal.classList.add("hidden");
+    if (subscribeModal) {
+      subscribeModal.addEventListener("click", (e) => {
+        if (e.target.id === "subscribe-modal") subscribeModal.classList.add("hidden");
+      });
+    }
+    if (subOpenOptsBtn) {
+      subOpenOptsBtn.onclick = () => {
+        const inlineVal = document.getElementById("sub-inline-email")?.value?.trim() || "";
+        openSubscribeModal(inlineVal);
+      };
+    }
+
+    const subInlineForm = document.getElementById("subscribe-inline-form");
+    if (subInlineForm) {
+      subInlineForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        submitSubscription({
+          emailRaw: document.getElementById("sub-inline-email")?.value || "",
+          disciplines: ["ALL"],
+          language: currentLang === "en" ? "en" : "bilingual",
+          frequency: "immediate",
+          website: subInlineForm.querySelector('input[name="website"]')?.value || "",
+          feedbackEl: document.getElementById("sub-inline-feedback"),
+        });
+      });
+    }
+
+    const subModalForm = document.getElementById("subscribe-modal-form");
+    const subModalEmail = document.getElementById("sub-modal-email");
+    const subEmailHint = document.getElementById("sub-email-hint");
+    if (subModalEmail && subEmailHint) {
+      subModalEmail.addEventListener("input", () => {
+        const raw = subModalEmail.value.trim();
+        if (!raw) {
+          subEmailHint.textContent = "";
+          subEmailHint.className = "sub-field-hint";
+          return;
+        }
+        const chk = validateSubscriberEmailClient(raw);
+        if (chk.ok) {
+          subEmailHint.textContent = L("✓ 邮箱格式有效", "✓ Valid email address");
+          subEmailHint.className = "sub-field-hint is-ok";
+        } else {
+          subEmailHint.textContent = chk.error;
+          subEmailHint.className = "sub-field-hint";
+        }
+      });
+    }
+    if (subModalForm) {
+      subModalForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const discVal = document.getElementById("sub-modal-discipline")?.value || "ALL";
+        submitSubscription({
+          emailRaw: subModalEmail?.value || "",
+          disciplines: [discVal],
+          language: document.getElementById("sub-modal-lang")?.value || "bilingual",
+          frequency: document.getElementById("sub-modal-freq")?.value || "immediate",
+          website: document.getElementById("sub-hp-website")?.value || "",
+          feedbackEl: document.getElementById("sub-modal-result"),
+        });
+      });
+    }
+
+    const copyRssBtn = document.getElementById("btn-copy-rss-link");
+    if (copyRssBtn) {
+      copyRssBtn.onclick = async () => {
+        const feedUrl =
+          catalog?.journal?.subscriptions?.feed_url ||
+          `${(catalog?.journal?.portal_url || "https://l1ha.github.io/AIResearch/").replace(/\/$/, "")}/feed.xml`;
+        try {
+          await navigator.clipboard?.writeText(feedUrl);
+          copyRssBtn.textContent = t("subCopiedRss");
+          setTimeout(() => (copyRssBtn.textContent = t("subCopyRss")), 2000);
+        } catch {
+          window.open("feed.xml", "_blank", "noopener");
+        }
+      };
+    }
+
+    // Delegated handlers for typo-fix button and copy-feed button inside subscription feedback
+    document.addEventListener("click", async (e) => {
+      const fixBtn = e.target?.closest?.("[data-use-email]");
+      if (fixBtn) {
+        const fixed = fixBtn.dataset.useEmail;
+        const inlineIn = document.getElementById("sub-inline-email");
+        const modalIn = document.getElementById("sub-modal-email");
+        if (subscribeModal && !subscribeModal.classList.contains("hidden") && modalIn) {
+          modalIn.value = fixed;
+          modalIn.dispatchEvent(new Event("input"));
+        } else if (inlineIn) {
+          inlineIn.value = fixed;
+        }
+        return;
+      }
+      const feedBtn = e.target?.closest?.("[data-copy-feed]");
+      if (feedBtn) {
+        try {
+          await navigator.clipboard?.writeText(feedBtn.dataset.copyFeed);
+          feedBtn.textContent = t("subCopiedRss");
+        } catch {
+          window.open("feed.xml", "_blank", "noopener");
+        }
+      }
+    });
+
     // Keyboard shortcuts: Escape closes lightbox/modals, '/' focuses search
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -3309,6 +3721,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         }
         if (!document.getElementById("paper-modal").classList.contains("hidden")) closePaperModal();
         document.getElementById("guide-modal").classList.add("hidden");
+        if (subscribeModal) subscribeModal.classList.add("hidden");
         verifyModal.classList.add("hidden");
       } else if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
         e.preventDefault();

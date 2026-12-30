@@ -21,6 +21,7 @@ from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
 from article_metrics import load_article_metrics, load_usage_metrics_config
+from email_subscriptions import load_subscription_config
 from extract_manuscript import extract_manuscript_text
 from reader_ratings import aggregate_ratings, load_article_ratings_ledger, load_rating_config
 from validate_submission import compute_ai_readiness, normalize_authors_and_contacts
@@ -820,7 +821,7 @@ def render_article_landing_html(
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="../../styles.css?v=15" />
+  <link rel="stylesheet" href="../../styles.css?v=16" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">
@@ -1484,6 +1485,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     # Apply catalog-wide dynamic 1:1 AI + Reader ranking (Top 1% -> Top, Top 20% -> Featured)
     rating_cfg_global = load_rating_config(config_path)
     usage_cfg_global = load_usage_metrics_config(config_path)
+    sub_cfg_global = load_subscription_config(config_path)
     ranking_summary = apply_dynamic_ranking(
         entries,
         ranking_cfg=cfg.get("ranking") or {},
@@ -1526,6 +1528,16 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "namespace": str(usage_cfg_global.get("namespace") or "l1ha-airesearch-v1"),
                 "view_dedup_seconds": int(usage_cfg_global.get("view_dedup_seconds", 1800) or 1800),
                 "download_dedup_seconds": int(usage_cfg_global.get("download_dedup_seconds", 120) or 120),
+            },
+            "subscriptions": {
+                "enabled": bool(sub_cfg_global.get("enabled", True)),
+                "subscribe_api_url": str(sub_cfg_global.get("subscribe_api_url") or "").strip().rstrip("/"),
+                "buttondown_username": str(sub_cfg_global.get("buttondown_username") or "").strip(),
+                "editorial_contact_email": str(sub_cfg_global.get("editorial_contact_email") or "").strip(),
+                "require_double_opt_in": bool(sub_cfg_global.get("require_double_opt_in", True)),
+                "default_language": str(sub_cfg_global.get("default_language") or "bilingual"),
+                "default_frequency": str(sub_cfg_global.get("default_frequency") or "immediate"),
+                "feed_url": f"{portal_url}feed.xml",
             },
             "stats": {
                 "disciplines": dict(disc_counter),

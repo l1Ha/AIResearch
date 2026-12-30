@@ -153,3 +153,17 @@ usage_metrics:
   view_dedup_seconds: 1800
   download_dedup_seconds: 120
   gateway_max_events_per_ip_per_hour: 120
+
+subscriptions:
+  enabled: true
+  # Optional public subscription API URL (e.g. deployed deploy/cloudflare_subscribe_worker.js
+  # or self-hosted scripts/submission_portal_server.py public origin). Leave blank for auto-detection.
+  subscribe_api_url: ""
+  # Optional Buttondown newsletter username (https://buttondown.com/<username>) for zero-server GitHub Pages alerts
+  buttondown_username: ""
+  # Private editorial inbox fallback for manual digest opt-in (never uses public GitHub Issues)
+  editorial_contact_email: "lih_ao@outlook.com"
+  require_double_opt_in: true
+  max_subscribes_per_ip_per_hour: 6
+  default_language: "bilingual"
+  default_frequency: "immediate"

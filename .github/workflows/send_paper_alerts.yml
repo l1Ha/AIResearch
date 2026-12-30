@@ -1,0 +1,90 @@
+name: Send New Paper Email Alerts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "published/*/publication_record.json"
+  workflow_dispatch:
+    inputs:
+      article_ids:
+        description: "Comma-separated article IDs to include (leave blank for latest newly published)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Preview digest without actually sending emails"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detect Newly Published Articles & Dispatch Digest Alerts
+        env:
+          SUBSCRIBE_BROADCAST_URL: ${{ secrets.SUBSCRIBE_BROADCAST_URL }}
+          SUBSCRIBE_BROADCAST_SECRET: ${{ secrets.SUBSCRIBE_BROADCAST_SECRET }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SUBSCRIBERS_JSON_SECRET: ${{ secrets.SUBSCRIBERS_JSON_SECRET }}
+          INPUT_ARTICLES: ${{ inputs.article_ids || '' }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          if [ -n "$INPUT_ARTICLES" ]; then
+            TARGET_IDS="$INPUT_ARTICLES"
+          else
+            TARGET_IDS=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'published/*/publication_record.json' | awk -F/ '{print $2}' | paste -sd, -)
+          fi
+
+          if [ -z "$TARGET_IDS" ]; then
+            echo "No newly added published articles detected; skipping digest dispatch."
+            exit 0
+          fi
+
+          echo "Target article ID(s) for digest alert: $TARGET_IDS"
+
+          DRY_FLAG=""
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            DRY_FLAG="--dry-run"
+          fi
+
+          if [ -n "$SUBSCRIBE_BROADCAST_URL" ] && [ -n "$SUBSCRIBE_BROADCAST_SECRET" ]; then
+            python3 scripts/email_subscriptions.py \
+              --catalog docs/data/catalog_index.json \
+              --articles "$TARGET_IDS" \
+              --broadcast-url "$SUBSCRIBE_BROADCAST_URL" $DRY_FLAG
+            exit 0
+          fi
+
+          if [ -n "$SUBSCRIBERS_JSON_SECRET" ] && { [ -n "$SMTP_HOST" ] || [ -n "$RESEND_API_KEY" ]; }; then
+            mkdir -p /tmp/airesearch_private
+            printf '%s' "$SUBSCRIBERS_JSON_SECRET" > /tmp/airesearch_private/subscribers.json
+            chmod 600 /tmp/airesearch_private/subscribers.json
+            python3 scripts/email_subscriptions.py \
+              --store /tmp/airesearch_private/subscribers.json \
+              --catalog docs/data/catalog_index.json \
+              --articles "$TARGET_IDS" \
+              --send-digest $DRY_FLAG
+            rm -f /tmp/airesearch_private/subscribers.json
+            exit 0
+          fi
+
+          echo "Email delivery secrets not configured yet (set SUBSCRIBE_BROADCAST_URL+SECRET or SMTP_HOST/RESEND_API_KEY+SUBSCRIBERS_JSON_SECRET)."
+          python3 scripts/email_subscriptions.py --catalog docs/data/catalog_index.json --preview-html /tmp/digest_preview.html

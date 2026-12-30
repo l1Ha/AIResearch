@@ -13,6 +13,9 @@ Serves the Reader Portal (`/` -> `docs/index.html`) and the Online Submission We
   - `POST /api/rate`            : Submit reader rating protected by PoW + IP rate limit + honeypot + 1-voter-1-vote upsert
   - `GET  /api/metrics`         : Fetch live read (view) & download counts across published articles
   - `POST /api/metrics/event`   : Record a deduplicated paper view or manuscript download event
+  - `POST /api/subscribe`       : Subscribe an email address for latest paper digests (honeypot + IP rate limit + double opt-in)
+  - `GET  /api/subscribe/confirm`: Confirm double opt-in email subscription via HMAC-SHA256 token
+  - `GET|POST /api/unsubscribe` : One-click RFC 8058 unsubscribe via HMAC-SHA256 token
   - `POST /api/submit`          : Direct *.md / *.pdf / *.docx upload (+ optional BibTeX) and automated GitHub PR creation
 """
 
@@ -50,6 +53,16 @@ from article_metrics import (
     record_article_metric_event,
 )
 from build_catalog import build_catalog
+from email_subscriptions import (
+    SubscriptionAntiAbuseGuard,
+    build_confirmation_email,
+    confirm_subscriber,
+    load_subscription_config,
+    mailer_is_configured,
+    register_subscriber,
+    send_email_message,
+    unsubscribe_by_token,
+)
 from reader_ratings import (
     aggregate_ratings,
     load_article_ratings_ledger,
@@ -66,6 +79,7 @@ CONFIG_PATH = REPO_ROOT / "config" / "journal_config.yaml"
 GIT_LOCK = threading.Lock()
 RATING_LOCK = threading.Lock()
 METRICS_LOCK = threading.Lock()
+SUBSCRIBE_LOCK = threading.Lock()
 
 
 def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -277,6 +291,7 @@ class RatingAntiAbuseGuard:
 
 DEFAULT_RATING_GUARD = RatingAntiAbuseGuard()
 DEFAULT_METRICS_GUARD = UsageAntiSpamGuard()
+DEFAULT_SUBSCRIBE_GUARD = SubscriptionAntiAbuseGuard()
 
 
 class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
@@ -289,10 +304,22 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
     config_path: Path = CONFIG_PATH
     rating_guard: RatingAntiAbuseGuard = DEFAULT_RATING_GUARD
     metrics_guard: UsageAntiSpamGuard = DEFAULT_METRICS_GUARD
+    subscribe_guard: SubscriptionAntiAbuseGuard = DEFAULT_SUBSCRIBE_GUARD
     rebuild_catalog_on_rate: bool = True
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, directory=str(self.docs_dir), **kwargs)
+
+    def _send_html(self, status: int, body_html: str) -> None:
+        raw = body_html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _subscribers_store_path(self) -> Path:
+        return self.repo_root / ".private" / "subscribers.json"
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -381,6 +408,9 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                         "/api/rate",
                         "/api/metrics",
                         "/api/metrics/event",
+                        "/api/subscribe",
+                        "/api/subscribe/confirm",
+                        "/api/unsubscribe",
                         "/api/submit",
                     ],
                 },
@@ -462,6 +492,54 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(200, {"ok": True, "article_id": art_id, "metrics": load_article_metrics(pub_dir, art_id)})
                 return
             self._send_json(200, {"ok": True, "metrics": load_all_article_metrics(pub_root)})
+            return
+
+        if path == "/api/subscribe/confirm":
+            qs = parse_qs(parsed.query)
+            token = str((qs.get("token") or [""])[0]).strip()
+            with SUBSCRIBE_LOCK:
+                res = confirm_subscriber(self._subscribers_store_path(), token)
+            if res.get("ok"):
+                self._send_html(
+                    200,
+                    "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>AIResearch Subscription Confirmed</title></head>"
+                    "<body style='font-family:system-ui,sans-serif;max-width:540px;margin:60px auto;padding:24px;background:#faf8f4;color:#18202c'>"
+                    "<div style='background:#fff;border:1px solid #e6e0d4;border-radius:12px;padding:28px'>"
+                    "<h2 style='margin-top:0;color:#15803d'>✅ 订阅确认成功 / Subscription Confirmed</h2>"
+                    "<p>您的邮箱已激活 AIResearch 最新论文推送，后续有新论文发表时将自动收到简要摘要与直达链接。</p>"
+                    "<p style='color:#4a5568'>Your email is now confirmed for AIResearch new-paper digests.</p>"
+                    "<p><a href='/index.html' style='color:#1d4ed8;font-weight:600'>← 返回 AIResearch 期刊门户 / Back to Journal</a></p>"
+                    "</div></body></html>",
+                )
+            else:
+                self._send_html(
+                    400,
+                    "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Invalid Confirmation Link</title></head>"
+                    "<body style='font-family:system-ui,sans-serif;max-width:540px;margin:60px auto;padding:24px'>"
+                    f"<h2>⚠️ 确认链接无效或已过期</h2><p>{res.get('error', 'Invalid token')}</p>"
+                    "<p><a href='/index.html'>← 返回 AIResearch</a></p></body></html>",
+                )
+            return
+
+        if path == "/api/unsubscribe":
+            qs = parse_qs(parsed.query)
+            token = str((qs.get("token") or [""])[0]).strip()
+            with SUBSCRIBE_LOCK:
+                res = unsubscribe_by_token(self._subscribers_store_path(), token)
+            if res.get("ok"):
+                self._send_html(
+                    200,
+                    "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>Unsubscribed — AIResearch</title></head>"
+                    "<body style='font-family:system-ui,sans-serif;max-width:540px;margin:60px auto;padding:24px;background:#faf8f4;color:#18202c'>"
+                    "<div style='background:#fff;border:1px solid #e6e0d4;border-radius:12px;padding:28px'>"
+                    "<h2 style='margin-top:0'>✓ 已退订 / Unsubscribed</h2>"
+                    "<p>您已成功退订 AIResearch 论文邮件推送，不会再收到提醒邮件。</p>"
+                    "<p style='color:#4a5568'>You have been unsubscribed from AIResearch paper alerts.</p>"
+                    "<p><a href='/index.html' style='color:#1d4ed8;font-weight:600'>← 返回 AIResearch 期刊门户</a></p>"
+                    "</div></body></html>",
+                )
+            else:
+                self._send_html(400, f"<p>Invalid unsubscribe link: {res.get('error', '')}</p>")
             return
 
         super().do_GET()
@@ -623,6 +701,90 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                 self._send_json(status_code, res)
                 return
             self._send_json(200, {**res, "reason": reason})
+            return
+
+        if path == "/api/subscribe":
+            body = self._read_json_body(max_bytes=16 * 1024)
+            if body is None:
+                return
+            if str(body.get("website") or "").strip():
+                self._send_json(400, {"ok": False, "error": "Automated bot submission rejected."})
+                return
+            sub_cfg = load_subscription_config(self.config_path)
+            if not sub_cfg.get("enabled", True):
+                self._send_json(403, {"ok": False, "error": "Email subscriptions are currently disabled."})
+                return
+            client_ip = self._client_ip()
+            rate_ok, rate_err = self.subscribe_guard.check_and_record(
+                client_ip,
+                max_per_hour=int(sub_cfg.get("max_subscribes_per_ip_per_hour", 6)),
+            )
+            if not rate_ok:
+                self._send_json(429, {"ok": False, "error": rate_err})
+                return
+
+            has_mailer = mailer_is_configured()
+            want_double_opt_in = bool(sub_cfg.get("require_double_opt_in", True)) and has_mailer
+            with SUBSCRIBE_LOCK:
+                res = register_subscriber(
+                    self._subscribers_store_path(),
+                    str(body.get("email") or ""),
+                    disciplines=body.get("disciplines"),
+                    language=str(body.get("language") or sub_cfg.get("default_language", "bilingual")),
+                    frequency=str(body.get("frequency") or sub_cfg.get("default_frequency", "immediate")),
+                    require_double_opt_in=want_double_opt_in,
+                )
+            if not res.get("ok"):
+                self._send_json(400, {"ok": False, "error": res.get("error", "Invalid subscription request.")})
+                return
+
+            confirmation_sent = False
+            if res.get("status") == "pending" and has_mailer and res.get("confirm_token"):
+                host_hdr = str(self.headers.get("Host") or "127.0.0.1:8765")
+                scheme = "https" if self.headers.get("X-Forwarded-Proto") == "https" else "http"
+                base_origin = str(sub_cfg.get("subscribe_api_url") or f"{scheme}://{host_hdr}").rstrip("/")
+                confirm_url = f"{base_origin}/api/subscribe/confirm?token={res['confirm_token']}"
+                unsub_url = f"{base_origin}/api/unsubscribe?token={res['unsubscribe_token']}"
+                subj, txt, html_b = build_confirmation_email(
+                    journal_title="AIResearch",
+                    portal_url="https://l1ha.github.io/AIResearch/",
+                    confirm_url=confirm_url,
+                    unsubscribe_url=unsub_url,
+                    language=res["language"],
+                )
+                sent_ok, _ = send_email_message(
+                    to_email=res["email"],
+                    subject=subj,
+                    text_body=txt,
+                    html_body=html_b,
+                    unsubscribe_url=unsub_url,
+                )
+                confirmation_sent = sent_ok
+
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "status": res["status"],
+                    "action": res["action"],
+                    "confirmation_sent": confirmation_sent,
+                    "disciplines": res["disciplines"],
+                    "language": res["language"],
+                    "frequency": res["frequency"],
+                },
+            )
+            return
+
+        if path == "/api/unsubscribe":
+            parsed_post = urlparse(self.path)
+            qs = parse_qs(parsed_post.query)
+            token = str((qs.get("token") or [""])[0]).strip()
+            if not token:
+                body = self._read_json_body(max_bytes=8 * 1024) or {}
+                token = str(body.get("token") or "").strip()
+            with SUBSCRIBE_LOCK:
+                res = unsubscribe_by_token(self._subscribers_store_path(), token)
+            self._send_json(200 if res.get("ok") else 400, res)
             return
 
         if path == "/api/validate":

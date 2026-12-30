@@ -29,6 +29,7 @@ import ai_reviewer
 import article_metrics
 import build_catalog
 import editorial_action
+import email_subscriptions
 import extract_manuscript
 import intake_issue
 import publish_paper
@@ -1911,3 +1912,128 @@ def test_mojibake_detection_and_clean_published_archives(tmp_path: Path) -> None
             if p.is_file():
                 txt = extract_manuscript.extract_manuscript_text(p)
                 assert validate_submission.detect_text_encoding_mojibake(txt) == [], f"Mojibake found in {p}"
+
+
+def test_email_subscription_validation_lifecycle_digest_and_gateway(tmp_path: Path) -> None:
+    # 1. Strict email validation (valid, typo, placeholder, disposable, malformed)
+    ok, norm, _ = email_subscriptions.validate_subscriber_email("  Alice.Chen@University.EDU ")
+    assert ok is True and norm == "alice.chen@university.edu"
+
+    ok_bad, _, err_typo = email_subscriptions.validate_subscriber_email("alice@gmial.com")
+    assert ok_bad is False and "gmail.com" in err_typo
+
+    assert email_subscriptions.validate_subscriber_email("user@example.com")[0] is False
+    assert email_subscriptions.validate_subscriber_email("user@mailinator.com")[0] is False
+    assert email_subscriptions.validate_subscriber_email("not-an-email")[0] is False
+
+    # 2. Private subscriber lifecycle: register (pending) -> confirm -> digest -> unsubscribe
+    store_path = tmp_path / ".private" / "subscribers.json"
+    secret = b"unit-test-sub-secret"
+    reg = email_subscriptions.register_subscriber(
+        store_path,
+        "alice@university.edu",
+        disciplines=["Computational Physics"],
+        language="bilingual",
+        frequency="immediate",
+        require_double_opt_in=True,
+        secret_key=secret,
+    )
+    assert reg["ok"] is True and reg["status"] == "pending"
+
+    # Tampered token must fail
+    assert email_subscriptions.confirm_subscriber(store_path, reg["confirm_token"] + "x", secret_key=secret)["ok"] is False
+
+    # Valid confirmation activates subscriber
+    conf = email_subscriptions.confirm_subscriber(store_path, reg["confirm_token"], secret_key=secret)
+    assert conf["ok"] is True and conf["status"] == "confirmed"
+
+    # Digest generation & discipline filtering (dry run)
+    dry = email_subscriptions.send_digest_to_subscribers(
+        catalog_path=REPO_ROOT / "docs" / "data" / "catalog_index.json",
+        store_path=store_path,
+        config_path=CONFIG_PATH,
+        dry_run=True,
+        secret_key=secret,
+    )
+    assert dry["ok"] is True and dry["sent"] == 1
+    assert len(dry["details"][0]["paper_ids"]) >= 1
+
+    # Digest HTML/text content check
+    slim_cat = json.loads((REPO_ROOT / "docs" / "data" / "catalog_index.json").read_text(encoding="utf-8"))
+    subj, txt_body, html_body = email_subscriptions.build_paper_digest_email(
+        slim_cat["papers"][:2],
+        unsubscribe_url="https://example.org/api/unsubscribe?token=abc",
+    )
+    assert "AIResearch" in subj
+    assert slim_cat["papers"][0]["article_id"] in txt_body
+    assert slim_cat["papers"][0]["article_id"] in html_body
+    assert "Unsubscribe" in html_body
+
+    # One-click unsubscribe
+    unsub = email_subscriptions.unsubscribe_by_token(store_path, reg["unsubscribe_token"], secret_key=secret)
+    assert unsub["ok"] is True and unsub["status"] == "unsubscribed"
+    dry_after = email_subscriptions.send_digest_to_subscribers(
+        catalog_path=REPO_ROOT / "docs" / "data" / "catalog_index.json",
+        store_path=store_path,
+        config_path=CONFIG_PATH,
+        dry_run=True,
+        secret_key=secret,
+    )
+    assert dry_after["sent"] == 0 and dry_after["skipped"] == 1
+
+    # 3. Live Gateway HTTP endpoints (/api/health, /api/subscribe, /api/unsubscribe)
+    docs_root = tmp_path / "docs"
+    docs_root.mkdir(parents=True, exist_ok=True)
+
+    class TestSubHandler(submission_portal_server.SubmissionPortalHandler):
+        repo_root = tmp_path
+        docs_dir = docs_root
+        config_path = CONFIG_PATH
+        subscribe_guard = email_subscriptions.SubscriptionAntiAbuseGuard()
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), TestSubHandler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        health = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5).read())
+        assert "/api/subscribe" in health["endpoints"] and "/api/unsubscribe" in health["endpoints"]
+
+        def _post(path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}{path}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=5) as r:
+                    return r.status, json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                return e.code, json.loads(e.read())
+
+        # Honeypot rejected
+        code_hp, body_hp = _post("/api/subscribe", {"email": "bob@university.edu", "website": "http://spam.bot"})
+        assert code_hp == 400 and body_hp["ok"] is False
+
+        # Typo domain rejected
+        code_typo, _ = _post("/api/subscribe", {"email": "bob@gmial.com"})
+        assert code_typo == 400
+
+        # Valid email succeeds & persists into .private/subscribers.json (outside docs/)
+        code_ok, body_ok = _post(
+            "/api/subscribe",
+            {"email": "bob@university.edu", "disciplines": ["ALL"], "language": "zh", "frequency": "immediate"},
+        )
+        assert code_ok == 200 and body_ok["ok"] is True
+        stored = email_subscriptions.load_subscribers_store(tmp_path / ".private" / "subscribers.json")
+        assert "bob@university.edu" in stored["subscribers"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # 4. Catalog exposes public subscription config without any private subscriber emails
+    assert slim_cat["journal"]["subscriptions"]["enabled"] is True
+    assert "feed.xml" in slim_cat["journal"]["subscriptions"]["feed_url"]
