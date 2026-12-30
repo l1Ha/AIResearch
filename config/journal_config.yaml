@@ -156,9 +156,8 @@ usage_metrics:
 
 subscriptions:
   enabled: true
-  # Optional public subscription API URL (e.g. deployed deploy/cloudflare_subscribe_worker.js
-  # or self-hosted scripts/submission_portal_server.py public origin). Leave blank for auto-detection.
-  subscribe_api_url: ""
+  # Public zero-server Cloudflare Worker subscription API (Cloudflare KV private store + Brevo/Resend mailer)
+  subscribe_api_url: "https://airesearch-subscribe.l1ha-airesearch.workers.dev"
   # Optional Buttondown newsletter username (https://buttondown.com/<username>) for zero-server GitHub Pages alerts
   buttondown_username: ""
   # Private editorial inbox fallback for manual digest opt-in (never uses public GitHub Issues)

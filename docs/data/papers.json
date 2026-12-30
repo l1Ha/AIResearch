@@ -33,7 +33,7 @@
     },
     "subscriptions": {
       "enabled": true,
-      "subscribe_api_url": "",
+      "subscribe_api_url": "https://airesearch-subscribe.l1ha-airesearch.workers.dev",
       "buttondown_username": "",
       "editorial_contact_email": "lih_ao@outlook.com",
       "require_double_opt_in": true,
@@ -71,7 +71,7 @@
       "total_downloads": 0
     }
   },
-  "generated_at": "2026-12-30T07:06:50Z",
+  "generated_at": "2026-12-30T08:00:18Z",
   "total_papers": 8,
   "papers": [
     {

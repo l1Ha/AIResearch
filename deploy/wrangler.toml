@@ -1,12 +1,24 @@
 name = "airesearch-subscribe"
 main = "cloudflare_subscribe_worker.js"
-compatibility_date = "2026-01-01"
+compatibility_date = "2026-12-30"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
 
 [vars]
 PORTAL_URL = "https://l1ha.github.io/AIResearch/"
 FROM_EMAIL = "AIResearch <lih_ao@outlook.com>"
 
-# Populated automatically by `bash deploy/setup_cloudflare_worker.sh`
 [[kv_namespaces]]
 binding = "SUBSCRIBERS_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "74d8d8e3ba42408da21b66a454f96667"
