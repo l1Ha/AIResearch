@@ -1,0 +1,66 @@
+name: Re-Review Published Papers with Strict LLM Panel
+
+on:
+  workflow_dispatch:
+    inputs:
+      article_ids:
+        description: "Article IDs (comma-separated, e.g. AIR-2026-0001,AIR-2026-0004) or ALL"
+        required: true
+        default: "ALL"
+      probe_network:
+        description: "Re-probe external code/data attachment links"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  rescore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Document Extraction Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
+
+      - name: Re-run Strict AI Peer Review & Rebuild Portal
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b' }}
+          LLM_ENSEMBLE_MODELS: ${{ vars.LLM_ENSEMBLE_MODELS || '' }}
+          TARGET_IDS: ${{ inputs.article_ids }}
+          PROBE_NET: ${{ inputs.probe_network }}
+        run: |
+          if [ -z "$LLM_API_KEY" ]; then
+            echo "::error::LLM_API_KEY secret is not configured. Refusing to overwrite published reviews with offline pre-screen scores."
+            exit 1
+          fi
+          PROBE_FLAG=""
+          if [ "$PROBE_NET" = "true" ]; then
+            PROBE_FLAG="--probe-network"
+          fi
+          python3 scripts/editorial_action.py --rebuild-catalog re-review "$TARGET_IDS" $PROBE_FLAG
+          python3 scripts/build_article_pages.py --docs-dir docs --published-dir published
+
+      - name: Commit & Push Updated Reviews
+        run: |
+          git config user.name "AIResearch Editorial Bot"
+          git config user.email "editorial-bot@users.noreply.github.com"
+          git add published/ docs/data/ docs/papers/ docs/feed.xml docs/sitemap.xml docs/llms.txt
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(editorial): re-review published articles with strict LLM panel"
+            git push origin main
+          else
+            echo "No changes to commit."
+          fi

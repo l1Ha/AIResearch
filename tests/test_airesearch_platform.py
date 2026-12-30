@@ -2037,3 +2037,91 @@ def test_email_subscription_validation_lifecycle_digest_and_gateway(tmp_path: Pa
     # 4. Catalog exposes public subscription config without any private subscriber emails
     assert slim_cat["journal"]["subscriptions"]["enabled"] is True
     assert "feed.xml" in slim_cat["journal"]["subscriptions"]["feed_url"]
+
+
+def test_strict_anti_inflation_value_gates_and_offline_prescreen_caps(tmp_path: Path) -> None:
+    """Verify worthless / textbook / offline-unreviewed papers can NEVER inflate above 8.0 (or 6.0 offline)."""
+    cfg = yaml_util.load_yaml_file(CONFIG_PATH)
+
+    # 1. Prompt removes 8.0 numerical anchors and requires contribution_tier + skepticism audit
+    sub = create_valid_submission(tmp_path / "2026-12-slop")
+    meta = yaml_util.load_yaml_file(sub / "metadata.yaml")
+    val = validate_submission.validate_submission(sub, CONFIG_PATH)
+    att = {"status": "link_verified", "code_url": "https://github.com/l1Ha/AIResearch", "data_url": "https://zenodo.org/records/1"}
+    sys_p, _ = ai_reviewer.build_review_prompts(cfg, meta, SAMPLE_MANUSCRIPT, SAMPLE_BIB, val, att)
+    assert "contribution_tier" in sys_p
+    assert "value_and_skepticism_audit" in sys_p
+    assert '"score": 8.0' not in sys_p
+
+    # 2. Non-compensatory originality ceiling: worthless originality (3.5) with 9.5 packaging CANNOT reach 6+
+    raw_worthless = {
+        "contribution_tier": "T0_NO_VALUE",
+        "scores": {
+            "originality": {"score": 3.5, "rationale": "AI fluff / no real scientific increment"},
+            "rigor": {"score": 8.5, "rationale": "neat prose"},
+            "validation": {"score": 8.5, "rationale": "toy plots"},
+            "reproducibility": {"score": 9.5, "rationale": "github link works"},
+            "clarity": {"score": 9.5, "rationale": "clean LaTeX"},
+        },
+        "major_issues": [],
+    }
+    res_worthless = ai_reviewer.compute_final_decision(cfg, raw_worthless, {"valid": True}, att)
+    assert res_worthless["overall_score"] <= 4.5
+    assert res_worthless["decision"] == "Reject"
+
+    # 3. Textbook reproduction (T1) with 9.0 code/clarity stays strictly <= 6.2 and never Accept
+    raw_textbook = {
+        "contribution_tier": "T1_ROUTINE_OR_TEXTBOOK",
+        "scores": {
+            "originality": {"score": 6.5, "rationale": "slightly generous LLM tried >5.2"},
+            "rigor": {"score": 8.5, "rationale": "correct textbook algebra"},
+            "validation": {"score": 8.2, "rationale": "toy sanity checks"},
+            "reproducibility": {"score": 9.2, "rationale": "repo runs"},
+            "clarity": {"score": 9.0, "rationale": "clear"},
+        },
+        "major_issues": [],
+    }
+    res_tb = ai_reviewer.compute_final_decision(cfg, raw_textbook, {"valid": True}, att)
+    assert res_tb["dimension_scores"]["originality"]["score"] <= 5.2
+    assert res_tb["overall_score"] <= 6.2
+    assert res_tb["decision"] != "Accept"
+
+    # 4. Blocking major issues cap overall <= 7.4 even when dimensions are high
+    raw_major = {
+        "contribution_tier": "T3_STRONG_CONTRIBUTION",
+        "scores": {k: {"score": 8.4, "rationale": "ok"} for k in cfg["scoring"]["dimensions"]},
+        "major_issues": ["Missing fair comparison against SOTA baseline."],
+    }
+    res_maj = ai_reviewer.compute_final_decision(cfg, raw_major, {"valid": True}, att)
+    assert res_maj["overall_score"] <= 7.4
+    assert res_maj["decision"] != "Accept"
+
+    # 5. Verbose 14,000-char padded paper in offline pre-screen mode is HARD-CAPPED <= 6.0 (never 8+!)
+    padded_slop = (
+        "# Revolutionary Unprecedented Framework\n\n"
+        "In order to demonstrate our groundbreaking paradigm shift without error in control scope, "
+        "we propose $E = mc^2$, $F = ma$, $a^2+b^2=c^2$, and $y = ax+b$.\n\n"
+        + ("This model produces results with remarkable elegance and comprehensive synergy. " * 220)
+        + "\n\n| A | B |\n|---|---|\n| 1.234 | 5.678 |\n\n| C | D |\n|---|---|\n| 2.345 | 6.789 |\n"
+    )
+    raw_off = ai_reviewer.build_offline_heuristic_review(meta, padded_slop, val, att)
+    res_off = ai_reviewer.compute_final_decision(cfg, raw_off, val, att, review_mode="heuristic_fallback")
+    assert res_off["dimension_scores"]["originality"]["score"] <= 5.5
+    assert res_off["overall_score"] <= 6.0
+    assert res_off["decision"] != "Accept"
+    # Phrase-level regex must NOT mistake "in order to" for convergence-order analysis
+    assert raw_off["manuscript_signals"]["has_convergence"] is False
+
+    # 6. Ensemble takes the stricter (lower) contribution tier across models and penalizes spread > 2.0
+    merged = ai_reviewer.merge_ensemble_reviews(
+        [
+            ("lenient-m", {"contribution_tier": "T3_STRONG_CONTRIBUTION", "scores": {k: {"score": 8.2, "rationale": "ok"} for k in cfg["scoring"]["dimensions"]}, "summary": "ok"}),
+            ("strict-m", {"contribution_tier": "T1_ROUTINE_OR_TEXTBOOK", "scores": {k: {"score": 5.4, "rationale": "routine"} for k in cfg["scoring"]["dimensions"]}, "summary": "routine"}),
+        ],
+        cfg["scoring"]["dimensions"],
+    )
+    assert merged["contribution_tier"] == "T1_ROUTINE_OR_TEXTBOOK"
+    res_ens = ai_reviewer.compute_final_decision(cfg, merged, {"valid": True}, att)
+    assert res_ens["overall_score"] <= 6.2
+    assert any("ensemble_disagreement" in c for c in res_ens["applied_caps"])
+

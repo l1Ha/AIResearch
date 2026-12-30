@@ -61,7 +61,8 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b' }}
+          LLM_ENSEMBLE_MODELS: ${{ vars.LLM_ENSEMBLE_MODELS || '' }}
         run: |
           if [ ! -f /tmp/bundle_zip/bundle.zip ]; then
             echo "active=false" >> "$GITHUB_OUTPUT"
@@ -209,7 +210,8 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b' }}
+          LLM_ENSEMBLE_MODELS: ${{ vars.LLM_ENSEMBLE_MODELS || '' }}
         run: |
           cd pr_tree
           SUB_DIR=$(git diff --name-only "${{ steps.pr_meta.outputs.base_sha }}" HEAD -- submissions/ \

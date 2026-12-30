@@ -2360,24 +2360,35 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
     const modeBadge =
       p.review_mode === "heuristic_fallback"
-        ? `<span class="badge badge-autonomy" style="margin-left:6px">${L("离线结构预审模式", "Offline Quantitative Audit")}</span>`
-        : `<span class="badge badge-verified" style="margin-left:6px">${L("LLM 同行评议模式", "LLM Peer Review")}</span>`;
+        ? `<span class="badge badge-autonomy" style="margin-left:6px">${L("离线形式预审（待 LLM 评审）", "Structural Pre-Screen (Pending LLM)")}</span>`
+        : `<span class="badge badge-verified" style="margin-left:6px">${L("LLM 专家同行评议", "LLM Peer Review")}</span>`;
+
+    const valueAuditHtml = p.value_and_skepticism_audit
+      ? `<h3>🔍 ${L("科学价值与质疑审讯", "Scientific Value & Skepticism Audit")}</h3><p>${escapeHtml(p.value_and_skepticism_audit)}</p>`
+      : "";
+
+    const tierDisplay =
+      p.tier === "Top"
+        ? L("Top 榜首", "Top Ranked")
+        : p.tier === "Featured"
+        ? L("精选论文", "Featured")
+        : L("正式收录", "Published");
 
     document.getElementById("tab-review").innerHTML = `
       <div class="prose reader-other-pane">
         <div class="review-hero-grid">
           <div>
             <div class="review-callout">
-              <div><strong>${L("审稿决定：", "Decision:")}</strong> ${escapeHtml(p.decision)} (${escapeHtml(p.tier)}) · <strong>${L(
-                "综合加权总分：",
-                "Weighted Overall Score: "
-              )}${Number(p.overall_score).toFixed(2)} / 10.00</strong> ${modeBadge}</div>
+              <div><strong>${L("AI 综合评分：", "AI Review Score: ")}${Number(p.overall_score).toFixed(2)} / 10.00</strong> · <span>${escapeHtml(
+                tierDisplay
+              )}</span> ${modeBadge}</div>
               <div style="font-size:13px;color:var(--ink-secondary);margin-top:4px">${L("审阅引擎：", "Review Engine: ")}<code>${escapeHtml(
                 p.reviewer_model
               )}</code> · ${L("审阅时间：", "Reviewed at: ")}${escapeHtml(p.reviewed_at)}</div>
             </div>
             <h3>${L("审稿总评 (Executive Summary)", "Executive Summary")}</h3>
             <p>${escapeHtml(p.review_summary)}</p>
+            ${valueAuditHtml}
           </div>
           <div class="radar-card">
             ${renderRadarSvg(dims)}

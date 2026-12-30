@@ -190,11 +190,11 @@ def main() -> int:
     p_ver.add_argument("article_id")
     p_ver.add_argument("--file", type=Path, default=None, help="Optional local file to compare against published SHA-256")
 
-    p_rerev = sub.add_parser("re-review", help="Re-run the AI reviewer on a published article while preserving archival provenance")
-    p_rerev.add_argument("article_id")
+    p_rerev = sub.add_parser("re-review", help="Re-run the AI reviewer on one or all published articles while preserving archival provenance")
+    p_rerev.add_argument("article_id", help="Target AIR-YYYY-NNNN article ID, or 'ALL' to re-review every active published article")
     p_rerev.add_argument("--probe-network", action="store_true", help="Probe external attachment links during re-review")
     p_rerev.add_argument("--pr-number", type=int, default=None, help="Optionally backfill pr_number if missing")
-    p_rerev.add_argument("--dry-run", action="store_true", help="Force offline structural-quantitative auditor")
+    p_rerev.add_argument("--dry-run", action="store_true", help="Force offline structural pre-screener")
 
     args = parser.parse_args()
     cfg = load_yaml(args.config)
@@ -217,85 +217,113 @@ def main() -> int:
         import subprocess
         import tempfile
 
-        rec_path, rec = _load_record(published_root, args.article_id)
-        art_dir = rec_path.parent
+        if args.article_id.upper() == "ALL":
+            target_ids = sorted(
+                p.name for p in published_root.iterdir()
+                if p.is_dir() and (p / "publication_record.json").is_file()
+            )
+        else:
+            target_ids = [aid.strip() for aid in args.article_id.split(",") if aid.strip()]
+
         scripts_dir = Path(__file__).resolve().parent
-        with tempfile.TemporaryDirectory(prefix="airesearch_rereview_") as tmp:
-            tmp_p = Path(tmp)
-            val_p = tmp_p / "val.json"
-            aud_p = tmp_p / "aud.json"
-            rev_p = tmp_p / "rev.json"
-            md_p = tmp_p / "rev.md"
-            subprocess.run(
-                [
+        for target_id in target_ids:
+            rec_path, rec = _load_record(published_root, target_id)
+            if rec.get("status") == "retracted" and args.article_id.upper() == "ALL":
+                print(f"[Editorial] Skipping retracted article {target_id}")
+                continue
+            art_dir = rec_path.parent
+            with tempfile.TemporaryDirectory(prefix="airesearch_rereview_") as tmp:
+                tmp_p = Path(tmp)
+                val_p = tmp_p / "val.json"
+                aud_p = tmp_p / "aud.json"
+                rev_p = tmp_p / "rev.json"
+                md_p = tmp_p / "rev.md"
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(scripts_dir / "validate_submission.py"),
+                        str(art_dir),
+                        "--config",
+                        str(args.config),
+                        "--exclude-article-id",
+                        target_id,
+                        "--json-out",
+                        str(val_p),
+                    ],
+                    check=False,
+                )
+                old_att = (rec.get("review") or {}).get("attachment_audit") or {}
+                meta_yaml_path = art_dir / "metadata.yaml"
+                cur_meta = load_yaml(meta_yaml_path) if meta_yaml_path.is_file() else (rec.get("metadata") or {})
+                cur_att = (cur_meta.get("attachments") or {}) if isinstance(cur_meta, dict) else {}
+                reuse_verified = (
+                    not args.probe_network
+                    and old_att.get("status") == "link_verified"
+                    and str(old_att.get("code_url") or "") == str(cur_att.get("code_url") or "")
+                    and str(old_att.get("data_url") or "") == str(cur_att.get("data_url") or "")
+                    and str(old_att.get("metrics_url") or "") == str(cur_att.get("metrics_url") or "")
+                    and str(old_att.get("structured_data_url") or "") == str(cur_att.get("structured_data_url") or "")
+                    and str(old_att.get("schema_or_api_url") or "") == str(cur_att.get("schema_or_api_url") or "")
+                )
+                if reuse_verified:
+                    aud_p.write_text(json.dumps(old_att, ensure_ascii=False, indent=2), encoding="utf-8")
+                else:
+                    aud_cmd = [
+                        sys.executable,
+                        str(scripts_dir / "run_code_audit.py"),
+                        str(art_dir),
+                        "--config",
+                        str(args.config),
+                        "--json-out",
+                        str(aud_p),
+                    ]
+                    if args.probe_network:
+                        aud_cmd.append("--probe-network")
+                    subprocess.run(aud_cmd, check=True)
+                rev_cmd = [
                     sys.executable,
-                    str(scripts_dir / "validate_submission.py"),
+                    str(scripts_dir / "ai_reviewer.py"),
                     str(art_dir),
                     "--config",
                     str(args.config),
-                    "--exclude-article-id",
-                    args.article_id,
-                    "--json-out",
+                    "--validation-json",
                     str(val_p),
-                ],
-                check=False,
-            )
-            old_att = (rec.get("review") or {}).get("attachment_audit") or {}
-            meta_yaml_path = art_dir / "metadata.yaml"
-            cur_meta = load_yaml(meta_yaml_path) if meta_yaml_path.is_file() else (rec.get("metadata") or {})
-            cur_att = (cur_meta.get("attachments") or {}) if isinstance(cur_meta, dict) else {}
-            reuse_verified = (
-                not args.probe_network
-                and old_att.get("status") == "link_verified"
-                and str(old_att.get("code_url") or "") == str(cur_att.get("code_url") or "")
-                and str(old_att.get("data_url") or "") == str(cur_att.get("data_url") or "")
-                and str(old_att.get("metrics_url") or "") == str(cur_att.get("metrics_url") or "")
-                and str(old_att.get("structured_data_url") or "") == str(cur_att.get("structured_data_url") or "")
-                and str(old_att.get("schema_or_api_url") or "") == str(cur_att.get("schema_or_api_url") or "")
-            )
-            if reuse_verified:
-                aud_p.write_text(json.dumps(old_att, ensure_ascii=False, indent=2), encoding="utf-8")
-            else:
-                aud_cmd = [
-                    sys.executable,
-                    str(scripts_dir / "run_code_audit.py"),
-                    str(art_dir),
-                    "--config",
-                    str(args.config),
-                    "--json-out",
+                    "--code-audit-json",
                     str(aud_p),
+                    "--json-out",
+                    str(rev_p),
+                    "--md-out",
+                    str(md_p),
                 ]
-                if args.probe_network:
-                    aud_cmd.append("--probe-network")
-                subprocess.run(aud_cmd, check=True)
-            rev_cmd = [
-                sys.executable,
-                str(scripts_dir / "ai_reviewer.py"),
-                str(art_dir),
-                "--config",
-                str(args.config),
-                "--validation-json",
-                str(val_p),
-                "--code-audit-json",
-                str(aud_p),
-                "--json-out",
-                str(rev_p),
-                "--md-out",
-                str(md_p),
-            ]
-            if args.dry_run:
-                rev_cmd.append("--dry-run")
-            subprocess.run(rev_cmd, check=True)
-            new_review = json.loads(rev_p.read_text(encoding="utf-8"))
-        rec["review"] = new_review
-        rec["updated_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        if args.pr_number is not None:
-            rec["pr_number"] = args.pr_number
-        _save_record(rec_path, rec)
-        print(
-            f"[Editorial] Re-reviewed {args.article_id}: Score={new_review['overall_score']:.2f}/10 "
-            f"({new_review['decision']} / {new_review['tier']}) [{new_review['reviewer_model']}]"
-        )
+                if args.dry_run:
+                    rev_cmd.append("--dry-run")
+                subprocess.run(rev_cmd, check=True)
+                new_review = json.loads(rev_p.read_text(encoding="utf-8"))
+
+            prev_review = rec.get("review")
+            if isinstance(prev_review, dict) and prev_review.get("reviewed_at"):
+                hist = list(rec.get("review_history") or [])
+                hist.append(
+                    {
+                        "reviewed_at": prev_review.get("reviewed_at", ""),
+                        "review_mode": prev_review.get("review_mode", ""),
+                        "reviewer_model": prev_review.get("reviewer_model", ""),
+                        "overall_score": prev_review.get("overall_score", 0.0),
+                        "decision": prev_review.get("decision", ""),
+                        "contribution_tier": prev_review.get("contribution_tier", ""),
+                    }
+                )
+                rec["review_history"] = hist[-20:]
+            rec["review"] = new_review
+            rec["updated_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if args.pr_number is not None and len(target_ids) == 1:
+                rec["pr_number"] = args.pr_number
+            _save_record(rec_path, rec)
+            print(
+                f"[Editorial] Re-reviewed {target_id}: Score={new_review['overall_score']:.2f}/10 "
+                f"({new_review['decision']} / {new_review.get('contribution_tier') or new_review['tier']}) "
+                f"[{new_review['reviewer_model']}]"
+            )
 
     if args.rebuild_catalog:
         from build_catalog import build_catalog

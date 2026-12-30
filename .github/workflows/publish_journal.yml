@@ -46,7 +46,8 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
-          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-2.5-pro' }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b' }}
+          LLM_ENSEMBLE_MODELS: ${{ vars.LLM_ENSEMBLE_MODELS || '' }}
         run: |
           CHANGED=0
           COMMIT_MSG=$(git log -1 --pretty=%B)

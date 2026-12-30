@@ -71,28 +71,41 @@ scoring:
   scale_max: 10
   accept_threshold: 7.0
   minor_revision_threshold: 5.5
-  featured_threshold: 8.5
+  featured_threshold: 8.2
+  value_gates:
+    originality_max_lift: 1.0          # 综合分不得超过 科学价值与原创性 + 1.0（需原创价值 ≥ 7.0 方可进 8 分档）
+    rigor_max_lift: 1.2                # 综合分不得超过 科学严谨性 + 1.2
+    validation_max_lift: 1.5           # 综合分不得超过 实证验证强度 + 1.5
+    low_originality_hard_cap: 5.5      # 科学价值 < 5.0（水文/空谈/教科书复现）总分硬封顶 5.5
+    modest_originality_hard_cap: 6.8   # 科学价值 < 6.0（常规增量）总分硬封顶 6.8
+    low_rigor_hard_cap: 5.5            # 科学严谨性 < 5.0 总分硬封顶 5.5
+    low_validation_hard_cap: 5.8       # 实证验证 < 5.0 总分硬封顶 5.8
+    major_issue_cap_1: 7.4             # 存在 >= 1 项阻塞性 Major Issue 时总分封顶 7.4
+    major_issue_cap_3: 6.2             # 存在 >= 3 项阻塞性 Major Issue 时总分封顶 6.2
+    offline_prescreen_max_overall: 6.0 # 未接入 LLM 的离线形式初筛无法判定科学价值，总分硬封顶 6.0
+    offline_prescreen_max_originality: 5.5
+    ensemble_disagreement_penalty: 0.25 # 多模型审稿任意维度分差 > 2.0 时保守扣减
   dimensions:
+    originality:
+      label_zh: "科学价值与原创性"
+      label_en: "Scientific Value & Originality"
+      weight: 0.30
+      description: "是否解决真实且非平凡的科学或工程问题，提出可证伪的新发现、新方法或重要基准增量；严厉区分教科书复现、套壳包装、空泛综述与不可证伪空谈"
     rigor:
       label_zh: "科学严谨性"
       label_en: "Scientific Rigor"
-      weight: 0.30
-      description: "数学推导、物理/理论假设一致性、控制变量与误差分析是否严密，无幻觉推理"
+      weight: 0.25
+      description: "数学推导、物理/理论假设一致性、控制变量与误差分析是否严密，无幻觉推理、无循环论证与逻辑跳跃"
+    validation:
+      label_zh: "实证验证与基线强度"
+      label_en: "Empirical & Baseline Validation"
+      weight: 0.20
+      description: "强基线公平对比、消融实验/收敛性检验、统计显著性与边界失效测试，严查玩具测试、造假嫌疑与挑拣指标"
     reproducibility:
       label_zh: "可复现性与附件核验"
-      label_en: "Reproducibility & Attachments"
-      weight: 0.25
-      description: "实验参数/算法步骤完整性、所提供的代码或数据附件链接可达性及其与正文结论的自洽程度"
-    originality:
-      label_zh: "原创性与价值"
-      label_en: "Originality & Impact"
-      weight: 0.20
-      description: "问题定义、方法创新或计算发现是否提供新的科学增量，并对前人基础工作给予诚实清晰区分"
-    validation:
-      label_zh: "实验与基准验证"
-      label_en: "Empirical Validation"
+      label_en: "Reproducibility & Artifacts"
       weight: 0.15
-      description: "基准测试覆盖度、消融实验/收敛性检验、与经典基线的定量对比"
+      description: "实验参数/算法步骤完整性、所提供的公开代码、数据或机器可读指标链接可达性及其与正文结论的自洽程度"
     clarity:
       label_zh: "学术规范与知识产权署名"
       label_en: "Scholarship & IP Attribution"
@@ -110,11 +123,11 @@ ranking:
   hide_composite_score: true        # 综合排名分仅用于内部排序与定档，绝不对外展示
 
 llm_reviewer:
-  # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER (openai | gemini | anthropic)
-  default_model: "gemini-2.5-pro"
-  temperature: 0.2
-  max_paper_chars: 60000
-  max_attachment_chars: 15000
+  # 通过 GitHub Secrets / Variables 配置 LLM_API_KEY, LLM_BASE_URL, LLM_MODEL, LLM_PROVIDER (openai | gemini | anthropic), LLM_ENSEMBLE_MODELS
+  default_model: "nvidia/nemotron-3-ultra-550b-a55b"
+  temperature: 0.15
+  max_paper_chars: 36000
+  max_attachment_chars: 12000
 
 reader_ratings:
   enabled: true
