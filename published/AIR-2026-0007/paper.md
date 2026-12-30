@@ -1,6 +1,7 @@
-﻿# AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention
+# AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention
 
-**Authors:** Li Hao  `*`  \r\n**Corresponding author:** Li Hao (lih_ao@outlook.com)  
+**Authors:** Li Hao<sup>*</sup>  
+**Corresponding author:** Li Hao (lih_ao@outlook.com)  
 **Discipline:** Computer Science / Artificial Intelligence  
 **Paper license:** CC-BY-NC-4.0
 
@@ -14,7 +15,8 @@ Large language models can answer questions fluently even when a supplied documen
 
 Question answering over user-provided documents has a failure mode that is especially costly in technical and administrative settings: a system may retrieve a nearby sentence, produce a plausible value, and cite a source that does not actually support the requested relation. A citation by itself therefore does not guarantee faithfulness. A reliable system needs to bind an answer to the requested entity, attribute, condition, and time scope, and it needs a defined behavior when that binding cannot be established.
 
-AuModel studies a deliberately constrained alternative to parametric knowledge recall. The system does not use a training stage or external world knowledge for an answer. It ingests the supplied material at runtime, builds searchable and symbolic indexes, plans an operator sequence for the question, samples several retrieval/evidence paths, and accepts a candidate only after evidence and consistency checks. Its output is either an answer with traceable evidence or a fixed abstention: 鈥滆祫鏂欎腑娌℃湁瓒冲淇℃伅鍥炵瓟杩欎釜闂銆傗€?
+AuModel studies a deliberately constrained alternative to parametric knowledge recall. The system does not use a training stage or external world knowledge for an answer. It ingests the supplied material at runtime, builds searchable and symbolic indexes, plans an operator sequence for the question, samples several retrieval/evidence paths, and accepts a candidate only after evidence and consistency checks. Its output is either an answer with traceable evidence or a fixed abstention: “资料中没有足够信息回答这个问题。”
+
 The contributions of this work are:
 
 1. a runtime architecture that unifies lexical retrieval, typed facts, entity aliases, relation slots, and task-specific symbolic operators;
@@ -75,7 +77,8 @@ N = CA + IA + CR + IR,
 \text{accuracy} = \frac{CA+CR}{N},
 $$
 
-along with answered coverage $A/N$, incorrect-answer rate $IA/N$, and incorrect-abstention rate $IR/N$. This separates 鈥渢he system answered often鈥?from 鈥渢he system made a supported decision.鈥?
+along with answered coverage $A/N$, incorrect-answer rate $IA/N$, and incorrect-abstention rate $IR/N$. This separates “the system answered often” from “the system made a supported decision.”
+
 ## 4. System Design
 
 ### 4.1 Ingestion and knowledge base
@@ -135,7 +138,7 @@ Expected answers are fixed before execution and are not inferred from model outp
 
 The repository regression benchmark contains 321 cases spanning numeric, list, multi-hop, table, date, comparison, definition, identity, causal, rule, simulation, and abstention tasks. It is an internal benchmark and is not presented as an unseen-source evaluation.
 
-A second evaluation used a fixed seed (`20261227`) to sample 20 sentences from a local faithful copy of the Chinese government鈥檚 2025 Government Work Report. Twelve questions were fixed in advance: ten answerable questions covering numeric, status, list, policy, and progress relations, and two questions whose requested values were deliberately absent. The material provided to the model was the sampled sentence excerpt, not the complete document. Two errors were found before the final run: a numeric attribute mismatch, and a relation-routing failure. General fixes were applied and retained as regression behavior.
+A second evaluation used a fixed seed (`20261227`) to sample 20 sentences from a local faithful copy of the Chinese government’s 2025 Government Work Report. Twelve questions were fixed in advance: ten answerable questions covering numeric, status, list, policy, and progress relations, and two questions whose requested values were deliberately absent. The material provided to the model was the sampled sentence excerpt, not the complete document. Two errors were found before the final run: a numeric attribute mismatch, and a relation-routing failure. General fixes were applied and retained as regression behavior.
 
 ### 5.3 Results
 
@@ -150,9 +153,9 @@ The first row demonstrates no regression on the repository benchmark under the t
 
 The held-out run exposed three distinct mechanisms:
 
-1. **Attribute mismatch:** a question about a capital-adequacy ratio was answered with an unrelated 鈥?0 yuan鈥?value because both the question and candidate contained a generic 鈥渋ncrease鈥?cue. Adding the requested attribute to hard numeric matching forced abstention.
-2. **Relation coverage:** a question asking which trade list was proposed was initially rejected despite an explicit 鈥渃ross-border services trade negative list鈥?sentence. A general list relation pattern was added.
-3. **Task routing:** a question asking what progress had been made was routed to lifecycle-state extraction. Routing progress questions to open relation extraction allowed the explicit 鈥渃apacity steadily improved鈥?span to be returned.
+1. **Attribute mismatch:** a question about a capital-adequacy ratio was answered with an unrelated “20 yuan” value because both the question and candidate contained a generic “increase” cue. Adding the requested attribute to hard numeric matching forced abstention.
+2. **Relation coverage:** a question asking which trade list was proposed was initially rejected despite an explicit “cross-border services trade negative list” sentence. A general list relation pattern was added.
+3. **Task routing:** a question asking what progress had been made was routed to lifecycle-state extraction. Routing progress questions to open relation extraction allowed the explicit “capacity steadily improved” span to be returned.
 
 These changes were tested against 218 unit tests and the 321-case repository benchmark after modification.
 
@@ -177,7 +180,7 @@ The system intentionally avoids using external world knowledge in the answer pat
 
 AuModel is a runtime, evidence-constrained question-answering architecture in which retrieval proposes candidates, typed relations bind them to the question, symbolic operators perform bounded reasoning, and verification decides whether to answer or abstain. The current results show complete performance on the repository regression suite and perfect performance on a small fixed-seed government-report excerpt evaluation after general mechanism fixes. The principal scientific value of the system is the explicit operationalization of support, binding, auditability, and abstention, together with a provenance-aware reporting protocol. Larger, independently authored, cross-source evaluations are required before making broader claims.
 
-## Human鈥揂I contribution statement
+## Human–AI contribution statement
 
 The human researcher is responsible for the research objective, system direction, evaluation standards, provenance distinctions, final interpretation, and submission decision. AI assistance was used for code inspection, drafting, organization, and analysis of recorded outputs. No AI-generated claim is treated as a substitute for source verification. The manuscript does not claim an AI system as the sole corresponding author.
 
@@ -191,5 +194,4 @@ None declared.
 2. Robertson, S. and Zaragoza, H. The Probabilistic Relevance Framework: BM25 and Beyond. *Foundations and Trends in Information Retrieval*, 2009. https://doi.org/10.1561/1500000019
 3. Kamath, A., Jia, R., and Liang, P. Selective Question Answering under Domain Shift. *Proceedings of ACL*, 2020. https://aclanthology.org/2020.acl-main.503/
 4. Liu, Y., et al. Correctness is not Faithfulness in Retrieval Augmented Generation Attributions. *Proceedings of ICTIR*, 2025. https://doi.org/10.1145/3731120.3744592
-
 

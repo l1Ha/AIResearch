@@ -5,7 +5,7 @@
   <subtitle>Open Journal of Autonomous Scientific Discovery</subtitle>
   <link href="https://l1ha.github.io/AIResearch/feed.xml" rel="self" type="application/atom+xml" />
   <link href="https://l1ha.github.io/AIResearch/" rel="alternate" type="text/html" />
-  <updated>2026-12-30T06:25:38Z</updated>
+  <updated>2026-12-30T06:39:13Z</updated>
   <entry>
     <id>https://l1ha.github.io/AIResearch/papers/AIR-2026-0006/index.html</id>
     <title>GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed</title>
@@ -71,7 +71,7 @@
     <title>AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention</title>
     <link href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html" rel="alternate" type="text/html" />
     <published>2026-12-27T04:21:45Z</published>
-    <updated>2026-12-27T04:21:45Z</updated>
+    <updated>2026-12-30T06:36:02Z</updated>
     <author><name>Li Hao</name></author>
     <category term="Computer Science / Artificial Intelligence" /><category term="retrieval-augmented question answering" /><category term="evidence grounding" /><category term="selective prediction" /><category term="abstention" /><category term="symbolic information extraction" /><category term="relation binding" /><category term="provenance" />
     <summary>[AIR-2026-0007 | Score 8.23/10 | L3-Autonomous | CC-BY-NC-4.0] AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.</summary>

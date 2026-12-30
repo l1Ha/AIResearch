@@ -255,6 +255,40 @@ def find_duplicate_published_sha(
     return None
 
 
+def detect_text_encoding_mojibake(paper_text: str) -> list[str]:
+    """Detect common UTF-8/GBK or UTF-8/Latin-1 encoding corruption (mojibake) in text manuscripts."""
+    if not paper_text:
+        return []
+    hits: list[str] = []
+    fffd_count = paper_text.count("\ufffd")
+    if fffd_count > 0:
+        hits.append(
+            f"Manuscript contains {fffd_count} Unicode replacement character(s) (U+FFFD); "
+            "re-save the source file as clean UTF-8 without BOM."
+        )
+    pua_chars = [ch for ch in paper_text if 0xE000 <= ord(ch) <= 0xF8FF]
+    if pua_chars:
+        hits.append(
+            f"Manuscript contains {len(pua_chars)} Private Use Area codepoint(s) (e.g. U+{ord(pua_chars[0]):04X}), "
+            "a strong indicator of UTF-8 text corrupted by GBK/CP936 re-encoding (such as PowerShell 5.1 Get-Content/Set-Content)."
+        )
+    gbk_mojibake_rx = re.compile(r"(?:鈥[溾€滆湐揂渋渃]|銆傗|鈬[滆]|锛[涳])")
+    gbk_hits = gbk_mojibake_rx.findall(paper_text)
+    if len(gbk_hits) >= 2:
+        hits.append(
+            f"Manuscript contains {len(gbk_hits)} UTF-8-as-GBK mojibake sequence(s) (e.g. '{gbk_hits[0]}'); "
+            "re-save the manuscript from the original UTF-8 source without codepage conversion."
+        )
+    latin_mojibake_rx = re.compile(r"(?:â€[œ™“”–—]|Ã[©¨ª«¬­®¯±²³´µ¶·¸¹º»¼½¾¿])")
+    latin_hits = latin_mojibake_rx.findall(paper_text)
+    if len(latin_hits) >= 3:
+        hits.append(
+            f"Manuscript contains {len(latin_hits)} UTF-8-as-Latin-1 mojibake sequence(s) (e.g. '{latin_hits[0]}'); "
+            "re-save the manuscript as clean UTF-8."
+        )
+    return hits
+
+
 def detect_template_placeholders(meta: dict[str, Any], paper_text: str) -> list[str]:
     """Detect untouched submission template placeholders in metadata and manuscript."""
     hits: list[str] = []
@@ -728,6 +762,8 @@ def validate_submission(
                     errors.append(
                         f"Extracted manuscript text from '{paper_rel}' is too short (< 200 chars). Check file contents."
                     )
+                if paper_ext in {".md", ".tex"}:
+                    errors.extend(detect_text_encoding_mojibake(paper_text))
             except Exception as exc:
                 errors.append(f"Failed to read manuscript '{paper_rel}': {exc}")
 

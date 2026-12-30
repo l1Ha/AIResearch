@@ -1887,3 +1887,27 @@ def test_article_usage_metrics_storage_dedup_and_gateway_api(tmp_path: Path) -> 
     assert 'data-metric-views="AIR-2026-0006"' in landing
     assert 'data-metric-downloads="AIR-2026-0006"' in landing
     assert 'data-track-download="AIR-2026-0006"' in landing
+
+
+def test_mojibake_detection_and_clean_published_archives(tmp_path: Path) -> None:
+    # 1. Validator rejects GBK-garbled UTF-8 / PUA / U+FFFD text
+    bad_sub = create_valid_submission(
+        tmp_path / "2026-12-mojibake",
+        paper_text=SAMPLE_MANUSCRIPT + "\n\nAbstention: 鈥滆祫鏂欎腑娌℃湁瓒冲\ue644淇℃伅銆傗€? and 鈥渢est鈥?.\n",
+    )
+    rep = validate_submission.validate_submission(bad_sub, CONFIG_PATH)
+    assert rep["valid"] is False
+    assert any("mojibake" in e.lower() or "private use area" in e.lower() for e in rep["errors"])
+
+    # 2. All currently published archives pass SHA-256 verification and have zero mojibake
+    pub_root = REPO_ROOT / "published"
+    for pub_dir in sorted(pub_root.iterdir()):
+        if not pub_dir.is_dir() or not (pub_dir / "publication_record.json").is_file():
+            continue
+        ver = editorial_action.verify_article(pub_root, pub_dir.name)
+        assert ver["verified"] is True, f"SHA-256 verification failed for {pub_dir.name}: {ver}"
+        for ext in ("paper.md", "paper.tex"):
+            p = pub_dir / ext
+            if p.is_file():
+                txt = extract_manuscript.extract_manuscript_text(p)
+                assert validate_submission.detect_text_encoding_mojibake(txt) == [], f"Mojibake found in {p}"

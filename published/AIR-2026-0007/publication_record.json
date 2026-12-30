@@ -1,10 +1,10 @@
 {
   "article_id": "AIR-2026-0007",
   "status": "published",
-  "version": 1,
+  "version": 2,
   "published_at": "2026-12-27T04:21:45Z",
   "published_date": "2026-12-27",
-  "updated_at": "2026-12-27T04:21:45Z",
+  "updated_at": "2026-12-30T06:36:02Z",
   "source_submission": "2026-12-aumodel-evidence-constrained-qa",
   "pr_number": 13,
   "corresponding_email": "lih_ao@outlook.com",
@@ -27,6 +27,13 @@
       "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
       "paper_file": "paper.md",
       "changelog": "Initial publication"
+    },
+    {
+      "version": 2,
+      "published_at": "2026-12-30T06:36:02Z",
+      "manuscript_sha256": "37642efc5580d60f0ef17bfb7be1104d2786f51b4d4953774ddfe90ba9a9f764",
+      "paper_file": "paper.md",
+      "changelog": "UTF-8 encoding restoration (no scientific content changed)"
     }
   ],
   "corrigenda": [],
@@ -79,7 +86,7 @@
     "copyright": {
       "holder": "2026 Li Hao",
       "paper_license": "CC-BY-NC-4.0",
-      "manuscript_sha256": "abf3b0c45b19247766600f00d30595ac9f9d45e6c40eb6664f1dff3ba7300cc7",
+      "manuscript_sha256": "37642efc5580d60f0ef17bfb7be1104d2786f51b4d4953774ddfe90ba9a9f764",
       "allow_commercial_ai_training": false,
       "originality_and_ip_pledge": true
     },
@@ -247,5 +254,14 @@
       "structured_data_url": "",
       "schema_or_api_url": ""
     }
-  }
+  },
+  "corrections": [
+    {
+      "version": 2,
+      "corrected_at": "2026-12-30T06:36:02Z",
+      "manuscript_sha256": "37642efc5580d60f0ef17bfb7be1104d2786f51b4d4953774ddfe90ba9a9f764",
+      "paper_file": "paper.md",
+      "summary": "v2: Restored original UTF-8 text encoding (Chinese abstention quote, typographic quotes, en-dash, and author line break) from submission commit 4c57b90; no scientific claims or numerical results changed."
+    }
+  ]
 }
