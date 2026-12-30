@@ -1,0 +1,323 @@
+{
+  "article_id": "AIR-2026-0009",
+  "status": "published",
+  "version": 1,
+  "published_at": "2026-12-30T14:13:43Z",
+  "published_date": "2026-12-30",
+  "updated_at": "2026-12-30T14:13:43Z",
+  "source_submission": "2026-12-humanpower-musculoskeletal-ocp",
+  "pr_number": 15,
+  "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "manuscript_sha256": "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467",
+  "copyright": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "https://github.com/l1Ha/HumanPower",
+  "data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-30T14:13:43Z",
+      "manuscript_sha256": "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467",
+      "paper_file": "paper.tex",
+      "changelog": "Initial publication"
+    }
+  ],
+  "corrigenda": [],
+  "retraction": null,
+  "metadata": {
+    "title": "Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "model": "L2-CoScientist",
+        "author_type": "ai",
+        "name": "Antigravity",
+        "role": "AI Lead Researcher",
+        "affiliation": "Autonomous Research Group"
+      },
+      {
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "author_type": "human",
+        "name": "LI Hao",
+        "corresponding": true,
+        "role": "Corresponding Author",
+        "affiliation": "Independent / Academic Research"
+      }
+    ],
+    "funding": "",
+    "competing_interests": "The authors declare no competing interests.",
+    "acknowledgments": "",
+    "autonomy_level": "L2-CoScientist",
+    "discipline": "Biomechanics & Computational Engineering",
+    "keywords": [
+      "musculoskeletal optimal control",
+      "direct collocation",
+      "anthropometry",
+      "allometric scaling",
+      "cortical bone stress",
+      "locomotion",
+      "ergonomics",
+      "ballistic striking"
+    ],
+    "abstract": "Coordinating human posture across cyclic locomotion, load-bearing transfers, and ballistic striking requires balancing metabolic demand, muscular output, and bone loading under individual body morphology. Here we present a morphology-parameterized musculoskeletal optimal control framework spanning eight canonical human movements — walking, running, countermovement vertical jumping, deep squatting, heavy floor lifting (0.20 M load), chair sit-to-stand transfer, three-dimensional (3D) punching (rear cross and lead jab), and 3D kicking (roundhouse and front snap kick). Across five anthropometric archetypes, decoupled single-trait morphological sweeps, and seventeen controlled mechanism ablations, we execute 202 direct-collocation solves (median normalized dynamics defect 0.003695; midpoint ground penetration ≤3.132×10^{-4} m, nodal penetration ≤2.59 mm). Five-pillar verification confirms energy conservation to 5.743×10^{-16} and Kane–Euler–Lagrange equivalence within 3.647×10^{-16} across all chains. Controlled ablations isolate distinct governing trade-offs. In vertical jumping, removing the countermovement dip lowers ballistic flight height by 24.22% (0.1605 to 0.1216 m), whereas tendon stiffening alters flight height by only -0.01823%. In floor lifting, stiff-knee stooping lowers metabolic energy by 7.2% but raises axial L5/S1 stress by 6.514% (2.226 to 2.371 MPa); in sit-to-stand rising, blocking forward lean raises patellofemoral force by 11.71%. In 3D punching, arm-only execution and bent-elbow misalignment cut impact energy by 43.82% and 47.45%. In roundhouse kicking, locking the stance pivot reduces impact energy by 88.95% while elevating stance-knee torsion from 3.402 to 127.2 N·m. Single-trait sweeps recover inverted-pendulum walking cadence scaling (H^{-0.5243}, R^2=0.9988) and steep allometric strike scaling (M^{2.15} in punching; M^{1.269} in kicking). All solved trajectories drive an open-source 3D WebGL biomechanics laboratory.",
+    "paper_file": "paper.tex",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "https://github.com/l1Ha/HumanPower",
+      "data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json",
+      "ai_readable_formats": [
+        "latex",
+        "json",
+        "csv",
+        "python",
+        "bibtex"
+      ],
+      "description": "配套复现实验代码、结构化数据与运行说明",
+      "license": "MIT"
+    },
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "Antigravity + SciForge + PyTorch/SciPy Direct Collocation",
+      "human_intervention": "Problem framing, 8-movement scope expansion, anatomical schematic design, remote HPC allocation (c211), scientific audit review, and final publication approval by LI Hao",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-humanpower-musculoskeletal-ocp",
+    "title": "Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements",
+    "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467",
+    "paper_file": "paper.tex",
+    "paper_format": "tex",
+    "authors": [
+      {
+        "model": "L2-CoScientist",
+        "author_type": "ai",
+        "name": "Antigravity",
+        "role": "AI Lead Researcher",
+        "affiliation": "Autonomous Research Group"
+      },
+      {
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "author_type": "human",
+        "name": "LI Hao",
+        "corresponding": true,
+        "role": "Corresponding Author",
+        "affiliation": "Independent / Academic Research"
+      }
+    ],
+    "discipline": "Biomechanics & Computational Engineering",
+    "autonomy_level": "L2-CoScientist",
+    "keywords": [
+      "musculoskeletal optimal control",
+      "direct collocation",
+      "anthropometry",
+      "allometric scaling",
+      "cortical bone stress",
+      "locomotion",
+      "ergonomics",
+      "ballistic striking"
+    ],
+    "reviewed_at": "2026-12-30T14:13:43Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 9.03,
+    "decision": "Accept",
+    "tier": "Featured",
+    "applied_caps": [],
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 9.2,
+        "rationale": "篇幅 60104 字符，公式/符号 51 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 9.3,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 8.5,
+        "rationale": "结合正文深度（60104 字符、9 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 9.0,
+        "rationale": "检出 4 张数据表、9 幅图表、367 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.9,
+        "rationale": ".tex 格式提交，19 个章节标题，33 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements》（Biomechanics & Computational Engineering，.tex）全文约 60104 字符，包含 51 处公式/符号、4 张表格、9 幅图表、367 处定量数值及 33 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `afdaebb99dbc7e49...`，检出引用/BibTeX 33 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。",
+    "strengths": [
+      "稿件篇幅与章节结构完整（约 60104 字符，19 个主要章节，51 处公式/符号推导）。",
+      "定量证据密度充分（检出 367 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 33 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：latex, json, csv, python, bibtex，AI 可读评级：AI-Native）。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+    ],
+    "questions_for_authors": [
+      "文中核心定量结果（共检出 367 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
+      "外部代码链接 `https://github.com/l1Ha/HumanPower` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "https://github.com/l1Ha/HumanPower",
+      "data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json",
+      "machine_readable_links_count": 4,
+      "detected_machine_formats": [
+        "json",
+        "csv"
+      ],
+      "description": "配套复现实验代码、结构化数据与运行说明",
+      "checks": [
+        {
+          "url": "https://github.com/l1Ha/HumanPower",
+          "final_url": "https://github.com/l1Ha/HumanPower",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/html; charset=utf-8",
+          "elapsed_sec": 0.3601,
+          "preview": "GitHub Repo: l1Ha/HumanPower\nDescription: None\nPrimary Language: TeX | License: NOASSERTION | Default Branch: main\nStars: 0 | Last Pushed: 2026-12-30T14:10:24Z\nREADME Excerpt:\n# HumanPower: Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements\n\n[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)\n\n**Author**: LI Hao (`lih_ao@outlook.com`) — Autonomy Classification: `L2-CoScientist` (Human-directed AI co-scientist)\n\n## Overview\n\n**HumanPower** is a unified, morphology-parameterized first-principles musculoskeletal optimal control framework and interactive 3D WebGL biomechanics laboratory analyzing optimal human postures, kinetic chains, metabolic energetics, and cortical bone stresses across **eight canonical human movements** (plus two comparative strike variants, 5 human anthropometric archetypes, decoupled morphological scaling sweeps, 17 controlled in-place mechanism ablations, mesh convergence, multi-seed robustness, and muscle–bone Pareto frontiers — **202 solved nonlinear optimal control trajectories**):\n\n1. **Walking** (`10-DoF`, `18` Hill-type MTUs, unilateral 4-point foot contact complementarity)\n2. **Running** (`10-DoF`, `18` MTUs, spring–mass compliance + Achilles series elastic recoil)\n3. **Countermovement Vertical Jump (CMJ)** (`10-DoF`, free propulsion duration, exact analytical $\\mathbf{v}_{\\mathrm{CoM}}$)\n4. **Deep Squat** (`10-DoF`, thigh-parallel bottom constraint, lumbar L5/S1 & patellofemoral loads)\n5. **Heavy Floor Lifting** (`10-DoF`, $0.20\\,M$ external payload wrench: Squat Leg Lift vs. Stoop Back Lift)\n6. **Chair Sit-to-Stand Transfer** (`10-DoF`, seat-unloading ramp: Forward Momentum Lean vs. Upright No-Lean)\n7. **3D Punching** (`8-DoF`, `16` MTUs, Rear Straight Cross & Lead Jab, Khatib operational-space $m_{\\mathrm{eff}}$)\n8. **3D Kicking** (`9-DoF`, `16` MTUs, Roundhouse & Front Snap Kick, s",
+          "error": "",
+          "field": "code_url",
+          "valid_format": true,
+          "detected_format": ""
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.0185,
+          "preview": "{\"provenance\": {\"project\": \"HumanPower\", \"timestamp_utc\": \"2026-12-30T13:48:54.709059+00:00\", \"git_commits\": [\"1384a00f76a19752cf1e0457af3085c25a2f51ae\"], \"git_commit\": \"1384a00f76a19752cf1e0457af3085c25a2f51ae\", \"n_raw_runs\": 202, \"n_raw_runs_N40\": 186, \"n_movements\": 8, \"device\": \"think-p211.qdmovie.edu.cn cpu (x86_64, 8 cores)\", \"timings_sec\": {\"total_wall_sec\": 3032.501314582303, \"sum_all_tasks_cpu_sec\": 24067.09065121971}, \"median_rms_dyn_defect_rel\": 0.0036946057991502097, \"max_rms_dyn_defect_rel\": 0.014789773605307916, \"median_rms_dyn_defect_N40\": 0.0038589858212053213, \"max_rms_dyn_defect_N40\": 0.014789773605307916, \"median_rms_kin_defect\": 0.010573211552585018, \"max_penetration_m_all\": 0.0003131540493658963, \"max_airborne_grf_bw_all\": 0.036745996203136386}, \"archetypes_meta\": {\"ref_male\": {\"name\": \"ref_male\", \"height_m\": 1.75, \"mass_kg\": 75.0, \"sex_blend\": 0.0, \"leg_length_ratio\": 0.525, \"crural_index\": 0.855, \"ape_index\": 1.01, \"pcsa_scale\": 1.0, \"vmax_scale\": 1.0, \"tendon_stiffness_scale\": 1.0, \"fast_twitch_fraction\": 0.5}, \"ref_female\": {\"name\": \"ref_female\", \"height_m\": 1.63, \"mass_kg\": 60.0, \"sex_blend\": 1.0, \"leg_length_ratio\": 0.52, \"crural_index\": 0.845, \"ape_index\": 0.995, \"pcsa_scale\": 0.86, \"vmax_scale\": 0.96, \"tendon_stiffness_scale\": 0.94, \"fast_twitch_fraction\": 0.45}, \"endurance_long_limb\": {\"name\": \"endurance_long_limb\", \"height_m\": 1.82, \"mass_kg\": 65.0, \"sex_blend\": 0.0, \"leg_length_ratio\": 0.55, \"crural_index\": 0.92, \"ape_index\": 1.025, \"pcsa_scale\": 0.92, \"vmax_scale\": 0.88, \"tendon_stiffness_scale\": 0.82, \"fast_twitch_fraction\": 0.32}, \"power_mesomorph\": {\"name\": \"power_mesomorph\", \"height_m\": 1.8, \"mass_kg\": 92.0, \"sex_blend\": 0.0, \"leg_length_ratio\": 0.515, \"crural_index\": 0.84, \"ape_index\": 1.05, \"pcsa_scale\": 1.28, \"vmax_scale\": 1.22, \"tendon_stiffness_scale\": 1.2, \"fast_twitch_fraction\": 0.68}, \"compact_agile\": {\"name\": \"compact_agile\", \"height_m\": 1.62, \"mass_kg\": 64.0, \"sex_blend\": 0.0, \"leg_length_ratio\": 0.495, \"crural_index\": ",
+          "error": "",
+          "field": "data_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.0152,
+          "preview": "{\n  \"provenance\": {\n    \"project\": \"HumanPower\",\n    \"timestamp_utc\": \"2026-12-30T13:48:54.709059+00:00\",\n    \"git_commits\": [\n      \"1384a00f76a19752cf1e0457af3085c25a2f51ae\"\n    ],\n    \"git_commit\": \"1384a00f76a19752cf1e0457af3085c25a2f51ae\",\n    \"n_raw_runs\": 202,\n    \"n_raw_runs_N40\": 186,\n    \"n_movements\": 8,\n    \"device\": \"think-p211.qdmovie.edu.cn cpu (x86_64, 8 cores)\",\n    \"timings_sec\": {\n      \"total_wall_sec\": 3032.501314582303,\n      \"sum_all_tasks_cpu_sec\": 24067.09065121971\n    },\n    \"median_rms_dyn_defect_rel\": 0.0036946057991502097,\n    \"max_rms_dyn_defect_rel\": 0.014789773605307916,\n    \"median_rms_dyn_defect_N40\": 0.0038589858212053213,\n    \"max_rms_dyn_defect_N40\": 0.014789773605307916,\n    \"median_rms_kin_defect\": 0.010573211552585018,\n    \"max_penetration_m_all\": 0.0003131540493658963,\n    \"max_airborne_grf_bw_all\": 0.036745996203136386\n  },\n  \"verification\": {\n    \"max_mass_conservation_rel_err\": 0.0,\n    \"hollow_beam_sympy_rel_err\": 2.2765532881809796e-16,\n    \"hill_concentric_max_abs_err\": 0.0017686860108915847,\n    \"free_flight_energy_rel_drift\": 5.742546185414438e-16,\n    \"kane_vs_el_gait_rel_err\": 1.6232326491695898e-16,\n    \"kane_vs_el_punch_rel_err\": 2.0403359226392884e-16,\n    \"kane_vs_el_kick_rel_err\": 3.6465216613113584e-16,\n    \"virtual_work_power_abs_err_w\": 5.684341886080802e-14\n  },\n  \"baseline\": {\n    \"walk\": {\n      \"cot_j_kg_m\": 5.075277614846562,\n      \"cot_dimensionless\": 0.5175342869222989,\n      \"metabolic_power_w\": 513.8718585032144,\n      \"step_time_s\": 0.4477674330761139,\n      \"cadence_spm\": 133.99813288743775,\n      \"stride_length_m\": 1.2089720693055075,\n      \"froude_number\": 0.202278399798887,\n      \"duty_factor\": 0.6375,\n      \"flight_fraction\": 0.0,\n      \"trunk_lean_deg\": 4.572377759234901,\n      \"peak_knee_flex_deg\": 13.724043587945516,\n      \"touchdown_knee_deg\": 10.263143172414129,\n      \"touchdown_ankle_deg\": -0.6832383279929044,\n      \"heel_lead_ratio\": 0.01656651443158133,\n      \"peak_grf_bw\": 1.495474295",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.0166,
+          "preview": "run_id,task,variant,ablation,archetype,height_m,mass_kg,n_nodes,seed,cot_j_kg_m,cadence_spm,jump_height_m,metabolic_energy_j,impact_energy_j,impact_velocity_mps,effective_mass_kg,peak_grf_bw,peak_tibia_stress_mpa,peak_lumbar_stress_mpa,peak_lumbar_jrf_bw,peak_humerus_stress_mpa,peak_stance_tibia_stress_mpa,peak_stance_knee_twist_nm,rms_dyn_defect_rel,rms_kin_defect,wall_time_sec,git_commit,device\r\nablation_jump_rigid_tendon,jump,default,no_tendon_elasticity,ref_male,1.75,75.0,40,0,,,0.160483,501.299611,,,,3.076559,59.960839,1.449991,2.858587,,,,0.001202,0.007393,143.508974,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_jump_static_squat,jump,default,static_squat_jump,ref_male,1.75,75.0,40,0,,,0.121644,394.704631,,,,2.554631,62.076419,1.226881,2.418735,,,,0.001168,0.006004,147.483867,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_kick_locked_pivot,kick,roundhouse,locked_stance_pivot,ref_male,1.75,75.0,40,0,,,,,3.971105,3.87195,0.529763,,,,,,139.805562,127.181182,0.009711,0.017559,133.075271,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_kick_locked_trunk,kick,roundhouse,locked_trunk_counter,ref_male,1.75,75.0,40,0,,,,,38.191851,9.987264,0.765786,,,,,,102.786067,3.479243,0.005527,0.018822,123.718647,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_kick_straight_leg,kick,roundhouse,straight_leg_swing,ref_male,1.75,75.0,40,0,,,,,10.352859,5.355323,0.72197,,,,,,109.685624,2.917367,0.005054,0.020432,127.165662,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_lift_stoop_back,lift,default,stoop_back_lift,ref_male,1.75,75.0,40,0,,,0.0,734.46219,,,,1.375859,19.277651,2.371486,4.675269,,,,0.001856,0.007606,113.926145,1384a00f76a19752cf1e0457af3085c25a2f51ae,think-p211.qdmovie.edu.cn cpu (x86_64)\r\nablation_punch_arm_only,punch,rear_cross,arm_only,ref_male,1.75,75.0,40,0,",
+          "error": "",
+          "field": "structured_data_url",
+          "valid_format": true,
+          "detected_format": "csv"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.0244,
+          "preview": "{\n  \"project\": \"HumanPower\",\n  \"suite\": \"all\",\n  \"n_tasks_selected\": 202,\n  \"n_nodes_override\": null,\n  \"seed_override\": null,\n  \"workers\": 8,\n  \"git_commit\": \"1384a00f76a19752cf1e0457af3085c25a2f51ae\",\n  \"timestamp_utc\": \"2026-12-30T12:58:17.009478+00:00\",\n  \"device\": \"think-p211.qdmovie.edu.cn cpu (x86_64, 8 cores)\",\n  \"software\": {\n    \"python\": \"3.12.14\",\n    \"numpy\": \"2.5.3\",\n    \"scipy\": \"1.18.1\",\n    \"torch\": \"2.5.1+cu121\"\n  },\n  \"resolved_task_ids\": [\n    \"baseline_walk\",\n    \"baseline_run\",\n    \"baseline_punch_cross\",\n    \"baseline_punch_jab\",\n    \"baseline_kick_roundhouse\",\n    \"baseline_kick_front\",\n    \"speed_walk_085\",\n    \"speed_walk_110\",\n    \"speed_walk_135\",\n    \"speed_walk_165\",\n    \"speed_walk_195\",\n    \"speed_walk_225\",\n    \"speed_walk_255\",\n    \"speed_run_180\",\n    \"speed_run_210\",\n    \"speed_run_240\",\n    \"speed_run_280\",\n    \"speed_run_350\",\n    \"speed_run_420\",\n    \"speed_run_500\",\n    \"arch_ref_male_walk\",\n    \"arch_ref_male_run\",\n    \"arch_ref_male_punch\",\n    \"arch_ref_male_kick\",\n    \"arch_ref_female_walk\",\n    \"arch_ref_female_run\",\n    \"arch_ref_female_punch\",\n    \"arch_ref_female_kick\",\n    \"arch_endurance_long_limb_walk\",\n    \"arch_endurance_long_limb_run\",\n    \"arch_endurance_long_limb_punch\",\n    \"arch_endurance_long_limb_kick\",\n    \"arch_power_mesomorph_walk\",\n    \"arch_power_mesomorph_run\",\n    \"arch_power_mesomorph_punch\",\n    \"arch_power_mesomorph_kick\",\n    \"arch_compact_agile_walk\",\n    \"arch_compact_agile_run\",\n    \"arch_compact_agile_punch\",\n    \"arch_compact_agile_kick\",\n    \"sweep_H_155_walk\",\n    \"sweep_H_155_run\",\n    \"sweep_H_155_punch\",\n    \"sweep_H_155_kick\",\n    \"sweep_H_165_walk\",\n    \"sweep_H_165_run\",\n    \"sweep_H_165_punch\",\n    \"sweep_H_165_kick\",\n    \"sweep_H_175_walk\",\n    \"sweep_H_175_run\",\n    \"sweep_H_175_punch\",\n    \"sweep_H_175_kick\",\n    \"sweep_H_185_walk\",\n    \"sweep_H_185_run\",\n    \"sweep_H_185_punch\",\n    \"sweep_H_185_kick\",\n    \"sweep_H_195_walk\",\n    \"sweep_H_195_run\",\n    \"sweep_H_195_punch\",\n    \"",
+          "error": "",
+          "field": "schema_or_api_url",
+          "valid_format": true,
+          "detected_format": "json"
+        }
+      ]
+    },
+    "ai_readiness": {
+      "score": 100,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": true,
+      "has_data_url": true,
+      "has_metrics_url": true,
+      "has_structured_data_url": true,
+      "has_schema_or_api_url": true,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "latex",
+        "json",
+        "csv",
+        "python",
+        "bibtex"
+      ],
+      "recommendations": []
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "https://github.com/l1Ha/HumanPower",
+      "data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json"
+    }
+  }
+}

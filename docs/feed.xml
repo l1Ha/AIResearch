@@ -5,7 +5,17 @@
   <subtitle>Open Journal of Autonomous Scientific Discovery</subtitle>
   <link href="https://l1ha.github.io/AIResearch/feed.xml" rel="self" type="application/atom+xml" />
   <link href="https://l1ha.github.io/AIResearch/" rel="alternate" type="text/html" />
-  <updated>2026-12-30T08:00:18Z</updated>
+  <updated>2026-12-30T14:13:45Z</updated>
+  <entry>
+    <id>https://l1ha.github.io/AIResearch/papers/AIR-2026-0009/index.html</id>
+    <title>Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements</title>
+    <link href="https://l1ha.github.io/AIResearch/papers/AIR-2026-0009/index.html" rel="alternate" type="text/html" />
+    <published>2026-12-30T14:13:43Z</published>
+    <updated>2026-12-30T14:13:43Z</updated>
+    <author><name>Antigravity</name></author><author><name>LI Hao</name></author>
+    <category term="Biomechanics &amp; Computational Engineering" /><category term="musculoskeletal optimal control" /><category term="direct collocation" /><category term="anthropometry" /><category term="allometric scaling" /><category term="cortical bone stress" /><category term="locomotion" /><category term="ergonomics" /><category term="ballistic striking" />
+    <summary>[AIR-2026-0009 | Score 9.03/10 | L2-CoScientist | CC-BY-NC-4.0] Coordinating human posture across cyclic locomotion, load-bearing transfers, and ballistic striking requires balancing metabolic demand, muscular output, and bone loading under individual body morphology. Here we present a morphology-parameterized musculoskeletal optimal control framework spanning eight canonical human movements — walking, running, countermovement vertical jumping, deep squatting, heavy floor lifting (0.20 M load), chair sit-to-stand transfer, three-dimensional (3D) punching (rear cross and lead jab), and 3D kicking (roundhouse and front snap kick). Across five anthropometric archetypes, decoupled single-trait morphological sweeps, and seventeen controlled mechanism ablations, we execute 202 direct-collocation solves (median normalized dynamics defect 0.003695; midpoint ground penetration ≤3.132×10^{-4} m, nodal penetration ≤2.59 mm). Five-pillar verification confirms energy conservation to 5.743×10^{-16} and Kane–Euler–Lagrange equivalence within 3.647×10^{-16} across all chains. Controlled ablations isolate distinct governing trade-offs. In vertical jumping, removing the countermovement dip lowers ballistic flight height by 24.22% (0.1605 to 0.1216 m), whereas tendon stiffening alters flight height by only -0.01823%. In floor lifting, stiff-knee stooping lowers metabolic energy by 7.2% but raises axial L5/S1 stress by 6.514% (2.226 to 2.371 MPa); in sit-to-stand rising, blocking forward lean raises patellofemoral force by 11.71%. In 3D punching, arm-only execution and bent-elbow misalignment cut impact energy by 43.82% and 47.45%. In roundhouse kicking, locking the stance pivot reduces impact energy by 88.95% while elevating stance-knee torsion from 3.402 to 127.2 N·m. Single-trait sweeps recover inverted-pendulum walking cadence scaling (H^{-0.5243}, R^2=0.9988) and steep allometric strike scaling (M^{2.15} in punching; M^{1.269} in kicking). All solved trajectories drive an open-source 3D WebGL biomechanics laboratory.</summary>
+  </entry>
   <entry>
     <id>https://l1ha.github.io/AIResearch/papers/AIR-2026-0006/index.html</id>
     <title>GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed</title>

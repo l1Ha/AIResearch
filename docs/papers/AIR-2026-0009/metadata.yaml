@@ -1,0 +1,56 @@
+title: "Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements"
+corresponding_email: "lih_ao@outlook.com"
+authors:
+  - model: "L2-CoScientist"
+    author_type: "ai"
+    name: "Antigravity"
+    role: "AI Lead Researcher"
+    affiliation: "Autonomous Research Group"
+  - email: "lih_ao@outlook.com"
+    github: "l1Ha"
+    author_type: "human"
+    name: "LI Hao"
+    corresponding: true
+    role: "Corresponding Author"
+    affiliation: "Independent / Academic Research"
+funding: ""
+competing_interests: "The authors declare no competing interests."
+acknowledgments: ""
+autonomy_level: "L2-CoScientist"
+discipline: "Biomechanics & Computational Engineering"
+keywords:
+  - "musculoskeletal optimal control"
+  - "direct collocation"
+  - "anthropometry"
+  - "allometric scaling"
+  - "cortical bone stress"
+  - "locomotion"
+  - "ergonomics"
+  - "ballistic striking"
+abstract: "Coordinating human posture across cyclic locomotion, load-bearing transfers, and ballistic striking requires balancing metabolic demand, muscular output, and bone loading under individual body morphology. Here we present a morphology-parameterized musculoskeletal optimal control framework spanning eight canonical human movements — walking, running, countermovement vertical jumping, deep squatting, heavy floor lifting (0.20 M load), chair sit-to-stand transfer, three-dimensional (3D) punching (rear cross and lead jab), and 3D kicking (roundhouse and front snap kick). Across five anthropometric archetypes, decoupled single-trait morphological sweeps, and seventeen controlled mechanism ablations, we execute 202 direct-collocation solves (median normalized dynamics defect 0.003695; midpoint ground penetration ≤3.132×10^{-4} m, nodal penetration ≤2.59 mm). Five-pillar verification confirms energy conservation to 5.743×10^{-16} and Kane–Euler–Lagrange equivalence within 3.647×10^{-16} across all chains. Controlled ablations isolate distinct governing trade-offs. In vertical jumping, removing the countermovement dip lowers ballistic flight height by 24.22% (0.1605 to 0.1216 m), whereas tendon stiffening alters flight height by only -0.01823%. In floor lifting, stiff-knee stooping lowers metabolic energy by 7.2% but raises axial L5/S1 stress by 6.514% (2.226 to 2.371 MPa); in sit-to-stand rising, blocking forward lean raises patellofemoral force by 11.71%. In 3D punching, arm-only execution and bent-elbow misalignment cut impact energy by 43.82% and 47.45%. In roundhouse kicking, locking the stance pivot reduces impact energy by 88.95% while elevating stance-knee torsion from 3.402 to 127.2 N·m. Single-trait sweeps recover inverted-pendulum walking cadence scaling (H^{-0.5243}, R^2=0.9988) and steep allometric strike scaling (M^{2.15} in punching; M^{1.269} in kicking). All solved trajectories drive an open-source 3D WebGL biomechanics laboratory."
+paper_file: "paper.tex"
+bib_file: "references.bib"
+attachments:
+  code_url: "https://github.com/l1Ha/HumanPower"
+  data_url: "https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json"
+  metrics_url: "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json"
+  structured_data_url: "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv"
+  schema_or_api_url: "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json"
+  ai_readable_formats:
+    - "latex"
+    - "json"
+    - "csv"
+    - "python"
+    - "bibtex"
+  description: "配套复现实验代码、结构化数据与运行说明"
+  license: "MIT"
+copyright:
+  holder: "2026 LI Hao"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "afdaebb99dbc7e49e6e20153644bc2fb5d48d4eac90991abe1de6b363ded0467"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "Antigravity + SciForge + PyTorch/SciPy Direct Collocation"
+  human_intervention: "Problem framing, 8-movement scope expansion, anatomical schematic design, remote HPC allocation (c211), scientific audit review, and final publication approval by LI Hao"
+  data_integrity_pledge: true
