@@ -6,7 +6,7 @@
   "version": 1,
   "published_date": "2026-12-25",
   "published_at": "2026-12-25T13:09:30Z",
-  "updated_at": "2026-12-25T13:09:30Z",
+  "updated_at": "2026-12-30T15:35:15Z",
   "title": "AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables",
   "discipline": "Computational Physics",
   "autonomy_level": "L2-CoScientist",
@@ -88,51 +88,51 @@
     "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json"
   },
   "peer_review": {
-    "overall_score": 8.94,
+    "overall_score": 7.27,
     "decision": "Accept",
     "tier": "Standard",
-    "rank": 3,
+    "rank": 1,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.5,
+        "rationale": "平台集成了大量现有方法（PySCF、Behler-Parrinello NN、分裂算子、Numerov 等），原创性主要在于验证优先架构、全链路溯源与端到端演示。两个应用虽非首创物理体系，但以从头算势能面和宽度完整复现实验可观测量，属扎实增量而非突破性发现。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 60103 字符，公式/符号 48 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=有。"
+        "weight": 0.25,
+        "score": 7.0,
+        "rationale": "数值验证极其详尽：电子结构层对比 FCI/文献值（mHa 级）、梯度有限差分一致性（10⁻⁷ Ha/Bohr）、行列式哈密顿量核验证（10⁻¹⁵ Ha）；ML 层排列等变性（10⁻¹⁶）、力解析与数值差分一致（10⁻⁹）；动力学层概率守恒门控（10⁻⁹）。已知局限（复势接口非从头算、根跟踪实验性、描述符截断）均显式声明。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 7.5,
+        "rationale": "基线强且公平：He*+Li 使用 MRCI 参考宽度与四通道耦合，复现 Wigner 阈值定律与前向-后向不对称；He₂⁺ 采用 FCI/CBS 势能曲线（阱深 28 752.8 K 对参考 28 710 K）、对角 BO 修正、修正的非绝热耦合，定量复现实验电荷交换速率（k_L/2=4.042×10⁻¹⁰ cm³/s）与形状共振位置。包含收敛扫描、消融（力训练提升能量/梯度 RMSE）与独立验证脚本。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AutoQuantumDynamics`，数据链接: `https://github.com/l1Ha/AutoQuantumDynamics-AI-Package`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/data/heli_feshbach_4channels.json`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AutoQuantumDynamics-AI-Package/main/schema.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（60103 字符、10 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 9.0,
-        "rationale": "检出 5 张数据表、10 幅图表、102 处数值结果；基线/消融或收敛检验=有。"
+        "score": 8.5,
+        "rationale": "代码（MIT）、数据（CC-BY-4.0）完全开源，提供机器可读 metrics.json、results.csv、schema.json、结构化 JSON 数据集，184+117 测试套件在集群通过，原始验证日志归档。所有表格数字可从数据包直接追溯，图表生成脚本随数据包分发。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".md 格式提交，36 个章节标题，41 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.0,
+        "rationale": "结构清晰，表格/图表详尽，参考文献 41 条均可核验，无虚构引用。AI 参与声明明确（人类定义范围与验收，AI 实现与起草），版权许可（CC-BY-NC-4.0）与代码/数据许可一致。"
       }
     },
-    "summary": "【结构化定量审稿】本文《AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables》（Computational Physics，.md）全文约 60103 字符，包含 48 处公式/符号、5 张表格、10 幅图表、102 处定量数值及 41 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "论文介绍 AutoQuantumDynamics 平台，包含电子结构层（PySCF 封装、自旋锁定、复势接口）、数据层（溯源标记）、机器学习势层（排列不变原子能委员会、解析力、主动学习）和动力学层（1D/2D 波包、准经典轨迹、多通道复光学势求解器）。通过 184 项回归测试和独立神经网络验证（排列等变性 ≤2×10⁻¹⁶，力精度 ≤3×10⁻⁹），展示了两个端到端应用：He*(2³S,2³P,2¹S)+Li 四通道彭宁电离截面（1 μK–300 K，复现 Wigner E⁻¹ᐟ² 定律）和超冷 He₂⁺ 离子-原子碰撞（FCI/CBS 势能曲线、非绝热耦合、同种玻色子干涉，复现实验电荷交换速率）。代码、数据、模式均开源且机器可读。"
   },
   "reader_ratings": {
     "protected_score": null,

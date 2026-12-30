@@ -6,7 +6,7 @@
   "version": 1,
   "published_date": "2026-12-30",
   "published_at": "2026-12-30T07:05:03Z",
-  "updated_at": "2026-12-30T07:05:03Z",
+  "updated_at": "2026-12-30T15:36:44Z",
   "title": "AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning",
   "discipline": "Computational Physics / Artificial Intelligence",
   "autonomy_level": "L2-CoScientist",
@@ -111,51 +111,51 @@
     "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json"
   },
   "peer_review": {
-    "overall_score": 8.7,
-    "decision": "Accept",
+    "overall_score": 6.82,
+    "decision": "Major Revision",
     "tier": "Standard",
-    "rank": 5,
+    "rank": 3,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.0,
+        "rationale": "The symplectic/Port-Hamiltonian neural architectures are established (HNN 2019, SympNets 2020, Port-Hamiltonian NN 2020-2021). Incremental value comes from: (a) pure-MSE training without energy labels showing symplectic benefits, (b) Strang splitting for learned Rayleigh dissipation, (c) natural-language conditioning via shared encoder, (d) clean IR-decoupled classical reasoning engine integrating Horn chaining, Modus Tollens, SymPy N-DOF solver, and scale-invariant LP feasibility. The reasoning engine components are all classical; the contribution is their integration behind a verified JSON schema. Negative results (auxiliary losses ineffective, OOD degradation) are valuable but not novel discoveries. Overall a solid engineering integration, not a fundamental advance."
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 9.2,
-        "rationale": "篇幅 58826 字符，公式/符号 51 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 7.5,
+        "rationale": "Mathematical formulation is precise: separable Hamiltonian with analytical chain-rule gradients (verified <1e-6 vs autograd), symplectic Velocity-Verlet, Port-Hamiltonian with Softplus non-negative Rayleigh dissipation, symmetric Strang splitting preserving dissipation monotonicity. Experiments are tightly controlled: identical System-1 encoder across all five dynamics heads, matched parameter counts (symplectic/Port-Hamiltonian heads strictly smaller than baselines), 3 fixed seeds, deterministic CPU threading, pure MSE for all dynamics variants. Unit tests (89) verify analytical gradients, IR schema, zero mutual imports, and solver correctness. Limitations acknowledged: synthetic O(1) units only, 10-step training horizon, no PDE/forced systems, tiny LM."
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 6.5,
+        "rationale": "Baselines are appropriate for the text-to-dynamics task: RoPE AR (positional length-OOD), position-invariant Markov AR (removes RoPE artifacts), unconstrained Neural ODE RK4 (continuous integration without geometric structure). All share the same encoder and parameter budget. 3-seed mean ± SEM reported. Ablations: pure MSE vs MSE+conservation, contextual vs parallel vs no PINN topology. OOD evaluation on strictly disjoint parameter ranges (ood_high). Negative findings documented: Port-Hamiltonian ID-5x RMSE overlaps ±1 SEM with Markov on damped 1-DOF; all four neural encoders degrade sharply (0.64-0.99 RMSE) under true parameter OOD; IR emission shows high cross-seed variance (5-53%). Scope remains narrow: synthetic 1-DOF/2-DOF autonomous mechanics only, no real data, no comparison to larger models or longer training."
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 8.0,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（58826 字符、4 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 9.0,
-        "rationale": "检出 6 张数据表、4 幅图表、456 处数值结果；基线/消融或收敛检验=有。"
+        "score": 7.0,
+        "rationale": "Excellent machine-readable artifacts: metrics.json (full benchmark archive with config, timings, device info), results.csv (203-row flat table with per-seed stats), metrics.schema.json (JSON Schema spec). All 89 unit/integration tests pass with zero warnings. Compute environment fully documented (remote host, CPU, thread pinning, seeds, wall-clock times). Major gap: no public code repository (code_url empty, \"external source repository link is omitted in this initial submission\"). Without code, independent reproduction of the training runs is impossible despite the detailed metrics."
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".md 格式提交，24 个章节标题，21 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.0,
+        "rationale": "Well-structured manuscript with clear mathematical notation, explicit algorithmic details (Strang splitting steps, analytical gradient derivation, IR schema), and honest reporting of negative results. 21 references are real and properly cited. IP attribution is transparent: human corresponding author + AI agent declared with roles, competing interest disclosed (author owns journal repo), CC-BY-NC-4.0 paper license, CC-BY-4.0 for benchmark data. Some sections are dense but technically precise."
       }
     },
-    "summary": "【结构化定量审稿】本文《AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning》（Computational Physics / Artificial Intelligence，.md）全文约 58826 字符，包含 51 处公式/符号、6 张表格、4 幅图表、456 处定量数值及 21 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "AUModel v2.1 couples a Transformer encoder to symplectic Velocity-Verlet and Strang-split Port-Hamiltonian dynamics heads for text-conditioned continuous prediction, and a standalone zero-training reasoning engine (Horn logic, SymPy, HiGHS LP) accessed via a JSON IR for discrete deduction. On synthetic 1-DOF/2-DOF benchmarks (3 seeds, pure MSE, 10-step train / 50-step 5x extrapolation), the symplectic model cuts 5x RMSE by 23.5-25.9% and energy drift by 2.04-2.81x vs. Markov AR and Neural ODE baselines; Port-Hamiltonian recovers dissipation on damped 1-DOF and suppresses spurious damping on conservative 2-DOF. IR emission lifts a 1.93M-param LM's unseen holdout accuracy from 0.56% to 31.11%. All 89 tests pass; metrics published in JSON/CSV/Schema. Limitations: toy scale, synthetic data, no code repo link, high IR-emission seed variance (5-53%)."
   },
   "reader_ratings": {
     "protected_score": null,

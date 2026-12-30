@@ -6,7 +6,7 @@
   "version": 2,
   "published_date": "2026-12-27",
   "published_at": "2026-12-27T04:21:45Z",
-  "updated_at": "2026-12-30T06:36:02Z",
+  "updated_at": "2026-12-30T15:36:20Z",
   "title": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention",
   "discipline": "Computer Science / Artificial Intelligence",
   "autonomy_level": "L3-Autonomous",
@@ -81,51 +81,51 @@
     "schema_or_api_url": ""
   },
   "peer_review": {
-    "overall_score": 8.23,
-    "decision": "Accept",
+    "overall_score": 5.0,
+    "decision": "Reject",
     "tier": "Standard",
     "rank": 9,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 5.8,
+        "rationale": "The integration of typed relation binding, symbolic operators, evidence audit, and a provenance-aware evaluation protocol is a non-trivial engineering design, but individual components (BM25, selective prediction, symbolic reasoning) are well-known. No new algorithmic or theoretical contribution; the novelty is in the system-level operationalization and honest reporting framework."
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 9.2,
-        "rationale": "篇幅 19359 字符，公式/符号 21 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 5.5,
+        "rationale": "The problem definition and acceptance predicate are formally specified. System components are described in sufficient detail for re-implementation. However, there are no mathematical proofs, no uncertainty quantification, no ablation studies, and the empirical claims rest on two tiny evaluations without statistical rigor. The error-driven revisions are documented but not validated against an independent test set."
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 3.5,
+        "rationale": "Validation consists solely of a 321-case synthetic regression (authored fixtures that may share assumptions with the implementation) and a 12-case fixed-seed excerpt evaluation. No baseline systems (e.g., standard RAG, LLM-only, other selective QA) are compared. No ablation of retrieval, operator, or verification components. No confidence intervals, significance tests, or failure-mode analysis beyond the three documented fixes. The paper explicitly states these do not establish cross-domain performance."
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 8.0,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 7.6,
-        "rationale": "结合正文深度（19359 字符、0 图）、定量分析及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 7.3,
-        "rationale": "检出 1 张数据表、0 幅图表、4 处数值结果；基线/消融或收敛检验=有。"
+        "score": 4.5,
+        "rationale": "A machine-readable metrics.json with per-evaluation denominators is publicly accessible and verified. The manuscript describes the software environment (Python 3.13, stdlib) and claims 218 passing unit tests. However, the source code repository URL is not provided in the submission (code_url empty), and the full external official-source artifacts are kept outside the workspace. Reproducibility is partial: metrics are available, but code and primary-source data are not yet open."
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.6,
-        "rationale": ".md 格式提交，28 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.0,
+        "rationale": "The paper is well-structured, clearly written, and uses precise terminology. Contributions, system design, evaluation protocol, and limitations are explicitly stated. References are real and correctly cited. The human–AI contribution statement and IP declarations are transparent. No hallucinated citations or unattributed reuse detected."
       }
     },
-    "summary": "【结构化定量审稿】本文《AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention》（Computer Science / Artificial Intelligence，.md）全文约 19359 字符，包含 21 处公式/符号、1 张表格、0 幅图表、4 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "AuModel is a training-free, runtime QA engine that ingests user-provided material, performs BM25 retrieval with typed relation extraction, routes questions to symbolic operators (arithmetic, comparison, list, simulation), and accepts answers only after evidence audit; otherwise it abstains with a fixed phrase. The system is evaluated on a 321-case internal regression benchmark (321/321 correct, including 35 abstentions) and a 12-case held-out excerpt from the 2025 Chinese Government Work Report (12/12 correct after two mechanism fixes). The paper formalizes the acceptance predicate, defines provenance classes (synthetic regression, excerpt, primary source), and documents failure modes and reproducibility requirements, explicitly disclaiming broad generalization."
   },
   "reader_ratings": {
     "protected_score": null,

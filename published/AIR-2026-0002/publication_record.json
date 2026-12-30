@@ -73,6 +73,9 @@
     "submission_dir": "published/AIR-2026-0002",
     "title": "平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究",
     "corresponding_email": "editorial@airesearch-journal.org",
+    "corresponding_emails": [
+      "editorial@airesearch-journal.org"
+    ],
     "copyright": {
       "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
@@ -106,68 +109,79 @@
       "Energy Conservation",
       "Geometric Numerical Integration"
     ],
-    "reviewed_at": "2026-12-25T07:20:08Z",
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.76,
-    "decision": "Accept",
-    "tier": "Featured",
-    "applied_caps": [],
+    "reviewed_at": "2026-12-30T15:17:25Z",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "contribution_tier": "T1_ROUTINE_OR_TEXTBOOK",
+    "raw_weighted_score": 6.02,
+    "overall_score": 5.5,
+    "decision": "Major Revision",
+    "tier": "Standard",
+    "applied_caps": [
+      "overall<=5.50 (originality+lift)"
+    ],
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 4.5,
+        "rationale": "无任何原创方法、理论或发现；仅对标准可积系统重复已知基准，属教科书级复现。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 7737 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 6.0,
+        "rationale": "数学建模与推导正确，收敛阶估计合理（注明超收敛与非渐近区），长期实验采用预热、关 GC、9 轮交错中位数，统计学规范；但进动角计算细节未述，高偏心率仅跑 20 周期与主实验 100 周期不一致，误差包络采样未讨论频闪混叠风险。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 5.5,
+        "rationale": "基线仅含经典固定步长方法，缺乏自适应/隐式辛/高阶辛等现代强基线；未做等计算量 Pareto 扫描；高偏心率实验时长较短；问题本身为可积二体玩具模型，泛化性未验证。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.0,
-        "rationale": "结合正文深度（7737 字符、2 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 8.7,
-        "rationale": "检出 3 张数据表、2 幅图表、119 处数值结果；基线/消融或收敛检验=有。"
+        "score": 8.5,
+        "rationale": "提供完整确定性 Python 脚本、JSON 指标（含脚本 SHA-256、Git 提交、环境溯源），链接可达且机器可读，复现性极佳。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.6,
-        "rationale": ".md 格式提交，8 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.0,
+        "rationale": "结构清晰，表图完整，引用规范（4 条经典文献真实可查），IP 署名合规（MIT/CC-BY-NC-4.0），无虚构引用或侵权。"
       }
     },
-    "summary": "【结构化定量审稿】本文《平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究》（Computational Physics，.md）全文约 7737 字符，包含 41 处公式/符号、3 张表格、2 幅图表、119 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。",
-    "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `0c748df9f08e6e25...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0002_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0002_metrics.json`）。",
+    "value_and_skepticism_audit": "剥离格式与包装后，本文仅是对平面开普勒二体问题这一教科书级可积哈密顿系统，用五种经典固定步长积分器（显式/辛 Euler、Verlet、RK4、Yoshida-4）做单周期收敛阶、百周期守恒量包络、纯 Python 计时及高偏心率失效边界的常规复现。所有结论（辛格式角动量机器精度守恒、能量有界振荡、RK4 线性漂移、Yoshida-4 长期优于 RK4 但短期常数较大、固定步长在 e=0.9 失效）均在 Hairer 等经典教材与几十年文献中已有完整理论预言，无任何新方法、新理论、新发现或反直觉实证。属典型的教科书复现/课堂玩具基准，科学增量为零。",
+    "summary": "本文在双精度环境下对比五种固定步长积分器在偏心率 e=0.6 开普勒轨道上 1 周期收敛阶、100 周期能量/角动量守恒包络与纯求解中位数耗时（9 轮交错预热），并测试 e=0.9 失效边界。结果确认：三种辛格式角动量守恒至 1e-14 量级，Yoshida-4 能量有界包络 4.1e-7 且耗时 0.0412 s（3 力评估/步）优于 RK4（线性漂移 2.2e-6、耗时 0.0472 s），但 RK4 近日点进动角更小；e=0.9 时固定步长辛格式能量误差恶化至 1e-3–1e-2 量级。",
+    "attachment_assessment": "代码与数据链接经验证可达，脚本为单文件自包含基准，JSON 指标含完整溯源元数据，可直接复现全文表表与图数据。",
+    "ip_attribution_assessment": "引用均为公认经典教材/论文，无虚构或遗漏；代码 MIT 许可，论文 CC-BY-NC-4.0，版权声明清晰，符合开放获取要求。",
+    "code_audit_assessment": "代码与数据链接经验证可达，脚本为单文件自包含基准，JSON 指标含完整溯源元数据，可直接复现全文表表与图数据。",
     "strengths": [
-      "稿件篇幅与章节结构完整（约 7737 字符，8 个主要章节，41 处公式/符号推导）。",
-      "定量证据密度充分（检出 119 处科学计数/高精度数值结果，含收敛/误差验证）。",
-      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
-      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
+      "实验设计严谨：预热、关 GC、9 轮交错中位数 ± IQR，消除计时抖动；",
+      "完整复现包：单脚本生成所有数值、图表与 JSON 指标，含脚本哈希与 Git 溯源，复现性极强；",
+      "量化呈现辛/非辛多维权衡：角动量机器精度守恒、能量有界包络 vs 线性漂移、进动角常数、纯求解耗时与力评估次数的综合对比。"
     ],
-    "major_issues": [],
+    "major_issues": [
+      "零科学增量：所有结论均为几何数值积分教科书标准预期，无新方法、新理论、新发现或反直觉实证，属教科书复现/课堂玩具基准；",
+      "基线陈旧且不公平：仅对比固定步长经典方法，缺失自适应步长、隐式辛（Gauss-Legendre）、高阶辛（6/8 阶）、Sundman 正则化等现代强基线，未做等计算量 Pareto 前沿分析；",
+      "高偏心率实验不一致：主实验 100 周期，失效边界仅 20 周期，无法直接比较长期漂移行为；",
+      "进动角计算细节缺失：未给出 Laplace-Runge-Lenz 矢量角度提取的具体算法与数值精度验证。"
+    ],
     "minor_issues": [
-      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+      "收敛阶估计仅用最细两档步长，建议增加更多步长点并给出置信区间；",
+      "纯 Python 循环计时不代表编译语言性能，建议在文中更显著标注此限制；",
+      "建议补充 1000 周期以上超长期实验，观察 RK4 能量线性漂移是否导致轨道拓扑变化。"
     ],
     "questions_for_authors": [
-      "文中核心定量结果（共检出 119 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-      "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0002_symplectic_kepler.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+      "进动角是如何从数值轨道计算的？是直接对 LRL 矢量取角度，还是通过近日点时刻插值？数值噪声如何控制？",
+      "为何高偏心率实验仅跑 20 周期？若延长至 100 周期，Yoshida-4 的能量包络是否仍保持有界？",
+      "是否考虑过测试隐式辛 Runge-Kutta（如 Gauss-Legendre 4/6 阶）在 e=0.9 下的表现，以验证文中提到的‘变步长破坏辛结构’的替代方案？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -255,7 +269,7 @@
   },
   "status": "published",
   "version": 2,
-  "updated_at": "2026-12-25T07:20:08Z",
+  "updated_at": "2026-12-30T15:17:25Z",
   "version_history": [
     {
       "version": 1,
@@ -270,6 +284,16 @@
       "manuscript_sha256": "0c748df9f08e6e2551036efd7bf694f342ad3da8fbe8f040aab8015f2870733b",
       "paper_file": "paper.md",
       "changelog": "Replaced initial E2E pipeline template placeholder (v1) with complete Drift-Kick-Drift Symplectic vs. RK4 planar Kepler Hamiltonian conservation benchmark (v2) with 100-orbit runs, pure-solver median runtimes, full RK4/symplectic precession disclosure, and eccentricity breakdown analysis."
+    }
+  ],
+  "review_history": [
+    {
+      "reviewed_at": "2026-12-25T07:20:08Z",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "overall_score": 8.76,
+      "decision": "Accept",
+      "contribution_tier": ""
     }
   ]
 }

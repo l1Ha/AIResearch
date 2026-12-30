@@ -6,7 +6,7 @@
   "version": 1,
   "published_date": "2026-12-30",
   "published_at": "2026-12-30T14:13:43Z",
-  "updated_at": "2026-12-30T14:13:43Z",
+  "updated_at": "2026-12-30T15:37:07Z",
   "title": "Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements",
   "discipline": "Biomechanics & Computational Engineering",
   "autonomy_level": "L2-CoScientist",
@@ -90,51 +90,51 @@
     "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json"
   },
   "peer_review": {
-    "overall_score": 9.03,
-    "decision": "Accept",
-    "tier": "Top",
-    "rank": 1,
+    "overall_score": 6.2,
+    "decision": "Major Revision",
+    "tier": "Standard",
+    "rank": 4,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.5,
+        "rationale": "方法组件均为成熟技术，原创性体现在跨任务统一建模、大规模系统性消融与形态学标度分析的集成上，属于扎实的工程工具与系统验证贡献，非根本性新方法或发现。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 9.2,
-        "rationale": "篇幅 60104 字符，公式/符号 51 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 7.5,
+        "rationale": "数学建模细致（Hill 型肌腱、空心梁骨应力、Kane 动力学、直接配点、增广拉格朗日接触），五支柱验证协议严格（能量守恒、Kane-Euler-Lagrange 等价至机器精度），并进行网格收敛与多种子鲁棒性测试。但文中自述存在非凸局部最优、打击任务网格收敛阶数为负、最坏动力学缺陷达 11-14% 等问题，扣分。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 5.5,
+        "rationale": "验证主要为内部数值一致性与已知标度律复现（倒立摆步频、打击质量标度），缺乏对八大运动实验运动学/动力学/肌电数据的直接对比。消融实验为自对比基线，未与其他计算模型或实测基线对比。走跑代谢交叉点缺失、绝对 CoT 偏高等差弰被诚实记录，但削弱了预测有效性。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（60104 字符、9 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
         "score": 9.0,
-        "rationale": "检出 4 张数据表、9 幅图表、367 处数值结果；基线/消融或收敛检验=有。"
+        "rationale": "提供完整源码、五支柱验证测试、原始轨迹、聚合指标、绘图脚本、WebGL 实验室，所有链接可达且机器可读（JSON/CSV/Python/LaTeX/BibTeX），确定性 provenance 链完整，复现性极佳。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".tex 格式提交，19 个章节标题，33 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.5,
+        "rationale": "结构清晰，公式编号完备，补充材料引用明确，参考文献真实可查，无虚构引用。AI 生成披露与版权声明完整。仅因正文极长、部分细节挪至补充材料导致阅读连贯性轻微下降。"
       }
     },
-    "summary": "【结构化定量审稿】本文《Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements》（Biomechanics & Computational Engineering，.tex）全文约 60104 字符，包含 51 处公式/符号、4 张表格、9 幅图表、367 处定量数值及 33 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "论文提出一个形态参数化的肌骨最优控制框架，统一建模走、跑、垂直跳、深蹲、举重、坐立、拳击、踢腿八大运动。基于五种人体原型、单性状扫描与 17 个消融实验，完成 202 次直接配点求解（中位动力学缺陷 0.0037），五支柱验证确认能量守恒至 5.7e-16。消融揭示：去除缓冲下蹲降跳高 24.2%，肌腱刚性化影响仅 -0.018%；屈膝举重降代谢 7.2% 但增腰椎应力 6.5%；阻止坐立前倾增髌股力 11.7%；仅用手臂拳击与屈肘击打分别降冲击能 43.8% 和 47.5%；锁定支撑脚旋转降踢击能 89% 但膝扭矩升至 127 N·m。单性状扫描复现倒立摆步频标度 H^{-0.524} 与打击超线性标度 M^{2.15}（拳）、M^{1.27}（腿）。全流程代码、数据、WebGL 实验室开源。"
   },
   "reader_ratings": {
     "protected_score": null,

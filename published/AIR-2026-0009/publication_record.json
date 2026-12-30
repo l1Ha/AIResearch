@@ -4,7 +4,7 @@
   "version": 1,
   "published_at": "2026-12-30T14:13:43Z",
   "published_date": "2026-12-30",
-  "updated_at": "2026-12-30T14:13:43Z",
+  "updated_at": "2026-12-30T15:37:07Z",
   "source_submission": "2026-12-humanpower-musculoskeletal-ocp",
   "pr_number": 15,
   "corresponding_email": "lih_ao@outlook.com",
@@ -100,7 +100,7 @@
     }
   },
   "review": {
-    "submission_dir": "submissions/2026-12-humanpower-musculoskeletal-ocp",
+    "submission_dir": "published/AIR-2026-0009",
     "title": "Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements",
     "corresponding_email": "lih_ao@outlook.com",
     "corresponding_emails": [
@@ -146,68 +146,87 @@
       "ergonomics",
       "ballistic striking"
     ],
-    "reviewed_at": "2026-12-30T14:13:43Z",
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 9.03,
-    "decision": "Accept",
-    "tier": "Featured",
-    "applied_caps": [],
+    "reviewed_at": "2026-12-30T15:37:07Z",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "contribution_tier": "T2_SOLID_INCREMENTAL",
+    "raw_weighted_score": 7.12,
+    "overall_score": 6.2,
+    "decision": "Major Revision",
+    "tier": "Standard",
+    "applied_caps": [
+      "overall<=7.00 (validation+lift)",
+      "overall<=6.20 (major_issues>=3)"
+    ],
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.5,
+        "rationale": "方法组件均为成熟技术，原创性体现在跨任务统一建模、大规模系统性消融与形态学标度分析的集成上，属于扎实的工程工具与系统验证贡献，非根本性新方法或发现。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 9.2,
-        "rationale": "篇幅 60104 字符，公式/符号 51 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 7.5,
+        "rationale": "数学建模细致（Hill 型肌腱、空心梁骨应力、Kane 动力学、直接配点、增广拉格朗日接触），五支柱验证协议严格（能量守恒、Kane-Euler-Lagrange 等价至机器精度），并进行网格收敛与多种子鲁棒性测试。但文中自述存在非凸局部最优、打击任务网格收敛阶数为负、最坏动力学缺陷达 11-14% 等问题，扣分。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 5.5,
+        "rationale": "验证主要为内部数值一致性与已知标度律复现（倒立摆步频、打击质量标度），缺乏对八大运动实验运动学/动力学/肌电数据的直接对比。消融实验为自对比基线，未与其他计算模型或实测基线对比。走跑代谢交叉点缺失、绝对 CoT 偏高等差弰被诚实记录，但削弱了预测有效性。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（60104 字符、9 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
         "score": 9.0,
-        "rationale": "检出 4 张数据表、9 幅图表、367 处数值结果；基线/消融或收敛检验=有。"
+        "rationale": "提供完整源码、五支柱验证测试、原始轨迹、聚合指标、绘图脚本、WebGL 实验室，所有链接可达且机器可读（JSON/CSV/Python/LaTeX/BibTeX），确定性 provenance 链完整，复现性极佳。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".tex 格式提交，19 个章节标题，33 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.5,
+        "rationale": "结构清晰，公式编号完备，补充材料引用明确，参考文献真实可查，无虚构引用。AI 生成披露与版权声明完整。仅因正文极长、部分细节挪至补充材料导致阅读连贯性轻微下降。"
       }
     },
-    "summary": "【结构化定量审稿】本文《Morphology-Dependent Musculoskeletal Optimal Control Across Eight Canonical Human Movements》（Biomechanics & Computational Engineering，.tex）全文约 60104 字符，包含 51 处公式/符号、4 张表格、9 幅图表、367 处定量数值及 33 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。",
-    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `afdaebb99dbc7e49...`，检出引用/BibTeX 33 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/HumanPower`，数据链接: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/web/public/data/biomechanics_bundle.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json`）。",
+    "value_and_skepticism_audit": "该论文构建了一个统一的、形态参数化的肌骨最优控制框架，覆盖八类典型人体运动，并通过 202 次直接配点求解、五支柱验证、17 个受控消融实验及形态学标度扫描，系统量化了姿态协调中的代谢-肌力-骨载荷权衡。核心方法（直接配点、Hill 型肌腱、Kane 动力学）均为成熟技术，创新点在于大规模集成、跨任务一致建模与系统性消融分析。验证主要为内部数值一致性（能量守恒、Kane-Euler-Lagrange 等价）与已知标度律复现，缺乏对实验运动学/动力学数据的直接对比；且文中诚实报告了非凸局部最优、网格收敛阶数为负、消融边界伪影等数值问题。整体属于扎实可复用的工程工具与系统验证研究，非突破性发现。",
+    "summary": "论文提出一个形态参数化的肌骨最优控制框架，统一建模走、跑、垂直跳、深蹲、举重、坐立、拳击、踢腿八大运动。基于五种人体原型、单性状扫描与 17 个消融实验，完成 202 次直接配点求解（中位动力学缺陷 0.0037），五支柱验证确认能量守恒至 5.7e-16。消融揭示：去除缓冲下蹲降跳高 24.2%，肌腱刚性化影响仅 -0.018%；屈膝举重降代谢 7.2% 但增腰椎应力 6.5%；阻止坐立前倾增髌股力 11.7%；仅用手臂拳击与屈肘击打分别降冲击能 43.8% 和 47.5%；锁定支撑脚旋转降踢击能 89% 但膝扭矩升至 127 N·m。单性状扫描复现倒立摆步频标度 H^{-0.524} 与打击超线性标度 M^{2.15}（拳）、M^{1.27}（腿）。全流程代码、数据、WebGL 实验室开源。",
+    "attachment_assessment": "代码仓库（GitHub）可访问，包含完整求解器、验证脚本、原始结果与 WebGL 前端；数据链接（biomechanics_bundle.json、metrics.json、results_summary.csv、run_meta.json）均可达且格式规范，提供 JSON/CSV 机器可读格式，元数据含 git commit、硬件、耗时、缺陷指标等，完全支持复现。",
+    "ip_attribution_assessment": "参考文献 33 条均为真实文献，引用格式规范，无虚构或占位符。版权声明为 CC-BY-NC-4.0，持有者为 LI Hao，AI 生成披露明确（L2-CoScientist，人类负责问题框定、范围扩展、解剖示意设计、HPC 分配、科学审核与最终批准）。无知识产权合规问题。",
+    "code_audit_assessment": "代码仓库（GitHub）可访问，包含完整求解器、验证脚本、原始结果与 WebGL 前端；数据链接（biomechanics_bundle.json、metrics.json、results_summary.csv、run_meta.json）均可达且格式规范，提供 JSON/CSV 机器可读格式，元数据含 git commit、硬件、耗时、缺陷指标等，完全支持复现。",
     "strengths": [
-      "稿件篇幅与章节结构完整（约 60104 字符，19 个主要章节，51 处公式/符号推导）。",
-      "定量证据密度充分（检出 367 处科学计数/高精度数值结果，含收敛/误差验证）。",
-      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 33 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
-      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：latex, json, csv, python, bibtex，AI 可读评级：AI-Native）。"
+      "统一框架覆盖八大运动类别，实现跨任务形态学标度与消融分析的直接比较，填补了文献中碎片化建模的空白。",
+      "五支柱数值验证协议（能量守恒、Kane-Euler-Lagrange 等价、物理不变量、网格收敛、多种子鲁棒性）极其严格，设定了计算生物力学的新验证基准。",
+      "17 个受控原位消融实验在相同离散网格与容差下执行，干净隔离了缓冲下蹲、肌腱弹性、躯干前倾、支撑脚旋转等关键机制的因果贡献。",
+      "完全开源的代码、数据、WebGL 实验室与确定性 provenance 链，复现性达到领域顶尖水平。",
+      "诚实报告模型局限（走跑代谢交叉缺失、非凸局部最优、网格收敛异常、消融边界伪影），展示了负责任的科学态度。"
     ],
-    "major_issues": [],
+    "major_issues": [
+      "缺乏对实验数据的系统性验证：八大运动的预测轨迹、关节力矩、肌激活模式、地面反作用力均未与实测数据对比，仅依赖内部一致性与标度律复现，预测有效性未被外部确证。",
+      "打击任务（拳击/踢腿）存在严重非凸性：五种子扰动集合显示 10-16% 变异系数，确定性基线落在 95% CI 之外（回旋踢基线比扰动均值低 33.5%），表明求解器陷入局部最优，主要结论（如锁定支撑脚旋转降能 89%）可能依赖于特定盆地。",
+      "网格收敛性不足：四个任务中三个经验收敛阶数为负，N=40 至 N=80 打击能量仍变化 14.9%-24.0%，最坏点态动力学缺陷达 11.8%-14.3%，数值精度未达出版级标准。",
+      "消融实现存在边界伪影：拳击锁定骨盆四自由度时，缩短触达距离导致名义冲击能虚增（有效质量 5.82 kg 但拳速下降 41%）；窄站立箱约束引入 5 cm 步长不连续；步态软过跨惩罚未强制制动跟击。这些混淆了机制因果。",
+      "多目标帕累托前沿未真正映射：骨应力权重 w_bone ∈ [0.001, 3.0] 下未进入陡峭权衡分支，需 ε-约束扫描更高权重才能得到真实前沿。"
+    ],
     "minor_issues": [
-      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+      "建议补充与实验数据的定量对比（如步态关节角/力矩、跳高起跳速度、举重腰椎压力、拳击冲击力），哪怕仅为代表性原型。",
+      "对打击任务非凸性，建议采用更系统的全局优化策略（如多起点聚类、轨迹优化与强化学习混合）并报告全局最优统计。",
+      "网格收敛研究应扩展至 N=100,120 并采用自适应网格加密，力求点态缺陷 <1%。",
+      "消融实验应修正边界伪影：拳击锁定骨盆时保持几何可达性一致；步态过跨应改为硬约束制动跟击。",
+      "补充材料中关键细节（如肌腱平衡求解细节、关节反力投影权重、弯曲公式）建议移入正文附录以利阅读。"
     ],
     "questions_for_authors": [
-      "文中核心定量结果（共检出 367 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-      "外部代码链接 `https://github.com/l1Ha/HumanPower` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+      "为何不引入实验数据（如公开步态数据集、跳高动作捕捉、举重脊柱负荷测量、拳击冲击力测定）作为外部验证基线？",
+      "针对打击任务非凸性，是否尝试过同伦延续、轨迹优化初始化或全局优化器？确定性基线为何显著优于扰动集合均值？",
+      "网格收敛阶数为负是否源于接触互补约束的离散化不一致？是否考虑过隐式龙格-库塔或正交配点提高阶数？",
+      "消融实验中‘锁定骨盆’与‘窄站立’的几何可行性调整是否改变了有效质量定义？能否在相同触达距离下重新求解？",
+      "多目标肌-骨权衡前沿为何在 w_bone ≤ 3.0 时未显现膝点？是否受限于应力惩罚函数形式（Φ_stress）？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -319,5 +338,15 @@
       "structured_data_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/results_summary.csv",
       "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/HumanPower/main/results/run_meta.json"
     }
-  }
+  },
+  "review_history": [
+    {
+      "reviewed_at": "2026-12-30T14:13:43Z",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "overall_score": 9.03,
+      "decision": "Accept",
+      "contribution_tier": ""
+    }
+  ]
 }

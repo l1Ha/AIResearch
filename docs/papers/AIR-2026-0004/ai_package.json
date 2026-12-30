@@ -6,7 +6,7 @@
   "version": 1,
   "published_date": "2026-12-24",
   "published_at": "2026-12-24T14:19:44Z",
-  "updated_at": "2026-12-25T07:20:08Z",
+  "updated_at": "2026-12-30T15:34:44Z",
   "title": "文明动力学：历史周期律的含时表述与观测量的提取",
   "discipline": "Cliodynamics / Computational Social Science",
   "autonomy_level": "L2-CoScientist",
@@ -78,51 +78,51 @@
     "schema_or_api_url": ""
   },
   "peer_review": {
-    "overall_score": 8.47,
-    "decision": "Accept",
+    "overall_score": 6.2,
+    "decision": "Major Revision",
     "tier": "Standard",
-    "rank": 8,
+    "rank": 5,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.5,
+        "rationale": "模型本身 (四场 PDE→年龄风险对数正态) 有方法论转型的新颖性，但核心贡献在于严格的分层实证检验与诚实的否定性结果：首次在真实历史截面上量化了该类模型的前瞻失效幅度 (70% vs 31%)、个体判别上限 (AUC 0.561) 与跨尺度参数共享的统计拒绝证据，并给出了效应量门槛分析 (ρgate=0.45 vs 实得<0.02) 解释为何个体预测不可达。这超越了常规复现或微弱增量，属于扎实的实证边界界定。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 15032 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 7.5,
+        "rationale": "数学推导与数值实现均经自查修正：李雅普诺夫指数从误报 +0.025 修正为 −0.498 (Benettin 算法)，步长收敛从误报不收敛修正为四阶收敛 (噪声量纲 √dt 修复)，双峰分布被识别为 τγ=200 调参产物并撤回。统计检验完备：PIT 检验、留一法对数似然、聚类 bootstrap、LR 检验、效应量门槛标定。版本历史 (v1.0→v5.1) 与撤回记录 (FROZEN.md) 公开透明。唯一扣分点：部分定理证明 (如定理 3 相位分散度) 依赖数值实验而非解析推导。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 7.0,
+        "rationale": "基线强且公平：Weibull、经验风险率、简单基准率、纯趋势外推。三层检验设计合理：分布拟合 (PIT)、真实截面前瞻 (50 年窗口)、个体判别 (AUC/logloss)、跨尺度共享参数 (LR)。REIGN 面板 13.8 万观测、五折留出聚类区间、七条独立预测路径 (+0.001~+0.039 技巧) 证据充分。扣分：Seshat 样本仅 198，且编码边界本身是方法一部分；REIGN 仅覆盖现代国家，跨时代外推未验证。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 8.0,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（15032 字符、11 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 8.1,
-        "rationale": "检出 0 张数据表、11 幅图表、125 处数值结果；基线/消融或收敛检验=有。"
+        "score": 5.5,
+        "rationale": "论文详细列出验证脚本 (validate.py, calib_final.py, first_passage.py 等) 与参数冻结文件 (FROZEN.md)，算法步骤完整可复现。但 code_url 为空，无公开代码仓库；data_url 仅指向 REIGN 原始仓库，未提供本文使用的预处理后数据集、分割索引或机器可读指标 (metrics_url/structured_data_url 均缺失)。纯理论推导部分可自洽，实证部分需作者发布代码与中间数据才能完全复核。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".pdf 格式提交，54 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 7.0,
+        "rationale": "结构清晰，符号表完整，前人工作 (McKendrick/von Foerster, Turchin, Seshat, REIGN, GWF) 均正确引用并标注 DOI。版本演进与错误修正过程坦诚记录，无隐瞒或美化。IP 署名合规：单一作者声明，CC-BY-NC-4.0，无抄袭或虚构引用。扣分：部分中英混排术语 (如“留出 logloss”“支撑集算法”) 略显生硬，图表未在文本中直接呈现 (仅列标题)。"
       }
     },
-    "summary": "【结构化定量审稿】本文《文明动力学：历史周期律的含时表述与观测量的提取》（Cliodynamics / Computational Social Science，.pdf）全文约 15032 字符，包含 1 处公式/符号、0 张表格、11 幅图表、125 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "本文构建并检验了一套含时漂移的对数正态年龄—风险模型 (μ(t)=5.0069−0.2479·(t−1500)/1000, σ=0.7212) 对历史政权寿命的描述与预测能力。在 Seshat 198 样本上分布拟合未被拒，但 50 年前瞻预测 70% 结束、实为 31%，Brier 分数劣于基准率；REIGN 月度面板 (13.8 万国月) 加入时变状态后 logloss 微改善但最高 AUC 仅 0.561，无法排序个体风险；六类分析单位共享参数假设被拒 (LR=589.4, p=3.3×10^−120)。结论：模型仅提供群体寿命分布基线，不支持个体点预测、可靠前瞻或跨尺度共享参数。"
   },
   "reader_ratings": {
     "protected_score": null,

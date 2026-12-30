@@ -6,7 +6,7 @@
   "version": 1,
   "published_date": "2026-12-26",
   "published_at": "2026-12-26T02:50:41Z",
-  "updated_at": "2026-12-26T02:50:41Z",
+  "updated_at": "2026-12-30T15:35:51Z",
   "title": "GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed",
   "discipline": "Computational Physics",
   "autonomy_level": "L2-CoScientist",
@@ -105,51 +105,51 @@
     "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json"
   },
   "peer_review": {
-    "overall_score": 8.94,
+    "overall_score": 7.2,
     "decision": "Accept",
-    "tier": "Featured",
+    "tier": "Standard",
     "rank": 2,
     "rank_total": 9,
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.2,
+        "rationale": "No new quantum-dynamics algorithm; the GEMM formulation of SOP application is standard. Originality lies in the verified integration of three vendor back-ends into a zero-dependency Fortran library with explicit dispatch/fallback, and especially in the curated catalogue of 14 silent GPU failures with detection checks — a rare, high-value knowledge artifact for HPC practitioners. The benchmark protocol (state recording, canary, observers, SHA-256 provenance, auto-rendered manuscript) is also original in its thoroughness."
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 58544 字符，公式/符号 41 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=有。"
+        "weight": 0.25,
+        "score": 7.8,
+        "rationale": "Forced-path differential tests in the ordinary regression suite (623 assertions × 5 builds) provide strong correctness evidence. The three-level dispatch (compile guard, runtime device probe, size threshold) is clearly specified and tested. Error handling is systematic: status arguments pre-set to failure codes, static audit of all 130 status arguments, pre-condition checks (acc_is_present). The rectangular FFT OOB write in pre-existing CPU code was found and fixed. Floating-point agreement between paths is quantified (10⁻¹³–10⁻¹⁶). The benchmark protocol prevents dead-code elimination (result observers), detects interference (canary), and records GPU/node state per run. Only weakness: single GPU/compiler; thresholds not portable."
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 7.2,
+        "rationale": "Strong baselines: gfortran serial/OpenMP (32 threads), nvfortran serial/OpenMP, and two GPU builds (±cuBLAS). Ablation across cuBLAS vs OpenACC fallback vs host paths. Scaling from n=6 to 128 with cross-over analysis for dispatch thresholds. Two measurement sessions (interactive vs logged) show contention effects (1.7–1.8× slowdown on busy node). Relative errors reported. GEMM kernel performance analyzed against FP64 peak and L1 bandwidth limits. Limitations: only A100/nvfortran 25.5; 32-thread baseline on 192-core host not fully justified (NUMA/memory bandwidth?); no comparison to other quantum-dynamics libraries (out of scope for a library paper)."
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/QuantumGeneralModule`，数据链接: `https://github.com/l1Ha/QuantumGeneralModule/tree/main/benchmarks/results`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/QuantumGeneralModule/main/benchmarks/metrics.schema.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（58544 字符、6 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
         "score": 9.0,
-        "rationale": "检出 10 张数据表、6 幅图表、374 处数值结果；基线/消融或收敛检验=有。"
+        "rationale": "Exemplary. Public GitHub repo (MIT code, CC-BY-4.0 data). Machine-readable metrics.json, flat results.csv, JSON Schema. Raw benchmark/regression logs with SHA-256 fingerprints. Manuscript rendered from metrics.json via paper/render.py (placeholders resolved, build fails if unresolved). Build configurations, hardware/software provenance, and benchmark scripts all published. The only gap: interactive session (A) was transcribed by the AI agent without raw logs, flagged as secondary evidence."
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".md 格式提交，26 个章节标题，20 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 6.5,
+        "rationale": "Well-structured manuscript with clear tables, explicit principles (P1–P5), and honest limitations/retractions. Citations verified against Crossref DOIs. However, a significant competing interest: corresponding author owns the GitHub repository hosting the AIResearch journal to which this manuscript is submitted. AI agent listed as co-author (disclosed) is unconventional and raises accountability questions. These COI/unconventional authorship issues reduce the clarity/IP-attribution score."
       }
     },
-    "summary": "【结构化定量审稿】本文《GeneralModule: verified GPU back-ends (cuFFT, cuBLAS, OpenACC) for a zero-dependency Fortran 2008 quantum-dynamics library, and a catalogue of the silent failures they exposed》（Computational Physics，.md）全文约 58544 字符，包含 41 处公式/符号、10 张表格、6 幅图表、374 处定量数值及 20 项参考文献引用。论文明确讨论了方法局限与边界条件。"
+    "summary": "GeneralModule adds cuFFT, cuBLAS, and OpenACC back-ends to a Fortran 2008 quantum-dynamics library behind unchanged APIs, with explicit three-level dispatch and fallback shells that cannot fail silently. All 623 regression assertions pass in five build configurations (serial gfortran to two GPU builds). On an A100, the cuBLAS path applies an 8-term SOP operator on a 128³ grid in 5.52 ms (2041 GF/s end-to-end), 196× faster than 32 OpenMP threads on a 192-core EPYC; individual GEMMs hit 8.7–9.3 TF/s (89–95% FP64 peak). The core contribution is a catalogue of 14 silent failures encountered during development — each with symptom, root cause, and detecting check — and a benchmark protocol that records GPU/node state per timing, publishes raw logs with SHA-256, and renders the manuscript from a machine-readable metrics file. Two prior performance claims are retracted as artefacts of these failures."
   },
   "reader_ratings": {
     "protected_score": null,

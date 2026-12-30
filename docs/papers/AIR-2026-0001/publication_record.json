@@ -73,6 +73,9 @@
     "submission_dir": "published/AIR-2026-0001",
     "title": "一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比",
     "corresponding_email": "editorial@airesearch-journal.org",
+    "corresponding_emails": [
+      "editorial@airesearch-journal.org"
+    ],
     "copyright": {
       "holder": "2026 AIResearch Benchmark Authors",
       "paper_license": "CC-BY-NC-4.0",
@@ -106,68 +109,74 @@
       "Condition Number",
       "Reproducible Benchmark"
     ],
-    "reviewed_at": "2026-12-25T07:20:04Z",
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.68,
-    "decision": "Accept",
-    "tier": "Featured",
-    "applied_caps": [],
+    "reviewed_at": "2026-12-30T15:17:00Z",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "contribution_tier": "T1_ROUTINE_OR_TEXTBOOK",
+    "raw_weighted_score": 6.17,
+    "overall_score": 5.5,
+    "decision": "Major Revision",
+    "tier": "Standard",
+    "applied_caps": [
+      "overall<=5.50 (originality+lift)"
+    ],
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 4.5,
+        "rationale": "论文未提出任何新算法、新理论或新见解，仅对已知经典方法在标准模型问题上进行常规数值验证。结果完全符合教科书预期（谱方法光滑解指数收敛、条件数恶化、非光滑解代数退化），属于教科书复现/课堂基准测试范畴。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 7659 字符，公式/符号 43 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 6.5,
+        "rationale": "数学推导正确，离散格式描述准确，条件数通过 SVD 精确计算，误差度量定义清晰（节点最大误差与未加权 RMS）。但缺乏对退化收敛阶的理论解释（如为何谱方法退化至二阶而非更低），且机制 C 仅测试偶数 N 使奇异点落在节点上，未探讨奇异点不在节点时的超收敛/振荡行为。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 6.5,
+        "rationale": "基线选择合理（同一问题上对比三种经典格式），网格序列覆盖足够范围，包含条件数与运行时。但仅为单一确定性运行，无统计变异性分析；未与自适应/谱元等针对奇异性设计的方法对比；机制 C 仅测试偶数 N，未给出奇异点不在节点时的误差行为。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 9.3,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 7.6,
-        "rationale": "结合正文深度（7659 字符、2 图）、定量分析及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 8.7,
-        "rationale": "检出 3 张数据表、2 幅图表、108 处数值结果；基线/消融或收敛检验=有。"
+        "score": 8.0,
+        "rationale": "提供完整确定性复现脚本（Python/NumPy）、机器可读 JSON 指标、脚本 SHA-256 与运行环境溯源，链接经验证可达且格式规范。满足高标准可复现性要求。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.6,
-        "rationale": ".md 格式提交，11 个章节标题，4 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 7.0,
+        "rationale": "结构清晰，数学符号规范，引用经典教材完整且准确，无虚构引用或署名问题。图表标注完整，表格数据与归档 JSON 一致。语言为中文但技术术语准确。"
       }
     },
-    "summary": "【结构化定量审稿】本文《一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比》（Computational Mathematics，.md）全文约 7659 字符，包含 43 处公式/符号、3 张表格、2 幅图表、108 处定量数值及 4 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。",
-    "ip_attribution_assessment": "著作权持有人 `© 2026 AIResearch Benchmark Authors`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `e7ac86f74ca551c2...`，检出引用/BibTeX 4 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py`，数据链接: `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/results/air_2026_0001_metrics.json`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/main/benchmarks/results/air_2026_0001_metrics.json`）。",
+    "value_and_skepticism_audit": "该论文是一份执行良好的教科书级数值基准测试：它在标准的一维反应扩散边值问题上对比了三种经典离散格式（FD2、Numerov FD4、Chebyshev 谱配置），并在三种正则性机制下给出了双精度下的误差、收敛阶与精确条件数。所有结果均符合经典理论预期（光滑解下谱指数收敛、边界层下谱优势、内部奇异导致代数退化至二阶），未提出任何新方法、新理论或非平凡发现。其科学增量仅限于提供一份可复现的、带有完整溯源元数据的基准数据集，属于常规教学/验证性工作，而非研究贡献。",
+    "summary": "本文在双精度环境下系统对比了二阶有限差分、四阶紧致 Numerov 格式与 Chebyshev 谱配置法求解一维反应扩散方程的表现。对于光滑解（κ=2），Chebyshev 在 N=16 达到机器精度（3.44e-15），但继续加密因条件数 O(N^4) 增长导致舍入误差抬升；对于边界层（κ=20），Chebyshev 在 N=32 达到 2e-15，远优于 FD2（N=256 仍为 9.35e-5）；对于内部三阶导数间断的 C^2\\C^3 解，三种方法均退化至二阶收敛，且 Chebyshev 误差反而劣于 FD2 且条件数高达 3.76e6。所有数值结果由公开脚本确定性生成并归档。",
+    "attachment_assessment": "代码链接（GitHub）与数据链接（raw.githubusercontent.com）均可访问，返回 HTTP 200。代码为单文件 Python 脚本，包含完整实验逻辑、条件数计算、误差度量与 JSON 导出；数据 JSON 含 provenance（脚本哈希、Git 提交、环境版本）与三机制完整数值表。两者与论文表格数值一致，满足方法论复现与数据核验需求。",
+    "ip_attribution_assessment": "引用四本经典教材（Trefethen 2000, Atkinson 1989, Boyd 2001, Fornberg 1996）均为真实存在且权威的参考文献，无虚构、无遗漏关键先行工作。代码采用 MIT 许可，论文采用 CC-BY-NC-4.0，版权声明清晰。无知识产权合规问题。",
+    "code_audit_assessment": "代码链接（GitHub）与数据链接（raw.githubusercontent.com）均可访问，返回 HTTP 200。代码为单文件 Python 脚本，包含完整实验逻辑、条件数计算、误差度量与 JSON 导出；数据 JSON 含 provenance（脚本哈希、Git 提交、环境版本）与三机制完整数值表。两者与论文表格数值一致，满足方法论复现与数据核验需求。",
     "strengths": [
-      "稿件篇幅与章节结构完整（约 7659 字符，11 个主要章节，43 处公式/符号推导）。",
-      "定量证据密度充分（检出 108 处科学计数/高精度数值结果，含收敛/误差验证）。",
-      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 4 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
-      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, python, bibtex，AI 可读评级：AI-Native）。"
+      "提供全流程可复现的数值基准：含确定性脚本、机器可读指标、环境溯源哈希。",
+      "精确给出三种格式在三种正则性机制下的离散节点误差、实测收敛阶与精确奇异值条件数，数据完整且自洽。",
+      "清晰展示了谱方法在光滑/边界层下的优势与在内部奇异下的失效边界（退化至二阶且条件数恶化），作为教学/验证参考价值高。"
     ],
     "major_issues": [],
     "minor_issues": [
-      "本报告由结构化定量审计器生成，未替代逐行公式语义验算；配置在线 LLM API 后可通过 `/re-review` 执行深度专家同行评议。"
+      "机制 C 仅测试偶数 N（奇异点落在节点），建议补充奇数 N 或奇异点不在节点时的误差行为，以完整刻画全局谱方法对内部奇异的敏感性。",
+      "缺乏对观测收敛阶退化的理论支撑讨论（如引用谱方法对有限正则性解的代数收敛理论），仅呈现数值现象。",
+      "建议在条件数标度分析中补充理论预期（FD2/FD4 为 O(N^2)，Chebyshev 为 O(N^4)）与实测值的定量对比。"
     ],
     "questions_for_authors": [
-      "文中核心定量结果（共检出 108 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-      "外部代码链接 `https://github.com/l1Ha/AIResearch/blob/main/benchmarks/air_2026_0001_spectral_bvp.py` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+      "为何机制 C 仅测试偶数 N？若奇异点不在节点上，Chebyshev 谱配置的误差与收敛阶会有何变化？",
+      "是否考虑过引入谱元法或自适应网格作为针对内部奇异的基线对比？",
+      "论文提到“未对 Chebyshev 多项式做全区间加密插值”，若使用加密插值评估连续 L^2/L^∞ 误差，结论是否会改变？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -255,7 +264,7 @@
   },
   "status": "published",
   "version": 2,
-  "updated_at": "2026-12-25T07:20:04Z",
+  "updated_at": "2026-12-30T15:17:00Z",
   "version_history": [
     {
       "version": 1,
@@ -270,6 +279,16 @@
       "manuscript_sha256": "e7ac86f74ca551c21b259ad6dd6e19207a9a5af5b5d59f5af547fb9f87a4ff11",
       "paper_file": "paper.md",
       "changelog": "Expanded benchmark with compact Numerov FD4, stiff boundary layer (kappa=20), C^2 \\ C^3 non-smooth failure mode, exact SVD condition-number scaling through N=512, warmed-up median runtimes, and 2 publication figures."
+    }
+  ],
+  "review_history": [
+    {
+      "reviewed_at": "2026-12-25T07:20:04Z",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "overall_score": 8.68,
+      "decision": "Accept",
+      "contribution_tier": ""
     }
   ]
 }

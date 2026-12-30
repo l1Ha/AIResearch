@@ -60,6 +60,9 @@
     "submission_dir": "published/AIR-2026-0004",
     "title": "文明动力学：历史周期律的含时表述与观测量的提取",
     "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
     "copyright": {
       "holder": "2026 LI Hao",
       "paper_license": "CC-BY-NC-4.0",
@@ -87,69 +90,80 @@
       "historical forecasting",
       "hierarchical models"
     ],
-    "reviewed_at": "2026-12-25T07:20:08Z",
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.47,
-    "decision": "Accept",
+    "reviewed_at": "2026-12-30T15:34:44Z",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "contribution_tier": "T2_SOLID_INCREMENTAL",
+    "raw_weighted_score": 6.75,
+    "overall_score": 6.2,
+    "decision": "Major Revision",
     "tier": "Standard",
-    "applied_caps": [],
+    "applied_caps": [
+      "overall<=6.20 (major_issues>=3)"
+    ],
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 6.5,
+        "rationale": "模型本身 (四场 PDE→年龄风险对数正态) 有方法论转型的新颖性，但核心贡献在于严格的分层实证检验与诚实的否定性结果：首次在真实历史截面上量化了该类模型的前瞻失效幅度 (70% vs 31%)、个体判别上限 (AUC 0.561) 与跨尺度参数共享的统计拒绝证据，并给出了效应量门槛分析 (ρgate=0.45 vs 实得<0.02) 解释为何个体预测不可达。这超越了常规复现或微弱增量，属于扎实的实证边界界定。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 15032 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 7.5,
+        "rationale": "数学推导与数值实现均经自查修正：李雅普诺夫指数从误报 +0.025 修正为 −0.498 (Benettin 算法)，步长收敛从误报不收敛修正为四阶收敛 (噪声量纲 √dt 修复)，双峰分布被识别为 τγ=200 调参产物并撤回。统计检验完备：PIT 检验、留一法对数似然、聚类 bootstrap、LR 检验、效应量门槛标定。版本历史 (v1.0→v5.1) 与撤回记录 (FROZEN.md) 公开透明。唯一扣分点：部分定理证明 (如定理 3 相位分散度) 依赖数值实验而非解析推导。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 7.0,
+        "rationale": "基线强且公平：Weibull、经验风险率、简单基准率、纯趋势外推。三层检验设计合理：分布拟合 (PIT)、真实截面前瞻 (50 年窗口)、个体判别 (AUC/logloss)、跨尺度共享参数 (LR)。REIGN 面板 13.8 万观测、五折留出聚类区间、七条独立预测路径 (+0.001~+0.039 技巧) 证据充分。扣分：Seshat 样本仅 198，且编码边界本身是方法一部分；REIGN 仅覆盖现代国家，跨时代外推未验证。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 8.0,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（15032 字符、11 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 8.1,
-        "rationale": "检出 0 张数据表、11 幅图表、125 处数值结果；基线/消融或收敛检验=有。"
+        "score": 5.5,
+        "rationale": "论文详细列出验证脚本 (validate.py, calib_final.py, first_passage.py 等) 与参数冻结文件 (FROZEN.md)，算法步骤完整可复现。但 code_url 为空，无公开代码仓库；data_url 仅指向 REIGN 原始仓库，未提供本文使用的预处理后数据集、分割索引或机器可读指标 (metrics_url/structured_data_url 均缺失)。纯理论推导部分可自洽，实证部分需作者发布代码与中间数据才能完全复核。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".pdf 格式提交，54 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 7.0,
+        "rationale": "结构清晰，符号表完整，前人工作 (McKendrick/von Foerster, Turchin, Seshat, REIGN, GWF) 均正确引用并标注 DOI。版本演进与错误修正过程坦诚记录，无隐瞒或美化。IP 署名合规：单一作者声明，CC-BY-NC-4.0，无抄袭或虚构引用。扣分：部分中英混排术语 (如“留出 logloss”“支撑集算法”) 略显生硬，图表未在文本中直接呈现 (仅列标题)。"
       }
     },
-    "summary": "【结构化定量审稿】本文《文明动力学：历史周期律的含时表述与观测量的提取》（Cliodynamics / Computational Social Science，.pdf）全文约 15032 字符，包含 1 处公式/符号、0 张表格、11 幅图表、125 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。",
-    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `df27b5a8861a6b8c...`，检出引用/BibTeX 10 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `https://github.com/OEFDataScience/REIGN.github.io`）。",
+    "value_and_skepticism_audit": "剥离版本迭代叙事与精美 LaTeX 后，核心增量是：在 Seshat (n=198) 与 REIGN 月度面板上，对年龄—风险对数正态模型做了分层、前向、跨尺度的严格实证检验，并诚实报告了三层否定结果——分布拟合通过但真实截面前瞻失效 (70% vs 31%，Brier 劣于基准)；个体判别 AUC 仅 0.561；六类单位共享参数被强烈拒绝 (LR=589, p~10^-120)。这不是教科书复现也非玩具实验，而是用真实历史数据、强基线 (Weibull/经验风险/基准率)、多重交叉验证划定了该类模型的预测边界。七条独立路径与效应量门槛分析 (ρeq 需 0.45 实得 <0.02) 进一步锚定了“不可达”并非变量缺失而是数据本身信号不足。属于扎实的实证边界界定工作，T2 级别。",
+    "summary": "本文构建并检验了一套含时漂移的对数正态年龄—风险模型 (μ(t)=5.0069−0.2479·(t−1500)/1000, σ=0.7212) 对历史政权寿命的描述与预测能力。在 Seshat 198 样本上分布拟合未被拒，但 50 年前瞻预测 70% 结束、实为 31%，Brier 分数劣于基准率；REIGN 月度面板 (13.8 万国月) 加入时变状态后 logloss 微改善但最高 AUC 仅 0.561，无法排序个体风险；六类分析单位共享参数假设被拒 (LR=589.4, p=3.3×10^−120)。结论：模型仅提供群体寿命分布基线，不支持个体点预测、可靠前瞻或跨尺度共享参数。",
+    "attachment_assessment": "数据来源合规：Seshat 与 REIGN 均为公开学术数据集，引用规范。但本文未提供独立代码仓库 (code_url 为空)，亦未提供预处理后的分析就绪数据集、分割索引、或机器可读结果文件 (metrics.json/results.csv)。附件描述明确说明 'No separate public code repository is provided per author instruction'，这限制了第三方无需联系作者即可完全复现实证部分的能力。建议作者至少发布最小复现包 (参数冻结文件 + 关键脚本 + 预处理数据哈希)。",
+    "ip_attribution_assessment": "知识产权合规：单一作者 LI Hao 声明对最终稿负责，CC-BY-NC-4.0 许可，禁止商业 AI 训练。参考文献 10 条均可核验 (DOI/URL 完整)，涵盖理论来源 (McKendrick, von Foerster, Holling)、数据来源 (Seshat, REIGN, GWF, Wikidata) 与经典文献 (Turchin 系列)。无未署名复用、无占位符引用、无幻觉文献。AI 披露说明使用 DeepSeek flash 协助文献检查、计算分析与稿件准备，人类作者把关结论与署名，符合期刊 L2-CoScientist 级别要求。",
+    "code_audit_assessment": "数据来源合规：Seshat 与 REIGN 均为公开学术数据集，引用规范。但本文未提供独立代码仓库 (code_url 为空)，亦未提供预处理后的分析就绪数据集、分割索引、或机器可读结果文件 (metrics.json/results.csv)。附件描述明确说明 'No separate public code repository is provided per author instruction'，这限制了第三方无需联系作者即可完全复现实证部分的能力。建议作者至少发布最小复现包 (参数冻结文件 + 关键脚本 + 预处理数据哈希)。",
     "strengths": [
-      "稿件篇幅与章节结构完整（约 15032 字符，54 个主要章节，1 处公式/符号推导）。",
-      "定量证据密度充分（检出 125 处科学计数/高精度数值结果，含收敛/误差验证）。",
-      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 10 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
+      "极罕见地在正文主体系统记录并修正了自身早期版本的多项关键错误 (Lyapunov 指数符号、步长收敛、双峰分布、覆盖率算法)，并将撤回记录归档 (FROZEN.md)，展示了高标准的科学自纠。",
+      "三层检验设计 (分布拟合/真实截面前瞻/个体判别/跨尺度共享参数) 逻辑严密，基线强 (Weibull/经验风险/基准率/纯趋势)，统计证据完整 (PIT、留一法、聚类 bootstrap、LR、AUC、效应量门槛)。",
+      "诚实报告否定性结果：前瞻预测 70% vs 31%、AUC 0.561、共享参数 p=3.3e-120、技巧仅 +0.001~+0.039、效应量差距 21×+，并给出 '右删失编纂与继承结构编码必须同时做' 的具体后续路径与失效条件。",
+      "版本管理透明：v1.0→v5.1 演进路径清晰，参数冻结 (FROZEN.md) 与逐条核对脚本 (v45_check_report.py) 可追溯。"
     ],
-    "major_issues": [],
+    "major_issues": [
+      "无公开代码仓库 (code_url 为空) 且无机器可读指标链接 (metrics_url/structured_data_url 缺失)，第三方无法在不联系作者的情况下完整复现实证分析流程。",
+      "Seshat 样本量 (n=198) 与编码边界局限性未在结论中充分量化：'有文字以后的政权' 筛选标准、跨文化编码一致性、右删失处理对分布拟合的潜在偏差缺乏敏感性分析。",
+      "REIGN 面板仅覆盖 1950 年后现代国家，跨时代外推 (古代→现代) 的分布平移假设未经检验；'时变状态' 变量构造细节 (民主持续时间、政变风险等) 文中未给出完整定义与测度方程。"
+    ],
     "minor_issues": [
-      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
-      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。",
-      "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
+      "建议在正文或补充材料中给出完整的变量构造表 (REIGN 面板的 6 个时变状态变量的精确定义、缺失值处理、标准化方式)。",
+      "图 1–11 仅列标题未在文本中呈现，建议至少提供关键图表 (如图 5 风险率对比、图 9 预测区间 vs 真实跨度) 的缩略版或数据表以便审稿人快速核验。",
+      "效应量门槛 ρgate=0.4522 的合成总体标定细节 (四随机种子、两合成族、五道门槛冲突的具体数值) 建议移入正文附表或补充材料，现仅在正文摘要式陈述。"
     ],
     "questions_for_authors": [
-      "文中核心定量结果（共检出 125 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-      "除外部数据源 `https://github.com/OEFDataScience/REIGN.github.io` 外，是否可公开核心分析脚本以支持端到端独立复现？"
+      "若不发布完整代码仓库，是否愿意至少提供：(a) 冻结参数文件 (FROZEN.md) 的永久链接；(b) 关键验证脚本的最小可运行子集；(c) Seshat 与 REIGN 预处理后分析就绪数据的哈希值与下载说明？",
+      "Seshat 样本中 '有文字以后的政权' (n=198) 的起始年份分布如何？是否存在显著的时间聚类 (如某些世纪过度代表) 可能影响时间漂移参数 μ1 的估计稳健性？",
+      "REIGN 面板中 '政变风险' 等时变状态变量的测度是否依赖于事后已知的政权结束信息 (即是否存在前瞻性偏差)？请说明变量构造的时间对齐规则。",
+      "效应量门槛分析中 '继承结构' 编码的试点清单 (104 条) 与分级一致率门槛已预注册，但若外部编码者最终未接手，论文结论 '个体预测不可达' 是否应附带 '因继承结构未被编码而未完全穷尽' 的限定？目前摘要与结论已包含该限定，正文 18 节进一步展开，处理得当。"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -202,5 +216,15 @@
       "schema_or_api_url": ""
     }
   },
-  "updated_at": "2026-12-25T07:20:08Z"
+  "updated_at": "2026-12-30T15:34:44Z",
+  "review_history": [
+    {
+      "reviewed_at": "2026-12-25T07:20:08Z",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "overall_score": 8.47,
+      "decision": "Accept",
+      "contribution_tier": ""
+    }
+  ]
 }

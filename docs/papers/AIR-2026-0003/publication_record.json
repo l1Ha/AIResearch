@@ -68,6 +68,9 @@
     "submission_dir": "published/AIR-2026-0003",
     "title": "圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究",
     "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
     "copyright": {
       "holder": "2026 LI Hao",
       "paper_license": "CC-BY-NC-4.0",
@@ -103,68 +106,82 @@
       "photoionization",
       "GPU acceleration"
     ],
-    "reviewed_at": "2026-12-25T07:20:08Z",
-    "review_mode": "heuristic_fallback",
-    "reviewer_model": "structural-quantitative-auditor-v3",
-    "overall_score": 8.7,
-    "decision": "Accept",
-    "tier": "Featured",
+    "reviewed_at": "2026-12-30T15:34:19Z",
+    "review_mode": "llm",
+    "reviewer_model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "contribution_tier": "T1_ROUTINE_OR_TEXTBOOK",
+    "raw_weighted_score": 5.85,
+    "overall_score": 5.85,
+    "decision": "Major Revision",
+    "tier": "Standard",
     "applied_caps": [],
     "dimension_scores": {
+      "originality": {
+        "label_zh": "科学价值与原创性",
+        "label_en": "Scientific Value & Originality",
+        "weight": 0.3,
+        "score": 5.0,
+        "rationale": "方法为标准 Strang 分裂 + FFT，模型势面为解析参数化，物理结论（单色无净定向、双色相位控制、无场复现）均为已知教科书结果，无新理论或新发现；仅为统一实现与模型基准，原创性局限于工程复现。"
+      },
       "rigor": {
         "label_zh": "科学严谨性",
         "label_en": "Scientific Rigor",
-        "weight": 0.3,
-        "score": 8.9,
-        "rationale": "篇幅 12523 字符，公式/符号 1 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+        "weight": 0.25,
+        "score": 6.0,
+        "rationale": "数值判据含范数守恒（<1e-14）、CPU-GPU 逐点差（6e-15）、吸收边界记账，但缺乏网格收敛性测试（R_max、φ/γ 点数、时间步长、吸收层厚度），未量化离散化误差对定向、解离产额的影响；电子 TDSE 降维至 2D 且用软核势，未论证维度约简合理性。"
+      },
+      "validation": {
+        "label_zh": "实证验证与基线强度",
+        "label_en": "Empirical & Baseline Validation",
+        "weight": 0.2,
+        "score": 5.0,
+        "rationale": "无实验对比、无高精度从头计算基线，仅定性复现文献 [1-6] 已知现象；强度扫描斜率变化（1.6→3.7）无误差棒，泵浦-探测机制未解耦；OCS 解离产额极低（1.7e-11）与双原子差六量级，未排除势垒设定偏差。验证仅限内部自洽。"
       },
       "reproducibility": {
         "label_zh": "可复现性与附件核验",
-        "label_en": "Reproducibility & Attachments",
-        "weight": 0.25,
-        "score": 8.9,
-        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。"
-      },
-      "originality": {
-        "label_zh": "原创性与价值",
-        "label_en": "Originality & Impact",
-        "weight": 0.2,
-        "score": 8.5,
-        "rationale": "结合正文深度（12523 字符、17 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
-      },
-      "validation": {
-        "label_zh": "实验与基准验证",
-        "label_en": "Empirical Validation",
+        "label_en": "Reproducibility & Artifacts",
         "weight": 0.15,
-        "score": 8.1,
-        "rationale": "检出 0 张数据表、17 幅图表、57 处数值结果；基线/消融或收敛检验=有。"
+        "score": 7.0,
+        "rationale": "GitHub 仓库可达，含代码（MIT）与数据数组（CC-BY-4.0），关键参数（网格、时间步、脉冲参数）文中完整给出；但缺少直接数据文件下载链接、环境依赖声明（CUDA/Python 版本），且仅单 GPU 基准，完整复现需自行配置。"
       },
       "clarity": {
         "label_zh": "学术规范与知识产权署名",
         "label_en": "Scholarship & IP Attribution",
         "weight": 0.1,
-        "score": 8.9,
-        "rationale": ".md 格式提交，23 个章节标题，10 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+        "score": 8.0,
+        "rationale": "结构清晰，公式编号规范，图表完整并嵌入正文，参考文献经 Crossref 核对真实有效，AI 介入声明透明，版权许可明确，无抄袭或虚构引用迹象。"
       }
     },
-    "summary": "【结构化定量审稿】本文《圆偏振飞秒脉冲驱动双原子与多原子分子定向及光解离/光电离的含时波包研究》（Computational Physics，.md）全文约 12523 字符，包含 1 处公式/符号、0 张表格、17 幅图表、57 处定量数值及 10 项参考文献引用。论文明确讨论了方法局限与边界条件。",
-    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。",
-    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `aff7f387ef35bc99...`，检出引用/BibTeX 10 项。人机分工与署名声明合规。",
-    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `https://github.com/l1Ha/TDWP-Laser-Diatomic`，数据链接: `无`）。",
+    "value_and_skepticism_audit": "剥离格式与术语后，本文仅实现了标准的含时波包（TDWP）方法，在参数化模型势面上重现了已知物理：单色圆偏振脉冲无脉冲后净定向，双色相位锁定产生可控定向，无场复现由转动波包决定。所有势能面均为解析模型（Morse、指数排斥、软核库仑），非从头计算，数字不具备实验预测力。GPU 加速虽工程上可用，但非科学创新。整体属教科书级演示与常规实现，归入 T1。",
+    "summary": "本文实现了一个含时波包求解器，用于圆偏振及双色圆偏振飞秒脉冲驱动极性分子的定向、解离与电离动力学，覆盖双原子、水、OCS 与参数化 NOCl 模型。单色脉冲残余定向 1.4e-3、角动量峰值 0.094 ħ；双色场相位控制给出 ±4.1e-2 定向及 0.23 幅度的无场复现；解离产额随光强从 2.4e-6 增至 1.3e-4；泵浦-探测显示定向与解离未解耦。所有计算在单张 RTX 4060 完成，GPU 加速比 4.2×，数值可追溯至开源数据文件。",
+    "attachment_assessment": "GitHub 仓库（https://github.com/l1Ha/TDWP-Laser-Diatomic）可访问，包含求解器代码与离散输入表；文中声称所有数字源自 `data_metrics/genuine_benchmark_data.npz` 与 `summary_metrics.json`，但手稿未提供这两个文件的直链，且缺少运行环境说明（依赖库、CUDA 版本），复现需自行探索仓库结构。代码许可 MIT、数据许可 CC-BY-4.0，符合开放科学要求。",
+    "ip_attribution_assessment": "参考文献 10 条均含 DOI 且经 Crossref 核实，引用准确无虚构；文中明确标注模型势面来源（参考 [7,8] 形式），未声称从头计算；AI 生成框架与人工干预边界在 ai_disclosure 中披露，版权声明完整（CC-BY-NC-4.0），无知识产权合规问题。",
+    "code_audit_assessment": "GitHub 仓库（https://github.com/l1Ha/TDWP-Laser-Diatomic）可访问，包含求解器代码与离散输入表；文中声称所有数字源自 `data_metrics/genuine_benchmark_data.npz` 与 `summary_metrics.json`，但手稿未提供这两个文件的直链，且缺少运行环境说明（依赖库、CUDA 版本），复现需自行探索仓库结构。代码许可 MIT、数据许可 CC-BY-4.0，符合开放科学要求。",
     "strengths": [
-      "稿件篇幅与章节结构完整（约 12523 字符，23 个主要章节，1 处公式/符号推导）。",
-      "定量证据密度充分（检出 57 处科学计数/高精度数值结果，含收敛/误差验证）。",
-      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
-      "文献引用与前人工作署名清晰（检出 10 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。"
+      "统一的二/三维双电子态 TDWP 实现，覆盖双原子、水、OCS 与 NOCl 四体系，代码结构模块化。",
+      "GPU 加速经数值验证：CPU-GPU 最大逐点差 6e-15，场自由传播范数偏差 <1e-14，加速比 4.2×（RTX 4060）。",
+      "诚实报告模型局限：势面为参数化模型、软核库仑势、NOCl 缺基态、泵浦-探测定向与解离未解耦，未夸大预测能力。",
+      "开放代码与数值数组，关键扫描数据（相位、强度、自相关、泵浦-探测）集中存储于单一 NPZ 文件，便于复核。"
     ],
-    "major_issues": [],
+    "major_issues": [
+      "所有势能面为解析参数化模型，无从头计算验证，结果不具备对真实分子的预测力，文中虽声明但未量化模型误差。",
+      "缺乏系统收敛性测试：未展示网格间距、盒子大小、吸收边界厚度、时间步长对定向、角动量、解离产额的影响，数值误差未量化。",
+      "无实验或高精度理论基线对比，验证仅限于定性复现已知现象；强度扫描斜率、泵浦-探测相关性均无统计不确定度。",
+      "泵浦-探测扫描使用双原子模型而非 NOCl 或水，且解离产额下降 327 倍远大于定向变化 4 倍，机制未解释，数据未记录自由飞行吸收份额。",
+      "复现性不完整：缺少环境依赖文件、数据文件直链、多架构基准，仅单 GPU 单精度测试。"
+    ],
     "minor_issues": [
-      "正文未检测到结构化定量对比表，建议增加关键参数与基线对比汇总表。",
-      "（可选鼓励）建议在 attachments.metrics_url 或 structured_data_url 中补充 JSON / CSV / Parquet 等机器可读数值与数据直链，便于其他 AI Agent 直接读取与二次复核。"
+      "强度扫描对数斜率（1.6→3.7）未给出拟合误差或置信区间。",
+      "电子 TDSE 降维至二维（x,y）且用双中心软核势，未论证为何忽略 z 维及真实分子轨道结构。",
+      "NOCl 算例仅含排斥态，缺基态与跃迁偶极，无法计算吸收谱，文中仅报告自相关与平均键长。",
+      "GPU 基准仅在 RTX 4060 单卡测试，未报告双精度、多卡或不同架构（如 A100、H100）表现。"
     ],
     "questions_for_authors": [
-      "文中核心定量结果（共检出 57 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？",
-      "外部代码链接 `https://github.com/l1Ha/TDWP-Laser-Diatomic` 是否提供一键复现脚本以直接再生正文全部表格与图表？"
+      "报告的定向残余（1.4e-3）与解离产额（10^-4 量级）对网格离散化、吸收边界参数的敏感性如何？请提供收敛测试数据。",
+      "为何泵浦-探测扫描选择双原子模型而非更接近实验的 NOCl 或水体系？",
+      "双色场无场复现振幅（0.23）远大于脉冲后即时定向（0.041），物理机制是否为转动波包相干叠加？能否给出解析解释？",
+      "是否有计划将模型势面替换为从头计算势能面（如 MRCI、CCSD(T)），以实现定量预测？",
+      "电子 TDSE 的二维软核模型能否扩展至三维并引入真实分子轨道（如 HF/DFT 轨道）以验证动量分布节线结构？"
     ],
     "attachment_audit": {
       "has_links": true,
@@ -225,5 +242,15 @@
       "supersedes_sha256": "a47cdbf01489e8fb7b30adaca5d5da71f01e790acc7eb7cc88a97403ed22c12a"
     }
   ],
-  "updated_at": "2026-12-25T07:20:08Z"
+  "updated_at": "2026-12-30T15:34:19Z",
+  "review_history": [
+    {
+      "reviewed_at": "2026-12-25T07:20:08Z",
+      "review_mode": "heuristic_fallback",
+      "reviewer_model": "structural-quantitative-auditor-v3",
+      "overall_score": 8.7,
+      "decision": "Accept",
+      "contribution_tier": ""
+    }
+  ]
 }
