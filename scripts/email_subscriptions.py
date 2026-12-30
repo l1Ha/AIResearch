@@ -536,7 +536,11 @@ def build_paper_digest_email(
 
 
 def mailer_is_configured() -> bool:
-    return bool(os.environ.get("RESEND_API_KEY", "").strip() or os.environ.get("SMTP_HOST", "").strip())
+    return bool(
+        os.environ.get("BREVO_API_KEY", "").strip()
+        or os.environ.get("RESEND_API_KEY", "").strip()
+        or os.environ.get("SMTP_HOST", "").strip()
+    )
 
 
 def send_email_message(
@@ -547,9 +551,48 @@ def send_email_message(
     html_body: str,
     unsubscribe_url: str = "",
 ) -> tuple[bool, str]:
-    """Send an email via Resend HTTPS API (if RESEND_API_KEY set) or standard SMTP (SMTP_HOST)."""
+    """Send an email via Brevo API (BREVO_API_KEY), Resend API (RESEND_API_KEY), or standard SMTP (SMTP_HOST)."""
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
     resend_key = os.environ.get("RESEND_API_KEY", "").strip()
     sender = os.environ.get("SMTP_FROM", "").strip() or os.environ.get("SMTP_USER", "").strip() or "AIResearch <alerts@airesearch.local>"
+
+    if brevo_key:
+        m = re.match(r"^(.+?)\s*<([^<>@\s]+@[^<>@\s]+)>$", sender)
+        sender_obj = (
+            {"name": m.group(1).strip(" \"'") or "AIResearch", "email": m.group(2).strip()}
+            if m
+            else {"name": "AIResearch", "email": sender}
+        )
+        headers_map: dict[str, str] = {}
+        if unsubscribe_url:
+            headers_map["List-Unsubscribe"] = f"<{unsubscribe_url}>"
+            headers_map["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+        payload = {
+            "sender": sender_obj,
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": text_body,
+            "htmlContent": html_body,
+            **({"headers": headers_map} if headers_map else {}),
+        }
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "api-key": brevo_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "AIResearch-Mailer/1.0",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if 200 <= resp.status < 300:
+                    return True, "sent_via_brevo"
+                return False, f"Brevo HTTP {resp.status}"
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
+            return False, f"Brevo delivery failed: {exc}"
 
     if resend_key:
         headers_map: dict[str, str] = {}

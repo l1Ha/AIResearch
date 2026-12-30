@@ -1,26 +1,26 @@
 /**
- * AIResearch Zero-Server Email Subscription & New-Paper Digest Worker (Cloudflare Workers + KV + Resend)
+ * AIResearch Zero-Server Email Subscription & New-Paper Digest Worker (Cloudflare Workers + KV + Brevo / Resend)
  *
- * Free tier capacity: 100,000 Worker req/day + 100,000 KV reads/day + 3,000 Resend emails/month ($0/mo).
- * Subscriber emails remain 100% private inside Cloudflare KV (never stored in public GitHub).
+ * Free tier capacity:
+ *   - Cloudflare Workers + KV : 100,000 req/day ($0/mo); subscriber emails stay 100% private in KV.
+ *   - Email provider (choose EITHER):
+ *       1) Brevo (BREVO_API_KEY)  — 300 emails/day FREE, works with a verified personal/academic email (no custom domain required!)
+ *       2) Resend (RESEND_API_KEY) — 3,000 emails/month FREE (requires a verified custom domain for external recipients)
  *
- * Required Cloudflare Worker bindings / secrets:
+ * Required Cloudflare Worker bindings / secrets (auto-configured by `bash deploy/setup_cloudflare_worker.sh`):
  *   - KV Namespace binding : SUBSCRIBERS_KV
- *   - Secret               : RESEND_API_KEY       (from https://resend.com)
+ *   - Secret               : BREVO_API_KEY or RESEND_API_KEY
  *   - Secret               : SUBSCRIBE_SECRET     (random 32+ char HMAC signing secret)
  *   - Secret               : BROADCAST_SECRET     (Bearer token used by GitHub Actions send_paper_alerts.yml)
- *   - Env var (optional)   : FROM_EMAIL           (e.g. "AIResearch <alerts@yourdomain.com>")
+ *   - Env var              : FROM_EMAIL           (e.g. "AIResearch <alerts@yourdomain.com>" or verified Brevo sender)
  *   - Env var (optional)   : PORTAL_URL           (default: "https://l1ha.github.io/AIResearch/")
- *
- * After deploying, set `subscriptions.subscribe_api_url` in `config/journal_config.yaml` to this Worker's URL,
- * and add GitHub repository secrets `SUBSCRIBE_BROADCAST_URL` = "<worker-url>/api/broadcast" and
- * `SUBSCRIBE_BROADCAST_SECRET` = "<BROADCAST_SECRET>".
  */
 
 const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
 const BLOCKED_DOMAINS = new Set([
   "example.com", "example.org", "example.net", "test.com", "localhost", "invalid",
-  "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "yopmail.com",
+  "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com",
+  "throwawaymail.com", "yopmail.com", "sharklasers.com", "trashmail.com",
 ]);
 
 function corsHeaders(origin) {
@@ -48,6 +48,14 @@ function esc(s) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function parseFromHeader(rawFrom) {
+  const s = String(rawFrom || "").trim();
+  const m = s.match(/^(.+?)\s*<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (m) return { name: m[1].replace(/^["']|["']$/g, "").trim() || "AIResearch", email: m[2].trim() };
+  if (EMAIL_RE.test(s)) return { name: "AIResearch", email: s };
+  return { name: "AIResearch", email: "onboarding@resend.dev" };
 }
 
 async function hmacHex(secret, message) {
@@ -91,20 +99,52 @@ async function verifyToken(secret, token, expectedAction) {
   }
 }
 
-async function sendResend(env, { to, subject, text, html, unsubscribeUrl }) {
-  const from = env.FROM_EMAIL || "AIResearch <onboarding@resend.dev>";
+async function sendTransactionalEmail(env, { to, subject, text, html, unsubscribeUrl }) {
   const headers = unsubscribeUrl
     ? { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     : undefined;
-  const resp = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ from, to: [to], subject, text, html, ...(headers ? { headers } : {}) }),
-  });
-  return resp.ok;
+
+  // Provider 1: Brevo (works FREE without buying a custom domain — 300 emails/day)
+  if (env.BREVO_API_KEY) {
+    const sender = parseFromHeader(env.FROM_EMAIL);
+    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender,
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+        ...(headers ? { headers } : {}),
+      }),
+    });
+    if (resp.ok) return { ok: true, provider: "brevo" };
+    const errTxt = await resp.text().catch(() => "");
+    return { ok: false, provider: "brevo", error: `HTTP ${resp.status}: ${errTxt.slice(0, 180)}` };
+  }
+
+  // Provider 2: Resend (3,000 emails/month free; requires verified custom domain for external recipients)
+  if (env.RESEND_API_KEY) {
+    const from = env.FROM_EMAIL || "AIResearch <onboarding@resend.dev>";
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from, to: [to], subject, text, html, ...(headers ? { headers } : {}) }),
+    });
+    if (resp.ok) return { ok: true, provider: "resend" };
+    const errTxt = await resp.text().catch(() => "");
+    return { ok: false, provider: "resend", error: `HTTP ${resp.status}: ${errTxt.slice(0, 180)}` };
+  }
+
+  return { ok: false, provider: "none", error: "No email provider secret configured (set BREVO_API_KEY or RESEND_API_KEY)." };
 }
 
 export default {
@@ -117,7 +157,17 @@ export default {
     const workerOrigin = `${url.protocol}//${url.host}`;
 
     if (url.pathname === "/api/health") {
-      return jsonResp({ ok: true, service: "AIResearch Subscribe Worker", endpoints: ["/api/subscribe", "/api/unsubscribe"] }, 200, origin);
+      const provider = env.BREVO_API_KEY ? "brevo" : env.RESEND_API_KEY ? "resend" : "unconfigured";
+      return jsonResp(
+        {
+          ok: true,
+          service: "AIResearch Subscribe Worker",
+          mailer_provider: provider,
+          endpoints: ["/api/subscribe", "/api/subscribe/confirm", "/api/unsubscribe"],
+        },
+        200,
+        origin
+      );
     }
 
     if (url.pathname === "/api/subscribe" && request.method === "POST") {
@@ -156,9 +206,10 @@ export default {
       const existing = await env.SUBSCRIBERS_KV.get(key, { type: "json" });
       const now = new Date().toISOString();
       const alreadyConfirmed = existing && existing.status === "confirmed";
+      const hasMailer = Boolean(env.BREVO_API_KEY || env.RESEND_API_KEY);
       const record = {
         email,
-        status: alreadyConfirmed ? "confirmed" : "pending",
+        status: alreadyConfirmed || !hasMailer ? "confirmed" : "pending",
         disciplines,
         language,
         frequency,
@@ -169,18 +220,24 @@ export default {
       await env.SUBSCRIBERS_KV.put(key, JSON.stringify(record));
 
       let confirmationSent = false;
-      if (!alreadyConfirmed && env.RESEND_API_KEY) {
+      let mailError = "";
+      if (!alreadyConfirmed && hasMailer) {
         const confirmTok = await makeToken(env.SUBSCRIBE_SECRET, email, "confirm", 86400 * 3);
         const unsubTok = await makeToken(env.SUBSCRIBE_SECRET, email, "unsubscribe", 86400 * 3650);
         const confirmUrl = `${workerOrigin}/api/subscribe/confirm?token=${encodeURIComponent(confirmTok)}`;
         const unsubUrl = `${workerOrigin}/api/unsubscribe?token=${encodeURIComponent(unsubTok)}`;
-        confirmationSent = await sendResend(env, {
+        const mailRes = await sendTransactionalEmail(env, {
           to: email,
           subject: "[AIResearch] 请确认订阅最新论文推送 / Confirm Paper Alert Subscription",
-          text: `Confirm your AIResearch new-paper alerts: ${confirmUrl}\nUnsubscribe: ${unsubUrl}`,
-          html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:24px auto;padding:24px;border:1px solid #e6e0d4;border-radius:10px"><h2>AIResearch — 确认订阅新论文推送</h2><p>点击下方按钮激活订阅，新论文发表时您将收到简洁摘要与链接。</p><p><a href="${esc(confirmUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600">✓ 确认订阅 / Confirm</a></p><p style="font-size:12px;color:#64748b">随时退订：<a href="${esc(unsubUrl)}">Unsubscribe</a></p></div>`,
+          text: `感谢订阅 AIResearch！请点击确认：${confirmUrl}\nThank you for subscribing to AIResearch! Confirm: ${confirmUrl}\nUnsubscribe: ${unsubUrl}`,
+          html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:580px;margin:24px auto;background:#fff;border:1px solid #e6e0d4;border-radius:12px;overflow:hidden"><div style="background:#0f2342;color:#fff;padding:20px 24px"><div style="font-size:11px;letter-spacing:0.12em;opacity:0.8">OPEN SCIENTIFIC JOURNAL · PAPER ALERTS</div><h2 style="margin:6px 0 0;font-family:Georgia,serif">AIResearch</h2></div><div style="padding:24px"><p style="margin:0 0 12px;font-size:15px;line-height:1.6">感谢订阅 <strong>AIResearch</strong> 最新论文简要推送！点击下方按钮确认邮箱即可生效：</p><p style="margin:0 0 20px;font-size:14px;color:#4a5568">Click below to confirm your email and receive concise digests of newly published papers:</p><p style="margin:0 0 22px"><a href="${esc(confirmUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">✓ 确认订阅 / Confirm Subscription</a></p><p style="font-size:12px;color:#64748b">随时一键退订 / Unsubscribe anytime: <a href="${esc(unsubUrl)}" style="color:#64748b">${esc(unsubUrl)}</a></p></div></div>`,
           unsubscribeUrl: unsubUrl,
         });
+        confirmationSent = mailRes.ok;
+        if (!mailRes.ok) mailError = mailRes.error || "Failed to send confirmation email.";
+      }
+      if (!alreadyConfirmed && hasMailer && !confirmationSent) {
+        return jsonResp({ ok: false, error: `Email delivery error (${mailError}). Please verify sender settings.` }, 502, origin);
       }
       return jsonResp({ ok: true, status: record.status, confirmation_sent: confirmationSent }, 200, origin);
     }
@@ -196,7 +253,7 @@ export default {
       rec.updated_at = new Date().toISOString();
       await env.SUBSCRIBERS_KV.put(key, JSON.stringify(rec));
       return htmlResp(
-        `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Confirmed — AIResearch</title></head><body style="font-family:system-ui,sans-serif;max-width:520px;margin:60px auto;padding:24px"><h2>✅ 订阅确认成功 / Subscription Confirmed</h2><p>后续有新论文发表时，您的邮箱将自动收到简要摘要推送。</p><p><a href="${esc(portalUrl)}">← 返回 AIResearch</a></p></body></html>`
+        `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Confirmed — AIResearch</title></head><body style="font-family:system-ui,sans-serif;max-width:540px;margin:60px auto;padding:24px;background:#faf8f4;color:#18202c"><div style="background:#fff;border:1px solid #e6e0d4;border-radius:12px;padding:28px"><h2 style="margin-top:0;color:#15803d">✅ 订阅确认成功 / Subscription Confirmed</h2><p>您的邮箱已激活 AIResearch 最新论文推送，后续有新论文正式发表时将收到简洁摘要与阅读直链。</p><p style="color:#4a5568">Your email is now active for AIResearch new-paper briefings.</p><p><a href="${esc(portalUrl)}" style="color:#1d4ed8;font-weight:600">← 返回 AIResearch / Back to Journal</a></p></div></body></html>`
       );
     }
 
@@ -212,7 +269,7 @@ export default {
       }
       return request.method === "POST"
         ? jsonResp({ ok: true, status: "unsubscribed" }, 200, origin)
-        : htmlResp(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Unsubscribed — AIResearch</title></head><body style="font-family:system-ui,sans-serif;max-width:520px;margin:60px auto;padding:24px"><h2>✓ 已退订 / Unsubscribed</h2><p>您已成功退订 AIResearch 新论文推送。</p><p><a href="${esc(portalUrl)}">← 返回 AIResearch</a></p></body></html>`);
+        : htmlResp(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Unsubscribed — AIResearch</title></head><body style="font-family:system-ui,sans-serif;max-width:540px;margin:60px auto;padding:24px;background:#faf8f4;color:#18202c"><div style="background:#fff;border:1px solid #e6e0d4;border-radius:12px;padding:28px"><h2 style="margin-top:0">✓ 已退订 / Unsubscribed</h2><p>您已成功退订 AIResearch 论文邮件推送。</p><p><a href="${esc(portalUrl)}" style="color:#1d4ed8;font-weight:600">← 返回 AIResearch</a></p></div></body></html>`);
     }
 
     if (url.pathname === "/api/broadcast" && request.method === "POST") {
@@ -222,11 +279,12 @@ export default {
       }
       const { papers = [], dry_run = false } = await request.json();
       if (!Array.isArray(papers) || papers.length === 0) {
-        return jsonResp({ ok: true, sent: 0, skipped: 0 }, 200, origin);
+        return jsonResp({ ok: true, sent: 0, skipped: 0, failed: 0 }, 200, origin);
       }
       const list = await env.SUBSCRIBERS_KV.list({ prefix: "sub:" });
       let sent = 0;
       let skipped = 0;
+      let failed = 0;
       for (const k of list.keys) {
         const sub = await env.SUBSCRIBERS_KV.get(k.name, { type: "json" });
         if (!sub || sub.status !== "confirmed") {
@@ -243,37 +301,45 @@ export default {
           skipped++;
           continue;
         }
-        if (!dry_run && env.RESEND_API_KEY) {
+        if (!dry_run && (env.BREVO_API_KEY || env.RESEND_API_KEY)) {
           const unsubTok = await makeToken(env.SUBSCRIBE_SECRET, sub.email, "unsubscribe", 86400 * 3650);
           const unsubUrl = `${workerOrigin}/api/unsubscribe?token=${encodeURIComponent(unsubTok)}`;
           const cards = matched
             .map((p) => {
               const rUrl = `${portalUrl}?paper=${encodeURIComponent(p.article_id)}`;
-              return `<div style="border:1px solid #e6e0d4;border-radius:10px;padding:16px;margin-bottom:14px;background:#fff"><div style="font-size:12px;color:#5a6577"><strong>${esc(p.article_id)}</strong> · ${esc(p.discipline)} · ⭐ ${Number(p.overall_score || 0).toFixed(2)}/10</div><h3 style="margin:6px 0"><a href="${esc(rUrl)}" style="color:#111827;text-decoration:none">${esc(p.title)}</a></h3><p style="font-size:13.5px;color:#334155;line-height:1.6">${esc(String(p.abstract || "").slice(0, 320))}</p><a href="${esc(rUrl)}" style="color:#1d4ed8;font-weight:600;text-decoration:none">📖 在线阅读 / Read Online →</a></div>`;
+              const aUrl = `${portalUrl}papers/${encodeURIComponent(p.article_id)}/index.html`;
+              const authors = (p.authors || []).map((a) => a.name).filter(Boolean).join(", ");
+              const abs = String(p.abstract || "");
+              const shortAbs = abs.length > 320 ? `${abs.slice(0, 319).trim()}…` : abs;
+              return `<div style="border:1px solid #e6e0d4;border-radius:10px;padding:18px;margin-bottom:14px;background:#fff"><div style="font-size:12px;color:#5a6577"><strong>${esc(p.article_id)}</strong> · <span style="color:#1d4ed8;font-weight:600">${esc(p.discipline)}</span> · ${esc(p.published_date || "")} · ⭐ ${Number(p.overall_score || 0).toFixed(2)}/10</div><h3 style="margin:6px 0 4px;font-family:Georgia,serif"><a href="${esc(rUrl)}" style="color:#111827;text-decoration:none">${esc(p.title)}</a></h3><div style="font-size:12.5px;color:#4a5568;margin-bottom:8px">${esc(authors)}</div><p style="font-size:13.5px;color:#334155;line-height:1.6;margin:0 0 12px">${esc(shortAbs)}</p><a href="${esc(rUrl)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:7px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;margin-right:8px">📖 在线阅读 / Read</a><a href="${esc(aUrl)}" style="display:inline-block;border:1px solid #d4cfc3;color:#18202c;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12.5px">🎓 Archive</a></div>`;
             })
             .join("");
           const subj =
             matched.length === 1
               ? `[AIResearch] 新论文 / New Paper: ${String(matched[0].title || "").slice(0, 68)}`
               : `[AIResearch] 最新发表 ${matched.length} 篇论文 / ${matched.length} New Papers`;
-          const ok = await sendResend(env, {
+          const res = await sendTransactionalEmail(env, {
             to: sub.email,
             subject: subj,
-            text: matched.map((p) => `[${p.article_id}] ${p.title}\n${portalUrl}?paper=${p.article_id}\n${p.abstract}`).join("\n\n---\n\n") + `\n\nUnsubscribe: ${unsubUrl}`,
-            html: `<div style="font-family:system-ui,sans-serif;max-width:620px;margin:20px auto;background:#faf8f4;padding:20px;border-radius:12px"><h2 style="margin-top:0">AIResearch 最新发表论文速览</h2>${cards}<p style="font-size:12px;color:#64748b;text-align:center"><a href="${esc(portalUrl)}">AIResearch Portal</a> · <a href="${esc(unsubUrl)}">一键退订 / Unsubscribe</a></p></div>`,
+            text:
+              matched.map((p) => `[${p.article_id}] ${p.title}\n${portalUrl}?paper=${p.article_id}\n${p.abstract}`).join("\n\n---\n\n") +
+              `\n\nUnsubscribe: ${unsubUrl}`,
+            html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:640px;margin:20px auto;background:#f5f1e8;border:1px solid #e6e0d4;border-radius:12px;overflow:hidden"><div style="background:#0f2342;color:#fff;padding:20px 24px"><div style="font-size:11px;letter-spacing:0.12em;opacity:0.8">OPEN SCIENTIFIC JOURNAL · NEW PAPER BRIEFING</div><h2 style="margin:6px 0 0;font-family:Georgia,serif">AIResearch 最新发表论文速览</h2></div><div style="padding:20px">${cards}<p style="font-size:12px;color:#64748b;text-align:center;margin:8px 0 0"><a href="${esc(portalUrl)}" style="color:#1d4ed8">AIResearch Portal</a> · <a href="${esc(portalUrl)}feed.xml" style="color:#64748b">Atom RSS</a> · <a href="${esc(unsubUrl)}" style="color:#64748b">一键退订 / Unsubscribe</a></p></div></div>`,
             unsubscribeUrl: unsubUrl,
           });
-          if (ok) {
+          if (res.ok) {
             sub.notified_article_ids = [...already, ...matched.map((p) => p.article_id)].slice(-500);
             sub.last_notified_at = new Date().toISOString();
             await env.SUBSCRIBERS_KV.put(k.name, JSON.stringify(sub));
             sent++;
+          } else {
+            failed++;
           }
         } else {
           sent++;
         }
       }
-      return jsonResp({ ok: true, dry_run, sent, skipped }, 200, origin);
+      return jsonResp({ ok: failed === 0, dry_run, sent, skipped, failed }, 200, origin);
     }
 
     return jsonResp({ ok: false, error: "Not found." }, 404, origin);
