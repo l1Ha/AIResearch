@@ -26,6 +26,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import ai_reviewer
+import article_metrics
 import build_catalog
 import editorial_action
 import extract_manuscript
@@ -1781,3 +1782,108 @@ def test_slim_catalog_index_omits_full_manuscript_text() -> None:
     # Slim index must be meaningfully smaller than full papers.json
     assert slim_path.stat().st_size < full_path.stat().st_size * 0.5
     assert js_path.stat().st_size < full_path.stat().st_size * 0.5
+
+
+def test_article_usage_metrics_storage_dedup_and_gateway_api(tmp_path: Path) -> None:
+    pub_root = tmp_path / "published"
+    _seed_published_article(pub_root, "AIR-2026-0001")
+
+    # 1. Storage, validation, and path-traversal rejection
+    bad_id = article_metrics.record_article_metric_event(pub_root, "../etc/passwd", "view")
+    assert bad_id["ok"] is False
+    bad_ev = article_metrics.record_article_metric_event(pub_root, "AIR-2026-0001", "click")
+    assert bad_ev["ok"] is False
+    missing = article_metrics.record_article_metric_event(pub_root, "AIR-2026-9999", "view")
+    assert missing["ok"] is False
+
+    r1 = article_metrics.record_article_metric_event(pub_root, "AIR-2026-0001", "view")
+    assert r1["ok"] is True and r1["metrics"]["views"] == 1 and r1["metrics"]["downloads"] == 0
+    r2 = article_metrics.record_article_metric_event(pub_root, "AIR-2026-0001", "download")
+    assert r2["ok"] is True and r2["metrics"]["views"] == 1 and r2["metrics"]["downloads"] == 1
+
+    # 2. Anti-spam guard deduplicates within window and resumes counting after window expires
+    guard = article_metrics.UsageAntiSpamGuard(secret_salt="test-salt")
+    ok1, reason1 = guard.should_count(
+        client_ip="198.51.100.10",
+        article_id="AIR-2026-0001",
+        event="view",
+        view_dedup_seconds=1800,
+        now_ts=1000.0,
+    )
+    assert ok1 is True and reason1 == "counted"
+    ok2, reason2 = guard.should_count(
+        client_ip="198.51.100.10",
+        article_id="AIR-2026-0001",
+        event="view",
+        view_dedup_seconds=1800,
+        now_ts=1200.0,
+    )
+    assert ok2 is False and reason2 == "deduplicated"
+    ok3, reason3 = guard.should_count(
+        client_ip="198.51.100.10",
+        article_id="AIR-2026-0001",
+        event="view",
+        view_dedup_seconds=1800,
+        now_ts=2900.0,
+    )
+    assert ok3 is True and reason3 == "counted"
+
+    # 3. Live Gateway HTTP endpoints (/api/health, /api/metrics, /api/metrics/event)
+    docs_root = tmp_path / "docs"
+    docs_root.mkdir(parents=True, exist_ok=True)
+
+    class TestMetricsHandler(submission_portal_server.SubmissionPortalHandler):
+        repo_root = tmp_path
+        docs_dir = docs_root
+        config_path = CONFIG_PATH
+        metrics_guard = article_metrics.UsageAntiSpamGuard(secret_salt="gw-test")
+        rebuild_catalog_on_rate = False
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), TestMetricsHandler)
+    port = server.server_address[1]
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    try:
+        health = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=5).read())
+        assert "/api/metrics" in health["endpoints"] and "/api/metrics/event" in health["endpoints"]
+
+        def _post(payload: dict[str, Any]) -> dict[str, Any]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/metrics/event",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json", "User-Agent": "TestBrowser/1.0"},
+                method="POST",
+            )
+            return json.loads(urllib.request.urlopen(req, timeout=5).read())
+
+        # First view increments 1 -> 2; immediate duplicate is deduplicated (stays 2)
+        ev1 = _post({"article_id": "AIR-2026-0001", "event": "view"})
+        assert ev1["ok"] is True and ev1["counted"] is True and ev1["metrics"]["views"] == 2
+        ev2 = _post({"article_id": "AIR-2026-0001", "event": "view"})
+        assert ev2["ok"] is True and ev2["counted"] is False and ev2["reason"] == "deduplicated"
+        assert ev2["metrics"]["views"] == 2
+
+        # Download increments independently (1 -> 2)
+        ev3 = _post({"article_id": "AIR-2026-0001", "event": "download"})
+        assert ev3["ok"] is True and ev3["counted"] is True and ev3["metrics"]["downloads"] == 2
+
+        # GET /api/metrics returns live totals
+        all_m = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/api/metrics", timeout=5).read())
+        assert all_m["ok"] is True
+        assert all_m["metrics"]["AIR-2026-0001"]["views"] == 2
+        assert all_m["metrics"]["AIR-2026-0001"]["downloads"] == 2
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    # 4. Catalog & standalone archival page wire usage_metrics cleanly
+    slim = json.loads((REPO_ROOT / "docs" / "data" / "catalog_index.json").read_text(encoding="utf-8"))
+    assert slim["journal"]["usage_metrics"]["enabled"] is True
+    assert all("usage_metrics" in p for p in slim["papers"])
+    landing = (REPO_ROOT / "docs" / "papers" / "AIR-2026-0006" / "index.html").read_text(encoding="utf-8")
+    assert 'data-metric-views="AIR-2026-0006"' in landing
+    assert 'data-metric-downloads="AIR-2026-0006"' in landing
+    assert 'data-track-download="AIR-2026-0006"' in landing

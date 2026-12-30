@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="../../styles.css?v=14" />
+  <link rel="stylesheet" href="../../styles.css?v=15" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "identifier": "AIR-2026-0004", "headline": "文明动力学：历史周期律的含时表述与观测量的提取", "name": "文明动力学：历史周期律的含时表述与观测量的提取", "datePublished": "2026-12-24", "dateModified": "2026-12-25T07:20:08Z", "abstract": "本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。", "keywords": "civilizational dynamics, historical regimes, survival analysis, age-structured models, historical forecasting, hierarchical models", "author": [{"@type": "Person", "name": "LI Hao"}], "isPartOf": {"@type": "Periodical", "name": "AIResearch"}, "license": "CC-BY-NC-4.0", "copyrightHolder": {"@type": "Organization", "name": "2026 LI Hao"}, "url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html"}</script>
 </head>
 <body class="standalone-article">
@@ -59,12 +59,14 @@
         <span class="badge badge-ai-native" title="AI-Readability Score 30/100 (pdf, bibtex)">🤖 AI-Friendly (30)</span>
         
         <span class="badge badge-featured">⭐ 8.47 / 10</span>
+        <span class="badge badge-metric" title="Views / 阅读量">👁 <span id="sa-views-count" data-metric-views="AIR-2026-0004">0</span> <span data-zh="阅读" data-en="views">阅读</span></span>
+        <span class="badge badge-metric" title="Downloads / 下载量">⬇ <span id="sa-downloads-count" data-metric-downloads="AIR-2026-0004">0</span> <span data-zh="下载" data-en="downloads">下载</span></span>
       </div>
       <div class="review-callout" style="margin-top:14px"><strong>摘要 (Abstract)：</strong>本文检验一套年龄—风险形式的文明动力学模型能否描述历史政权寿命分布，并界定其预测边界。模型以起始年代漂移的对数正态生存函数表示寿命。对 Seshat 数据的重检发现，较早的分布拟合结果不能代表真实历史截面的前瞻能力：50 年期模型预测 70% 的在运行政权会结束，实际为 31%，且 Brier 分数劣于基准率。REIGN 月度面板中加入时变状态后，regime 与 leader 的留出 logloss 分别改善 0.69% 与 1.25%，但最高 AUC 为 0.561，不能可靠排序个体风险。六种分析单位的共享参数假设被拒绝（LR=589.4，df=10，p=3.3×10^-120）。结果支持分布基线并明确其预测边界，不支持个体寿命点预测或跨尺度共享一组参数。</div>
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0004" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        <a class="btn btn-card-secondary" href="paper.pdf" download data-zh="📥 下载原格式原稿 (.pdf)" data-en="📥 Download Original (.pdf)">📥 下载原格式原稿 (.pdf)</a>
+        <a class="btn btn-card-secondary" href="paper.pdf" download data-track-download="AIR-2026-0004" data-zh="📥 下载原格式原稿 (.pdf)" data-en="📥 Download Original (.pdf)">📥 下载原格式原稿 (.pdf)</a>
         
         <a class="btn btn-card-secondary" href="https://github.com/OEFDataScience/REIGN.github.io" target="_blank" rel="noopener" data-zh="📊 外部数据附件" data-en="📊 Supplementary Data">📊 外部数据附件</a>
         
@@ -126,6 +128,69 @@
     window.addEventListener('beforeprint', function(){
       document.querySelectorAll('img.manuscript-figure').forEach(function(img){ img.loading = 'eager'; });
     });
+    (function(){
+      var enabled = true;
+      if (!enabled || location.protocol === 'file:') return;
+      var artId = "AIR-2026-0004";
+      var ep = "https://abacus.jasoncameron.dev";
+      var ns = "l1ha-airesearch-v1";
+      var viewDedup = 1800;
+      var dlDedup = 120;
+      var host = String(location.hostname || '').toLowerCase();
+      var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+      var viewsEl = document.getElementById('sa-views-count');
+      var dlEl = document.getElementById('sa-downloads-count');
+      var baseV = Number(viewsEl ? viewsEl.textContent : 0) || 0;
+      var baseD = Number(dlEl ? dlEl.textContent : 0) || 0;
+      function setVal(el, v){ if (el && Number.isFinite(v)) el.textContent = String(Math.max(Number(el.textContent) || 0, v)); }
+      function checkDedup(ev, sec){
+        var key = 'airesearch_seen_' + ev + '_' + artId;
+        var now = Date.now();
+        try {
+          var last = Number(localStorage.getItem(key) || 0);
+          if (last && (now - last) < sec * 1000) return false;
+          localStorage.setItem(key, String(now));
+        } catch(err) {}
+        return true;
+      }
+      function cacheLocal(v, d){
+        try {
+          var k = 'airesearch_metrics_cache_' + artId;
+          var prev = JSON.parse(localStorage.getItem(k) || '{}');
+          localStorage.setItem(k, JSON.stringify({ views: Math.max(prev.views || 0, baseV, v || 0), downloads: Math.max(prev.downloads || 0, baseD, d || 0), ts: Date.now() }));
+        } catch(err) {}
+      }
+      function sendEvent(ev){
+        var shouldHit = checkDedup(ev, ev === 'view' ? viewDedup : dlDedup);
+        if (isLocal) {
+          fetch('/api/metrics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ article_id: artId, event: ev }), keepalive: true })
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(d){ if (d && d.metrics) { setVal(viewsEl, d.metrics.views); setVal(dlEl, d.metrics.downloads); cacheLocal(d.metrics.views, d.metrics.downloads); } })
+            .catch(function(){});
+          return;
+        }
+        var suffix = ev === 'view' ? '-views' : '-downloads';
+        var path = (shouldHit ? '/hit/' : '/info/') + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + suffix);
+        fetch(ep + path, { keepalive: true })
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){
+            if (d && typeof d.value === 'number' && d.value >= 0) {
+              if (ev === 'view') { setVal(viewsEl, d.value); cacheLocal(d.value, 0); }
+              else { setVal(dlEl, d.value); cacheLocal(0, d.value); }
+            }
+          }).catch(function(){});
+      }
+      sendEvent('view');
+      if (!isLocal) {
+        fetch(ep + '/info/' + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + '-downloads'))
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){ if (d && d.exists && typeof d.value === 'number') { setVal(dlEl, d.value); cacheLocal(0, d.value); } })
+          .catch(function(){});
+      }
+      document.addEventListener('click', function(e){
+        if (e.target && e.target.closest && e.target.closest('[data-track-download]')) sendEvent('download');
+      });
+    })();
   })();
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>

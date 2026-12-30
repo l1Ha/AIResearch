@@ -466,6 +466,49 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.badge-metric {
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 500;
+  gap: 4px;
+}
+
+.card-usage-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.card-usage-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.card-usage-metrics strong {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.reader-usage-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--reader-ink-secondary, var(--ink-secondary));
+}
+
+.reader-usage-inline strong {
+  color: var(--reader-ink, var(--ink));
+  font-weight: 600;
+}
+
 .badge-discipline {
   background: var(--accent-soft);
   color: var(--accent);

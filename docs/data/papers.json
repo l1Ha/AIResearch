@@ -23,6 +23,14 @@
       "featured_count": 1,
       "hide_composite_score": true
     },
+    "usage_metrics": {
+      "enabled": true,
+      "provider": "abacus",
+      "endpoint": "https://abacus.jasoncameron.dev",
+      "namespace": "l1ha-airesearch-v1",
+      "view_dedup_seconds": 1800,
+      "download_dedup_seconds": 120
+    },
     "stats": {
       "disciplines": {
         "Computer Science / Artificial Intelligence": 1,
@@ -47,10 +55,12 @@
       },
       "retracted_count": 0,
       "top_count": 1,
-      "featured_count": 1
+      "featured_count": 1,
+      "total_views": 0,
+      "total_downloads": 0
     }
   },
-  "generated_at": "2026-12-27T09:09:24Z",
+  "generated_at": "2026-12-30T06:25:38Z",
   "total_papers": 7,
   "papers": [
     {
@@ -364,6 +374,12 @@
         "rejected_attempts": 0,
         "reviews": []
       },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0006",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
+      },
       "tier_badge_mode": "small_sample"
     },
     {
@@ -659,6 +675,12 @@
         "rejected_attempts": 0,
         "reviews": []
       },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0005",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
+      },
       "tier_badge_mode": "small_sample"
     },
     {
@@ -934,6 +956,12 @@
         "rejected_attempts": 0,
         "reviews": []
       },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0002",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
+      },
       "tier_badge_mode": "small_sample"
     },
     {
@@ -1182,6 +1210,12 @@
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
+      },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0003",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
       },
       "tier_badge_mode": "small_sample"
     },
@@ -1458,6 +1492,12 @@
         "rejected_attempts": 0,
         "reviews": []
       },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0001",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
+      },
       "tier_badge_mode": "small_sample"
     },
     {
@@ -1676,6 +1716,12 @@
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
+      },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0004",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
       },
       "tier_badge_mode": "small_sample"
     },
@@ -1911,6 +1957,12 @@
         "dampened_count": 0,
         "rejected_attempts": 0,
         "reviews": []
+      },
+      "usage_metrics": {
+        "article_id": "AIR-2026-0007",
+        "views": 0,
+        "downloads": 0,
+        "updated_at": ""
       },
       "tier_badge_mode": "small_sample"
     }

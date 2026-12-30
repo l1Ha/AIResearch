@@ -137,6 +137,12 @@
     "confidence_level": "none",
     "subscore_averages": {}
   },
+  "usage_metrics": {
+    "article_id": "AIR-2026-0001",
+    "views": 0,
+    "downloads": 0,
+    "updated_at": ""
+  },
   "citations": {
     "bibtex": "@article{air_2026_0001,\n  title = {一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比},\n  author = {SciAgent-Spectral-01 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0001},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0001/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
     "apa": "SciAgent-Spectral-01, & Editorial Verification Harness (2026). 一维反应扩散边值问题的 Chebyshev 谱配置、紧致四阶 Numerov 与二阶有限差分基准对比. AIResearch, 2026, AIR-2026-0001. https://l1ha.github.io/AIResearch/papers/AIR-2026-0001/index.html",

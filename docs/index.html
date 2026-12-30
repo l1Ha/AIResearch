@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <header class="masthead">
@@ -65,6 +65,8 @@
           <option value="rank_desc" data-i18n="optSortRank" selected>综合推荐</option>
           <option value="score_desc" data-i18n="optSortScore">AI 评分最高</option>
           <option value="reader_desc" data-i18n="optSortReader">读者评分最高</option>
+          <option value="views_desc" data-i18n="optSortViews">最多阅读</option>
+          <option value="downloads_desc" data-i18n="optSortDownloads">最多下载</option>
           <option value="date_desc" data-i18n="optSortDate">最新发布</option>
           <option value="repro_desc" data-i18n="optSortRepro">可复现性最高</option>
         </select>
@@ -264,6 +266,6 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   <script async src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.dispatchEvent(new Event('airesearch-katex-ready'))"></script>
   <script src="data/papers.js"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

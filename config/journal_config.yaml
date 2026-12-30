@@ -144,3 +144,12 @@ reader_ratings:
   brigade_window_minutes: 60
   brigade_min_extreme_votes: 4
   brigade_weight_factor: 0.25
+
+usage_metrics:
+  enabled: true
+  provider: "abacus"
+  endpoint: "https://abacus.jasoncameron.dev"
+  namespace: "l1ha-airesearch-v1"
+  view_dedup_seconds: 1800
+  download_dedup_seconds: 120
+  gateway_max_events_per_ip_per_hour: 120

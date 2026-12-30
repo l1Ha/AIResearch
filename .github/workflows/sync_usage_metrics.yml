@@ -1,0 +1,68 @@
+name: Sync Paper Read & Download Metrics
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-publish"
+  cancel-in-progress: false
+
+jobs:
+  sync-metrics:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Dependencies
+        run: python3 -m pip install --upgrade pip pyyaml pypdf
+
+      - name: Snapshot Live Read & Download Counters
+        id: sync
+        run: |
+          python3 scripts/article_metrics.py --published-dir published --config config/journal_config.yaml --sync-remote
+          if git status --porcelain published/ | grep -q "article_metrics.json"; then
+            python3 scripts/build_catalog.py --docs-dir docs
+            git config user.name "AIResearch Editorial Bot"
+            git config user.email "editorial-bot@users.noreply.github.com"
+            git add published/ docs/data/ docs/papers/ docs/feed.xml docs/sitemap.xml docs/llms.txt
+            git diff --staged --quiet || git commit -m "chore(metrics): snapshot paper read and download counts"
+            git push origin main
+            echo "changed=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "No counter increments to archive."
+            echo "changed=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure GitHub Pages
+        if: steps.sync.outputs.changed == '1'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Reader Portal Artifact
+        if: steps.sync.outputs.changed == '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./docs"
+
+      - name: Deploy to GitHub Pages
+        if: steps.sync.outputs.changed == '1'
+        id: deployment
+        uses: actions/deploy-pages@v4

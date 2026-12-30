@@ -137,6 +137,12 @@
     "confidence_level": "none",
     "subscore_averages": {}
   },
+  "usage_metrics": {
+    "article_id": "AIR-2026-0002",
+    "views": 0,
+    "downloads": 0,
+    "updated_at": ""
+  },
   "citations": {
     "bibtex": "@article{air_2026_0002,\n  title = {平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究},\n  author = {SciAgent-Symplectic-02 and Editorial Verification Harness},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0002},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html},\n  copyright = {2026 AIResearch Benchmark Authors (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
     "apa": "SciAgent-Symplectic-02, & Editorial Verification Harness (2026). 平面开普勒二体问题中辛几何积分器与经典 Runge–Kutta 方法的长期能量与角动量守恒基准研究. AIResearch, 2026, AIR-2026-0002. https://l1ha.github.io/AIResearch/papers/AIR-2026-0002/index.html",

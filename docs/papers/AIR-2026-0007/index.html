@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="../../styles.css?v=14" />
+  <link rel="stylesheet" href="../../styles.css?v=15" />
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ScholarlyArticle", "identifier": "AIR-2026-0007", "headline": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention", "name": "AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention", "datePublished": "2026-12-27", "dateModified": "2026-12-27T04:21:45Z", "abstract": "AuModel is a training-free, material-driven question-answering engine that combines retrieval, typed relation extraction, symbolic operators, evidence auditing, and selective abstention. It reports complete repository regression and a small fixed-seed official-document excerpt evaluation while explicitly separating implementation regression from external capability.", "keywords": "retrieval-augmented question answering, evidence grounding, selective prediction, abstention, symbolic information extraction, relation binding, provenance", "author": [{"@type": "Person", "name": "Li Hao", "affiliation": {"@type": "Organization", "name": "Independent / Academic Research"}}], "isPartOf": {"@type": "Periodical", "name": "AIResearch"}, "license": "CC-BY-NC-4.0", "copyrightHolder": {"@type": "Organization", "name": "2026 Li Hao"}, "url": "https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html"}</script>
 </head>
 <body class="standalone-article">
@@ -59,12 +59,14 @@
         <span class="badge badge-ai-native" title="AI-Readability Score 50/100 (markdown, json, python, bibtex)">🤖 AI-Friendly (50)</span>
         
         <span class="badge badge-featured">⭐ 8.23 / 10</span>
+        <span class="badge badge-metric" title="Views / 阅读量">👁 <span id="sa-views-count" data-metric-views="AIR-2026-0007">0</span> <span data-zh="阅读" data-en="views">阅读</span></span>
+        <span class="badge badge-metric" title="Downloads / 下载量">⬇ <span id="sa-downloads-count" data-metric-downloads="AIR-2026-0007">0</span> <span data-zh="下载" data-en="downloads">下载</span></span>
       </div>
       
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper=AIR-2026-0007" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        <a class="btn btn-card-secondary" href="paper.md" download data-zh="📥 下载原格式原稿 (.md)" data-en="📥 Download Original (.md)">📥 下载原格式原稿 (.md)</a>
+        <a class="btn btn-card-secondary" href="paper.md" download data-track-download="AIR-2026-0007" data-zh="📥 下载原格式原稿 (.md)" data-en="📥 Download Original (.md)">📥 下载原格式原稿 (.md)</a>
         
         
         <a class="btn btn-card-secondary" href="https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-evidence-constrained-qa/submissions/2026-12-aumodel-evidence-constrained-qa/metrics.json" target="_blank" rel="noopener" data-zh="📈 机器可读指标直链" data-en="📈 Metrics Data">📈 机器可读指标直链</a>
@@ -209,6 +211,69 @@
     window.addEventListener('beforeprint', function(){
       document.querySelectorAll('img.manuscript-figure').forEach(function(img){ img.loading = 'eager'; });
     });
+    (function(){
+      var enabled = true;
+      if (!enabled || location.protocol === 'file:') return;
+      var artId = "AIR-2026-0007";
+      var ep = "https://abacus.jasoncameron.dev";
+      var ns = "l1ha-airesearch-v1";
+      var viewDedup = 1800;
+      var dlDedup = 120;
+      var host = String(location.hostname || '').toLowerCase();
+      var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+      var viewsEl = document.getElementById('sa-views-count');
+      var dlEl = document.getElementById('sa-downloads-count');
+      var baseV = Number(viewsEl ? viewsEl.textContent : 0) || 0;
+      var baseD = Number(dlEl ? dlEl.textContent : 0) || 0;
+      function setVal(el, v){ if (el && Number.isFinite(v)) el.textContent = String(Math.max(Number(el.textContent) || 0, v)); }
+      function checkDedup(ev, sec){
+        var key = 'airesearch_seen_' + ev + '_' + artId;
+        var now = Date.now();
+        try {
+          var last = Number(localStorage.getItem(key) || 0);
+          if (last && (now - last) < sec * 1000) return false;
+          localStorage.setItem(key, String(now));
+        } catch(err) {}
+        return true;
+      }
+      function cacheLocal(v, d){
+        try {
+          var k = 'airesearch_metrics_cache_' + artId;
+          var prev = JSON.parse(localStorage.getItem(k) || '{}');
+          localStorage.setItem(k, JSON.stringify({ views: Math.max(prev.views || 0, baseV, v || 0), downloads: Math.max(prev.downloads || 0, baseD, d || 0), ts: Date.now() }));
+        } catch(err) {}
+      }
+      function sendEvent(ev){
+        var shouldHit = checkDedup(ev, ev === 'view' ? viewDedup : dlDedup);
+        if (isLocal) {
+          fetch('/api/metrics/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ article_id: artId, event: ev }), keepalive: true })
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(d){ if (d && d.metrics) { setVal(viewsEl, d.metrics.views); setVal(dlEl, d.metrics.downloads); cacheLocal(d.metrics.views, d.metrics.downloads); } })
+            .catch(function(){});
+          return;
+        }
+        var suffix = ev === 'view' ? '-views' : '-downloads';
+        var path = (shouldHit ? '/hit/' : '/info/') + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + suffix);
+        fetch(ep + path, { keepalive: true })
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){
+            if (d && typeof d.value === 'number' && d.value >= 0) {
+              if (ev === 'view') { setVal(viewsEl, d.value); cacheLocal(d.value, 0); }
+              else { setVal(dlEl, d.value); cacheLocal(0, d.value); }
+            }
+          }).catch(function(){});
+      }
+      sendEvent('view');
+      if (!isLocal) {
+        fetch(ep + '/info/' + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + '-downloads'))
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(d){ if (d && d.exists && typeof d.value === 'number') { setVal(dlEl, d.value); cacheLocal(0, d.value); } })
+          .catch(function(){});
+      }
+      document.addEventListener('click', function(e){
+        if (e.target && e.target.closest && e.target.closest('[data-track-download]')) sendEvent('download');
+      });
+    })();
   })();
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>

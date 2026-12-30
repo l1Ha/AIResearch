@@ -23,7 +23,9 @@
   let readerTocHidden = localStorage.getItem("airesearch_reader_toc_hidden") === "1";
   let lastRenderedWithKatex = false;
   let ratingGatewayOnline = false;
+  let metricsGatewayOnline = false;
   let ratingApiBase = "";
+  let gatewayProbePromise = null;
   let openModalSeq = 0;
   let dirtyTabs = new Set();
   let scrollRafPending = false;
@@ -31,6 +33,8 @@
   const manuscriptFetchInflight = new Map();
   const renderedBodyCache = new Map();
   const prefetchedPaperIds = new Set();
+  const liveUsageMetrics = new Map(); // articleId -> { views, downloads }
+  const sessionTrackedViews = new Set(); // avoid duplicate view hits within same open session if tab re-renders
 
   const I18N = {
     zh: {
@@ -58,6 +62,8 @@
       optSortRank: "综合推荐",
       optSortScore: "AI 评分最高",
       optSortReader: "读者评分最高",
+      optSortViews: "最多阅读",
+      optSortDownloads: "最多下载",
       optSortDate: "最新发布",
       optSortRepro: "可复现性最高",
       codeOnly: "已核验代码/数据",
@@ -151,6 +157,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       optSortRank: "Recommended",
       optSortScore: "Highest AI Score",
       optSortReader: "Top Reader Rating",
+      optSortViews: "Most Viewed",
+      optSortDownloads: "Most Downloaded",
       optSortDate: "Most Recent",
       optSortRepro: "Reproducibility",
       codeOnly: "Verified Code/Data",
@@ -1031,10 +1039,302 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     }
   }
 
+  function getUsageMetricsConfig() {
+    const cfg = catalog?.journal?.usage_metrics || {};
+    return {
+      enabled: cfg.enabled !== false,
+      provider: String(cfg.provider || "abacus").toLowerCase(),
+      endpoint: String(cfg.endpoint || "https://abacus.jasoncameron.dev").replace(/\/$/, ""),
+      namespace: String(cfg.namespace || "l1ha-airesearch-v1"),
+      viewDedupSeconds: Number(cfg.view_dedup_seconds ?? 1800),
+      downloadDedupSeconds: Number(cfg.download_dedup_seconds ?? 120),
+    };
+  }
+
+  function isLocalOriginHost() {
+    const host = String(window.location.hostname || "").toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+  }
+
+  function readCachedArticleMetrics(articleId) {
+    try {
+      const raw = localStorage.getItem(`airesearch_metrics_cache_${articleId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return {
+          views: Math.max(0, Number(parsed.views || 0) || 0),
+          downloads: Math.max(0, Number(parsed.downloads || 0) || 0),
+          ts: Number(parsed.ts || 0) || 0,
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  }
+
+  function writeCachedArticleMetrics(articleId, views, downloads, touchTimestamp = true) {
+    try {
+      const prev = readCachedArticleMetrics(articleId) || { views: 0, downloads: 0, ts: 0 };
+      const next = {
+        views: Math.max(prev.views, Number(views || 0) || 0),
+        downloads: Math.max(prev.downloads, Number(downloads || 0) || 0),
+        ts: touchTimestamp ? Date.now() : prev.ts,
+      };
+      localStorage.setItem(`airesearch_metrics_cache_${articleId}`, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getArticleMetrics(pOrId) {
+    const p = typeof pOrId === "string" ? allPapers.find((x) => x.article_id === pOrId) : pOrId;
+    const id = typeof pOrId === "string" ? pOrId : p?.article_id;
+    const baseV = Math.max(0, Number(p?.usage_metrics?.views || 0) || 0);
+    const baseD = Math.max(0, Number(p?.usage_metrics?.downloads || 0) || 0);
+    const live = id ? liveUsageMetrics.get(id) : null;
+    const cached = id ? readCachedArticleMetrics(id) : null;
+    return {
+      views: Math.max(baseV, Number(live?.views || 0), Number(cached?.views || 0)),
+      downloads: Math.max(baseD, Number(live?.downloads || 0), Number(cached?.downloads || 0)),
+    };
+  }
+
+  function formatMetricCount(n) {
+    const val = Math.max(0, Math.floor(Number(n) || 0));
+    if (val >= 10000) return `${(val / 1000).toFixed(1)}k`;
+    return val.toLocaleString("en-US");
+  }
+
+  function syncArticleMetricsDom(articleId, nextViews, nextDownloads, touchTimestamp = true) {
+    if (!articleId) return;
+    const p = allPapers.find((x) => x.article_id === articleId);
+    const cur = getArticleMetrics(p || articleId);
+    const views = Math.max(cur.views, Number(nextViews || 0) || 0);
+    const downloads = Math.max(cur.downloads, Number(nextDownloads || 0) || 0);
+    liveUsageMetrics.set(articleId, { views, downloads });
+    if (p) {
+      p.usage_metrics = { ...(p.usage_metrics || {}), views, downloads };
+    }
+    writeCachedArticleMetrics(articleId, views, downloads, touchTimestamp);
+
+    const vStr = formatMetricCount(views);
+    const dStr = formatMetricCount(downloads);
+    document.querySelectorAll(`[data-metric-views="${CSS.escape(articleId)}"]`).forEach((el) => {
+      el.textContent = vStr;
+    });
+    document.querySelectorAll(`[data-metric-downloads="${CSS.escape(articleId)}"]`).forEach((el) => {
+      el.textContent = dStr;
+    });
+  }
+
+  function consumeClientEventDedup(articleId, event, windowSeconds) {
+    const key = `airesearch_seen_${event}_${articleId}`;
+    const now = Date.now();
+    try {
+      const last = Number(localStorage.getItem(key) || 0);
+      if (last && now - last < windowSeconds * 1000) {
+        return false;
+      }
+      localStorage.setItem(key, String(now));
+    } catch {
+      // storage disabled
+    }
+    return true;
+  }
+
+  async function fetchRemoteCounterInfo(articleId, suffix, timeoutMs = 3500) {
+    const cfg = getUsageMetricsConfig();
+    if (!cfg.enabled || cfg.provider !== "abacus" || !cfg.endpoint || !cfg.namespace) return null;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const url = `${cfg.endpoint}/info/${encodeURIComponent(cfg.namespace)}/${encodeURIComponent(`${articleId}${suffix}`)}`;
+      const resp = await fetch(url, { signal: ctrl?.signal });
+      if (resp.status === 429) return { rateLimited: true };
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (data && typeof data === "object") {
+        return { value: data.exists ? Math.max(0, Number(data.value || 0)) : 0 };
+      }
+    } catch {
+      // ignore offline/blocked counter API
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    return null;
+  }
+
+  async function trackArticleEvent(articleId, event) {
+    if (!articleId || (event !== "view" && event !== "download")) return;
+    const cfg = getUsageMetricsConfig();
+    if (!cfg.enabled) return;
+
+    const dedupSec = event === "view" ? cfg.viewDedupSeconds : cfg.downloadDedupSeconds;
+    const shouldIncrement = consumeClientEventDedup(articleId, event, dedupSec);
+    const cur = getArticleMetrics(articleId);
+
+    // Wait briefly for localhost gateway probe so local self-hosted gateway captures the event
+    if (isLocalOriginHost() && gatewayProbePromise) {
+      await gatewayProbePromise;
+    }
+
+    // 1. Self-hosted gateway backend (authoritative persistent disk storage + IP anti-spam)
+    if (metricsGatewayOnline) {
+      if (shouldIncrement) {
+        syncArticleMetricsDom(
+          articleId,
+          cur.views + (event === "view" ? 1 : 0),
+          cur.downloads + (event === "download" ? 1 : 0),
+          false
+        );
+      }
+      try {
+        const resp = await fetch(`${ratingApiBase}/api/metrics/event`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ article_id: articleId, event }),
+          keepalive: true,
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data?.metrics) {
+            syncArticleMetricsDom(articleId, data.metrics.views, data.metrics.downloads, true);
+          }
+        }
+      } catch {
+        // ignore network errors
+      }
+      return;
+    }
+
+    // 2. Local static preview or file:// — never pollute production public counters; keep optimistic local state only
+    if (window.location.protocol === "file:" || isLocalOriginHost()) {
+      if (shouldIncrement) {
+        syncArticleMetricsDom(
+          articleId,
+          cur.views + (event === "view" ? 1 : 0),
+          cur.downloads + (event === "download" ? 1 : 0),
+          false
+        );
+      }
+      return;
+    }
+
+    // 3. Static GitHub Pages public counter backend (Abacus, CORS-enabled, rate-limited, zero-blocking)
+    if (shouldIncrement) {
+      syncArticleMetricsDom(
+        articleId,
+        cur.views + (event === "view" ? 1 : 0),
+        cur.downloads + (event === "download" ? 1 : 0),
+        false
+      );
+    }
+    if (cfg.provider !== "abacus" || !cfg.endpoint || !cfg.namespace) return;
+
+    const suffix = event === "view" ? "-views" : "-downloads";
+    const action = shouldIncrement ? "hit" : "info";
+    const url = `${cfg.endpoint}/${action}/${encodeURIComponent(cfg.namespace)}/${encodeURIComponent(`${articleId}${suffix}`)}`;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+    try {
+      const resp = await fetch(url, { keepalive: true, signal: ctrl?.signal });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && typeof data.value === "number" && data.value >= 0) {
+          if (event === "view") {
+            syncArticleMetricsDom(articleId, data.value, cur.downloads, true);
+          } else {
+            syncArticleMetricsDom(articleId, cur.views, data.value, true);
+          }
+        }
+      }
+    } catch {
+      // non-blocking telemetry failure — optimistic count stays visible
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+
+    // When opening a paper to read, also refresh its live download total quietly
+    if (event === "view") {
+      const dlInfo = await fetchRemoteCounterInfo(articleId, "-downloads", 3500);
+      if (dlInfo && typeof dlInfo.value === "number") {
+        const latest = getArticleMetrics(articleId);
+        syncArticleMetricsDom(articleId, latest.views, dlInfo.value, true);
+      }
+    }
+  }
+
+  function hydrateHomepageMetricsInBackground() {
+    const cfg = getUsageMetricsConfig();
+    if (!cfg.enabled || window.location.protocol === "file:") return;
+
+    const run = async () => {
+      if (isLocalOriginHost() && gatewayProbePromise) {
+        await gatewayProbePromise;
+      }
+      if (metricsGatewayOnline) {
+        try {
+          const resp = await fetch(`${ratingApiBase}/api/metrics`, { cache: "no-store" });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.metrics && typeof data.metrics === "object") {
+              Object.entries(data.metrics).forEach(([id, m]) => {
+                if (m && typeof m === "object") {
+                  syncArticleMetricsDom(id, m.views, m.downloads, true);
+                }
+              });
+            }
+          }
+        } catch {
+          // ignore
+        }
+        return;
+      }
+
+      if (isLocalOriginHost() || cfg.provider !== "abacus") return;
+
+      // Refresh at most 8 stale articles (<= 16 lightweight calls, safely below Abacus 30/10s limit)
+      const CACHE_TTL_MS = 5 * 60 * 1000;
+      const now = Date.now();
+      const stale = allPapers
+        .filter((p) => {
+          const cached = readCachedArticleMetrics(p.article_id);
+          return !cached || now - cached.ts > CACHE_TTL_MS;
+        })
+        .slice(0, 8);
+
+      for (const p of stale) {
+        const [vRes, dRes] = await Promise.all([
+          fetchRemoteCounterInfo(p.article_id, "-views", 3000),
+          fetchRemoteCounterInfo(p.article_id, "-downloads", 3000),
+        ]);
+        if (vRes?.rateLimited || dRes?.rateLimited) break;
+        const cur = getArticleMetrics(p);
+        const nv = typeof vRes?.value === "number" ? vRes.value : cur.views;
+        const nd = typeof dRes?.value === "number" ? dRes.value : cur.downloads;
+        syncArticleMetricsDom(p.article_id, nv, nd, true);
+      }
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => {
+        run().catch(() => {});
+      }, { timeout: 1800 });
+    } else {
+      setTimeout(() => {
+        run().catch(() => {});
+      }, 600);
+    }
+  }
+
   function populateDisciplineFilter(papers) {
     const select = document.getElementById("filter-discipline");
+    const existing = new Set(Array.from(select.options).map((o) => o.value));
     const disciplines = Array.from(new Set(papers.map((p) => p.discipline).filter(Boolean))).sort();
     disciplines.forEach((d) => {
+      if (existing.has(d)) return;
       const opt = document.createElement("option");
       opt.value = d;
       opt.textContent = d;
@@ -1048,7 +1348,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     const fmt = (p.manuscript_format || "md").toLowerCase();
     if (p.links?.manuscript) {
       btns.push(
-        `<a class="${cls}" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} .${escapeHtml(fmt)}</a>`
+        `<a class="${cls}" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download data-track-download="${escapeHtml(
+          p.article_id
+        )}">${t("downloadOrig")} .${escapeHtml(fmt)}</a>`
       );
     }
     if (p.links?.code_url) {
@@ -1132,6 +1434,16 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         const rb = Number(b.reader_ratings?.protected_score ?? -1);
         return rb - ra || b.overall_score - a.overall_score;
       }
+      if (sortBy === "views_desc") {
+        const va = getArticleMetrics(a).views;
+        const vb = getArticleMetrics(b).views;
+        return vb - va || b.overall_score - a.overall_score;
+      }
+      if (sortBy === "downloads_desc") {
+        const da = getArticleMetrics(a).downloads;
+        const db = getArticleMetrics(b).downloads;
+        return db - da || b.overall_score - a.overall_score;
+      }
       if (sortBy === "date_desc") {
         return String(b.published_at).localeCompare(String(a.published_at));
       }
@@ -1206,6 +1518,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
           : p.tier === "Featured"
           ? "paper-card-featured"
           : "";
+        const um = getArticleMetrics(p);
 
         return `
           <article class="paper-card ${tierCardCls}">
@@ -1220,6 +1533,11 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
                   <span class="meta-fmt">${escapeHtml(fmtBadge)}</span>
                   <span class="meta-sep">·</span>
                   <span title="Author-retained 100% copyright">${escapeHtml(licBadge)}</span>
+                  <span class="meta-sep">·</span>
+                  <span class="card-usage-metrics">
+                    <span title="${L("阅读量", "Views")}">👁 <strong data-metric-views="${escapeHtml(p.article_id)}">${formatMetricCount(um.views)}</strong></span>
+                    <span title="${L("下载量", "Downloads")}">⬇ <strong data-metric-downloads="${escapeHtml(p.article_id)}">${formatMetricCount(um.downloads)}</strong></span>
+                  </span>
                 </div>
                 <div class="card-status-pills">
                   ${isRetracted ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
@@ -1501,7 +1819,9 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         : "";
     const downloadBar = p.links?.manuscript
       ? `<div class="reader-action-strip">
-           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download>${t("downloadOrig")} (.${escapeHtml(fmt)})</a>
+           <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download data-track-download="${escapeHtml(
+             p.article_id
+           )}">${t("downloadOrig")} (.${escapeHtml(fmt)})</a>
            ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 ai_package.json</a>` : ""}
            ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 ${L("独立归档页", "Archival Page")}</a>` : ""}
            ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 ${L("代码仓库", "Code Repo")}</a>` : ""}
@@ -1598,6 +1918,10 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
 
   async function renderManuscriptTab(p, seq) {
     if (!p) return;
+    if (!sessionTrackedViews.has(p.article_id)) {
+      sessionTrackedViews.add(p.article_id);
+      trackArticleEvent(p.article_id, "view");
+    }
     const hasText =
       manuscriptTextCache.has(p.article_id) || (typeof p.manuscript_text === "string" && p.manuscript_text.length > 0);
     if (hasText) {
@@ -2048,13 +2372,22 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         <span class="badge badge-featured">⭐ ${Number(p.overall_score).toFixed(2)} / 10</span>
         ${p.status === "retracted" ? `<span class="badge badge-retracted">${t("retractedBadge")}</span>` : ""}
       </div>`;
+    const um = getArticleMetrics(p);
     document.getElementById("modal-title").textContent = p.title;
     document.getElementById("modal-authors").innerHTML = `${formatAuthors(
       p.authors,
       p.corresponding_email,
       cp.holder,
       p.corresponding_emails
-    )} · ${t("publishedOn")} ${escapeHtml(p.published_date)}`;
+    )} · ${t("publishedOn")} ${escapeHtml(p.published_date)} · <span class="reader-usage-inline"><span title="${L(
+      "累计阅读量",
+      "Total views"
+    )}">👁 <strong data-metric-views="${escapeHtml(p.article_id)}">${formatMetricCount(um.views)}</strong> ${L(
+      "次阅读",
+      "views"
+    )}</span><span>·</span><span title="${L("累计原稿下载量", "Total manuscript downloads")}">⬇ <strong data-metric-downloads="${escapeHtml(
+      p.article_id
+    )}">${formatMetricCount(um.downloads)}</strong> ${L("次下载", "downloads")}</span></span>`;
 
     // Open modal IMMEDIATELY (< 5 ms) and lazily render only the active tab; other tabs render on first click
     dirtyTabs = new Set(["tab-manuscript", "tab-review", "tab-ratings", "tab-code"]);
@@ -2567,6 +2900,7 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     const host = String(window.location.hostname || "").toLowerCase();
     if (window.location.protocol === "file:" || host.endsWith(".github.io")) {
       ratingGatewayOnline = false;
+      metricsGatewayOnline = false;
       return;
     }
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -2575,17 +2909,23 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       const resp = await fetch("/api/health", { method: "GET", signal: ctrl?.signal });
       if (resp.ok) {
         const data = await resp.json();
-        if (data && data.ok && Array.isArray(data.endpoints) && data.endpoints.includes("/api/rate")) {
-          ratingGatewayOnline = true;
-          ratingApiBase = "";
-          if (currentPaperId && currentTabId === "tab-ratings") {
-            const p = allPapers.find((x) => x.article_id === currentPaperId);
-            if (p) renderRatingsTab(p);
+        if (data && data.ok && Array.isArray(data.endpoints)) {
+          if (data.endpoints.includes("/api/rate")) {
+            ratingGatewayOnline = true;
+            ratingApiBase = "";
+            if (currentPaperId && currentTabId === "tab-ratings") {
+              const p = allPapers.find((x) => x.article_id === currentPaperId);
+              if (p) renderRatingsTab(p);
+            }
+          }
+          if (data.endpoints.includes("/api/metrics/event")) {
+            metricsGatewayOnline = true;
           }
         }
       }
     } catch {
       ratingGatewayOnline = false;
+      metricsGatewayOnline = false;
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -2976,10 +3316,24 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       }
     });
 
+    // Track manuscript downloads across cards, reader action bar, and IP/attachment tab
+    const onDownloadActivate = (e) => {
+      if (e.type === "auxclick" && e.button !== 1) return;
+      const dlEl = e.target?.closest?.("[data-track-download]");
+      if (dlEl) {
+        trackArticleEvent(dlEl.dataset.trackDownload, "download");
+      }
+    };
+    document.addEventListener("click", onDownloadActivate);
+    document.addEventListener("auxclick", onDownloadActivate);
+
     window.addEventListener("popstate", handleDeepLinkFromUrl);
 
+    // Kick off non-blocking gateway probe early (skipped immediately on *.github.io / file:)
+    gatewayProbePromise = probeRatingGateway();
+
     // 2. Render IMMEDIATELY from slim bundled window.AIRESEARCH_CATALOG (0-ms first paint!),
-    //    then revalidate lightweight catalog_index.json & optional rating gateway in the background.
+    //    then revalidate lightweight catalog_index.json & live view/download counts in background.
     try {
       if (window.AIRESEARCH_CATALOG && Array.isArray(window.AIRESEARCH_CATALOG.papers)) {
         applyCatalogData(window.AIRESEARCH_CATALOG, false);
@@ -2992,12 +3346,10 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         applyCatalogData(fresh, false);
         handleDeepLinkFromUrl();
       }
+      hydrateHomepageMetricsInBackground();
     } catch (err) {
       document.getElementById("papers-list").innerHTML = `<div class="empty-state"><p>加载论文目录失败：${escapeHtml(err.message)}</p></div>`;
     }
-
-    // Non-blocking background gateway probe (skipped on *.github.io)
-    probeRatingGateway();
   }
 
   document.addEventListener("DOMContentLoaded", init);

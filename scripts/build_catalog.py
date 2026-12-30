@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape as xml_escape
 
+from article_metrics import load_article_metrics, load_usage_metrics_config
 from extract_manuscript import extract_manuscript_text
 from reader_ratings import aggregate_ratings, load_article_ratings_ledger, load_rating_config
 from validate_submission import compute_ai_readiness, normalize_authors_and_contacts
@@ -596,6 +597,7 @@ def render_article_landing_html(
     entry: dict[str, Any],
     journal_title: str,
     portal_url: str,
+    usage_cfg: dict[str, Any] | None = None,
 ) -> str:
     """Render a standalone Google Scholar / SEO / Schema.org landing page for a published paper."""
     e = html.escape
@@ -604,6 +606,15 @@ def render_article_landing_html(
     paper_rel = Path(entry["links"]["manuscript"]).name if entry["links"].get("manuscript") else ""
     pdf_url = f"{portal_url}papers/{article_id}/{paper_rel}" if entry["manuscript_format"] == "pdf" else ""
     cp = entry["copyright"]
+    um = entry.get("usage_metrics") or {}
+    um_views = int(um.get("views", 0) or 0)
+    um_downloads = int(um.get("downloads", 0) or 0)
+    um_cfg = usage_cfg or {}
+    um_endpoint = str(um_cfg.get("endpoint") or "https://abacus.jasoncameron.dev").rstrip("/")
+    um_namespace = str(um_cfg.get("namespace") or "l1ha-airesearch-v1")
+    um_view_dedup = int(um_cfg.get("view_dedup_seconds", 1800) or 1800)
+    um_dl_dedup = int(um_cfg.get("download_dedup_seconds", 120) or 120)
+    um_enabled = bool(um_cfg.get("enabled", True))
     authors = entry.get("authors") or []
     author_meta_lines: list[str] = []
     for a in authors:
@@ -809,7 +820,7 @@ def render_article_landing_html(
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" /></noscript>
-  <link rel="stylesheet" href="../../styles.css?v=14" />
+  <link rel="stylesheet" href="../../styles.css?v=15" />
   <script type="application/ld+json">{json.dumps(json_ld, ensure_ascii=False)}</script>
 </head>
 <body class="standalone-article">
@@ -848,12 +859,14 @@ def render_article_landing_html(
                 if entry.get('tier') == 'Featured' else '')
         }
         <span class="badge badge-featured">⭐ {float(entry['overall_score']):.2f} / 10</span>
+        <span class="badge badge-metric" title="Views / 阅读量">👁 <span id="sa-views-count" data-metric-views="{e(article_id)}">{um_views}</span> <span data-zh="阅读" data-en="views">阅读</span></span>
+        <span class="badge badge-metric" title="Downloads / 下载量">⬇ <span id="sa-downloads-count" data-metric-downloads="{e(article_id)}">{um_downloads}</span> <span data-zh="下载" data-en="downloads">下载</span></span>
       </div>
       {abstract_callout_html}
       <div class="standalone-action-bar" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">
         <a class="btn btn-card" href="../../index.html?paper={e(article_id)}" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
-        {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download data-zh="📥 下载原格式原稿 (.{e(entry["manuscript_format"])})" data-en="📥 Download Original (.{e(entry["manuscript_format"])})">📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
+        {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download data-track-download="{e(article_id)}" data-zh="📥 下载原格式原稿 (.{e(entry["manuscript_format"])})" data-en="📥 Download Original (.{e(entry["manuscript_format"])})">📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener" data-zh="🔗 外部代码附件" data-en="🔗 Code Repository">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener" data-zh="📊 外部数据附件" data-en="📊 Supplementary Data">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["metrics_url"])}" target="_blank" rel="noopener" data-zh="📈 机器可读指标直链" data-en="📈 Metrics Data">📈 机器可读指标直链</a>' if entry["links"].get("metrics_url") else ''}
@@ -910,6 +923,69 @@ def render_article_landing_html(
     window.addEventListener('beforeprint', function(){{
       document.querySelectorAll('img.manuscript-figure').forEach(function(img){{ img.loading = 'eager'; }});
     }});
+    (function(){{
+      var enabled = {str(um_enabled).lower()};
+      if (!enabled || location.protocol === 'file:') return;
+      var artId = {json.dumps(article_id)};
+      var ep = {json.dumps(um_endpoint)};
+      var ns = {json.dumps(um_namespace)};
+      var viewDedup = {um_view_dedup};
+      var dlDedup = {um_dl_dedup};
+      var host = String(location.hostname || '').toLowerCase();
+      var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+      var viewsEl = document.getElementById('sa-views-count');
+      var dlEl = document.getElementById('sa-downloads-count');
+      var baseV = Number(viewsEl ? viewsEl.textContent : 0) || 0;
+      var baseD = Number(dlEl ? dlEl.textContent : 0) || 0;
+      function setVal(el, v){{ if (el && Number.isFinite(v)) el.textContent = String(Math.max(Number(el.textContent) || 0, v)); }}
+      function checkDedup(ev, sec){{
+        var key = 'airesearch_seen_' + ev + '_' + artId;
+        var now = Date.now();
+        try {{
+          var last = Number(localStorage.getItem(key) || 0);
+          if (last && (now - last) < sec * 1000) return false;
+          localStorage.setItem(key, String(now));
+        }} catch(err) {{}}
+        return true;
+      }}
+      function cacheLocal(v, d){{
+        try {{
+          var k = 'airesearch_metrics_cache_' + artId;
+          var prev = JSON.parse(localStorage.getItem(k) || '{{}}');
+          localStorage.setItem(k, JSON.stringify({{ views: Math.max(prev.views || 0, baseV, v || 0), downloads: Math.max(prev.downloads || 0, baseD, d || 0), ts: Date.now() }}));
+        }} catch(err) {{}}
+      }}
+      function sendEvent(ev){{
+        var shouldHit = checkDedup(ev, ev === 'view' ? viewDedup : dlDedup);
+        if (isLocal) {{
+          fetch('/api/metrics/event', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify({{ article_id: artId, event: ev }}), keepalive: true }})
+            .then(function(r){{ return r.ok ? r.json() : null; }})
+            .then(function(d){{ if (d && d.metrics) {{ setVal(viewsEl, d.metrics.views); setVal(dlEl, d.metrics.downloads); cacheLocal(d.metrics.views, d.metrics.downloads); }} }})
+            .catch(function(){{}});
+          return;
+        }}
+        var suffix = ev === 'view' ? '-views' : '-downloads';
+        var path = (shouldHit ? '/hit/' : '/info/') + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + suffix);
+        fetch(ep + path, {{ keepalive: true }})
+          .then(function(r){{ return r.ok ? r.json() : null; }})
+          .then(function(d){{
+            if (d && typeof d.value === 'number' && d.value >= 0) {{
+              if (ev === 'view') {{ setVal(viewsEl, d.value); cacheLocal(d.value, 0); }}
+              else {{ setVal(dlEl, d.value); cacheLocal(0, d.value); }}
+            }}
+          }}).catch(function(){{}});
+      }}
+      sendEvent('view');
+      if (!isLocal) {{
+        fetch(ep + '/info/' + encodeURIComponent(ns) + '/' + encodeURIComponent(artId + '-downloads'))
+          .then(function(r){{ return r.ok ? r.json() : null; }})
+          .then(function(d){{ if (d && d.exists && typeof d.value === 'number') {{ setVal(dlEl, d.value); cacheLocal(0, d.value); }} }})
+          .catch(function(){{}});
+      }}
+      document.addEventListener('click', function(e){{
+        if (e.target && e.target.closest && e.target.closest('[data-track-download]')) sendEvent('download');
+      }});
+    }})();
   }})();
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -1068,6 +1144,7 @@ def build_article_ai_package(entry: dict[str, Any], portal_url: str, journal_tit
             "confidence_level": rr.get("confidence_level", "none"),
             "subscore_averages": rr.get("subscore_averages") or {},
         },
+        "usage_metrics": entry.get("usage_metrics") or {"views": 0, "downloads": 0, "updated_at": ""},
         "citations": entry.get("citations") or {},
         "extracted_manuscript_text": entry.get("manuscript_text", ""),
         "references_bib": entry.get("references_bib", ""),
@@ -1399,12 +1476,14 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "citation_bibtex": citations["bibtex"],
                 "citations": citations,
                 "reader_ratings": reader_ratings_payload,
+                "usage_metrics": load_article_metrics(pub_dir, article_id=article_id),
             }
 
             entries.append(entry)
 
     # Apply catalog-wide dynamic 1:1 AI + Reader ranking (Top 1% -> Top, Top 20% -> Featured)
     rating_cfg_global = load_rating_config(config_path)
+    usage_cfg_global = load_usage_metrics_config(config_path)
     ranking_summary = apply_dynamic_ranking(
         entries,
         ranking_cfg=cfg.get("ranking") or {},
@@ -1414,7 +1493,7 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     # Now render standalone Google Scholar landing pages & AI packages with dynamic Top/Featured tiers
     for entry in entries:
         target_web_dir = papers_web_root / entry["article_id"]
-        landing_html = render_article_landing_html(entry, journal_title, portal_url)
+        landing_html = render_article_landing_html(entry, journal_title, portal_url, usage_cfg=usage_cfg_global)
         (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
         ai_pkg = build_article_ai_package(entry, portal_url, journal_title)
         (target_web_dir / "ai_package.json").write_text(
@@ -1425,6 +1504,9 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     now_utc = dt.datetime.now(dt.timezone.utc)
     generated_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
     generated_date = now_utc.strftime("%Y-%m-%d")
+
+    total_views = sum(int((e.get("usage_metrics") or {}).get("views", 0) or 0) for e in entries)
+    total_downloads = sum(int((e.get("usage_metrics") or {}).get("downloads", 0) or 0) for e in entries)
 
     catalog = {
         "journal": {
@@ -1437,6 +1519,14 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
             "accept_threshold": cfg["scoring"]["accept_threshold"],
             "featured_threshold": cfg["scoring"]["featured_threshold"],
             "ranking": ranking_summary,
+            "usage_metrics": {
+                "enabled": bool(usage_cfg_global.get("enabled", True)),
+                "provider": str(usage_cfg_global.get("provider") or "abacus"),
+                "endpoint": str(usage_cfg_global.get("endpoint") or "https://abacus.jasoncameron.dev").rstrip("/"),
+                "namespace": str(usage_cfg_global.get("namespace") or "l1ha-airesearch-v1"),
+                "view_dedup_seconds": int(usage_cfg_global.get("view_dedup_seconds", 1800) or 1800),
+                "download_dedup_seconds": int(usage_cfg_global.get("download_dedup_seconds", 120) or 120),
+            },
             "stats": {
                 "disciplines": dict(disc_counter),
                 "autonomy_levels": dict(auto_counter),
@@ -1446,6 +1536,8 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                 "retracted_count": retracted_count,
                 "top_count": ranking_summary["top_count"],
                 "featured_count": ranking_summary["featured_count"],
+                "total_views": total_views,
+                "total_downloads": total_downloads,
             },
         },
         "generated_at": generated_at,

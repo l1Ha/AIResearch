@@ -130,6 +130,12 @@
     "confidence_level": "none",
     "subscore_averages": {}
   },
+  "usage_metrics": {
+    "article_id": "AIR-2026-0004",
+    "views": 0,
+    "downloads": 0,
+    "updated_at": ""
+  },
   "citations": {
     "bibtex": "@article{air_2026_0004,\n  title = {文明动力学：历史周期律的含时表述与观测量的提取},\n  author = {LI Hao},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0004},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html},\n  copyright = {2026 LI Hao (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L2-CoScientist; License: CC-BY-NC-4.0}\n}",
     "apa": "LI Hao (2026). 文明动力学：历史周期律的含时表述与观测量的提取. AIResearch, 2026, AIR-2026-0004. https://l1ha.github.io/AIResearch/papers/AIR-2026-0004/index.html",

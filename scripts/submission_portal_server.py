@@ -11,6 +11,8 @@ Serves the Reader Portal (`/` -> `docs/index.html`) and the Online Submission We
   - `GET  /api/rate/challenge`  : Issue HMAC-signed, single-use SHA-256 Proof-of-Work challenge for reader ratings
   - `GET  /api/ratings`         : Fetch live anti-abuse reader rating summary & reviews for an article
   - `POST /api/rate`            : Submit reader rating protected by PoW + IP rate limit + honeypot + 1-voter-1-vote upsert
+  - `GET  /api/metrics`         : Fetch live read (view) & download counts across published articles
+  - `POST /api/metrics/event`   : Record a deduplicated paper view or manuscript download event
   - `POST /api/submit`          : Direct *.md / *.pdf / *.docx upload (+ optional BibTeX) and automated GitHub PR creation
 """
 
@@ -40,6 +42,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from article_metrics import (
+    UsageAntiSpamGuard,
+    load_all_article_metrics,
+    load_article_metrics,
+    load_usage_metrics_config,
+    record_article_metric_event,
+)
 from build_catalog import build_catalog
 from reader_ratings import (
     aggregate_ratings,
@@ -56,6 +65,7 @@ DOCS_DIR = REPO_ROOT / "docs"
 CONFIG_PATH = REPO_ROOT / "config" / "journal_config.yaml"
 GIT_LOCK = threading.Lock()
 RATING_LOCK = threading.Lock()
+METRICS_LOCK = threading.Lock()
 
 
 def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -266,6 +276,7 @@ class RatingAntiAbuseGuard:
 
 
 DEFAULT_RATING_GUARD = RatingAntiAbuseGuard()
+DEFAULT_METRICS_GUARD = UsageAntiSpamGuard()
 
 
 class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
@@ -277,6 +288,7 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
     docs_dir: Path = DOCS_DIR
     config_path: Path = CONFIG_PATH
     rating_guard: RatingAntiAbuseGuard = DEFAULT_RATING_GUARD
+    metrics_guard: UsageAntiSpamGuard = DEFAULT_METRICS_GUARD
     rebuild_catalog_on_rate: bool = True
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -367,6 +379,8 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                         "/api/rate/challenge",
                         "/api/ratings",
                         "/api/rate",
+                        "/api/metrics",
+                        "/api/metrics/event",
                         "/api/submit",
                     ],
                 },
@@ -434,6 +448,20 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                 )
             ]
             self._send_json(200, {"ok": True, "article_id": art_id, "reader_ratings": {**summary, "reviews": public_reviews}})
+            return
+
+        if path == "/api/metrics":
+            qs = parse_qs(parsed.query)
+            art_id = str((qs.get("article_id") or [""])[0]).strip().upper()
+            pub_root = self.repo_root / "published"
+            if art_id:
+                pub_dir = (pub_root / art_id).resolve()
+                if pub_dir.parent != pub_root.resolve() or not (pub_dir / "publication_record.json").is_file():
+                    self._send_json(404, {"ok": False, "error": f"Published article '{art_id}' not found."})
+                    return
+                self._send_json(200, {"ok": True, "article_id": art_id, "metrics": load_article_metrics(pub_dir, art_id)})
+                return
+            self._send_json(200, {"ok": True, "metrics": load_all_article_metrics(pub_root)})
             return
 
         super().do_GET()
@@ -556,6 +584,45 @@ class SubmissionPortalHandler(http.server.SimpleHTTPRequestHandler):
                     "reader_ratings": {**res["summary"], "reviews": public_reviews},
                 },
             )
+            return
+
+        if path == "/api/metrics/event":
+            body = self._read_json_body(max_bytes=16 * 1024)
+            if body is None:
+                return
+            art_id = str(body.get("article_id") or "").strip().upper()
+            event = str(body.get("event") or "").strip().lower()
+            if not re.fullmatch(r"[A-Z]+-\d{4}-\d{4}", art_id):
+                self._send_json(400, {"ok": False, "error": "Invalid article_id."})
+                return
+            if event not in {"view", "download"}:
+                self._send_json(400, {"ok": False, "error": "Invalid event; expected 'view' or 'download'."})
+                return
+
+            m_cfg = load_usage_metrics_config(self.config_path)
+            client_ip = self._client_ip()
+            user_agent = str(self.headers.get("User-Agent") or "")
+            with METRICS_LOCK:
+                should_inc, reason = self.metrics_guard.should_count(
+                    client_ip=client_ip,
+                    article_id=art_id,
+                    event=event,
+                    user_agent=user_agent,
+                    view_dedup_seconds=int(m_cfg.get("view_dedup_seconds", 1800)),
+                    download_dedup_seconds=int(m_cfg.get("download_dedup_seconds", 120)),
+                    max_events_per_hour=int(m_cfg.get("gateway_max_events_per_ip_per_hour", 120)),
+                )
+                res = record_article_metric_event(
+                    self.repo_root / "published",
+                    art_id,
+                    event,
+                    increment=should_inc,
+                )
+            if not res.get("ok"):
+                status_code = 404 if "not found" in str(res.get("error", "")).lower() else 400
+                self._send_json(status_code, res)
+                return
+            self._send_json(200, {**res, "reason": reason})
             return
 
         if path == "/api/validate":
