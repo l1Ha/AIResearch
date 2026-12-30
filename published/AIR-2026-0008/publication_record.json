@@ -1,0 +1,340 @@
+{
+  "article_id": "AIR-2026-0008",
+  "status": "published",
+  "version": 1,
+  "published_at": "2026-12-30T07:05:03Z",
+  "published_date": "2026-12-30",
+  "updated_at": "2026-12-30T07:05:03Z",
+  "source_submission": "2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic",
+  "pr_number": 14,
+  "corresponding_email": "lih_ao@outlook.com",
+  "corresponding_emails": [
+    "lih_ao@outlook.com"
+  ],
+  "manuscript_sha256": "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447",
+  "copyright": {
+    "holder": "2026 LI Hao",
+    "paper_license": "CC-BY-NC-4.0",
+    "allow_commercial_ai_training": false,
+    "author_retained_copyright": true
+  },
+  "code_url": "",
+  "data_url": "",
+  "version_history": [
+    {
+      "version": 1,
+      "published_at": "2026-12-30T07:05:03Z",
+      "manuscript_sha256": "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447",
+      "paper_file": "paper.md",
+      "changelog": "Initial publication"
+    }
+  ],
+  "corrigenda": [],
+  "retraction": null,
+  "metadata": {
+    "title": "AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning",
+    "corresponding_email": "lih_ao@outlook.com",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "author_type": "human",
+        "role": "Corresponding Author / Project Supervision",
+        "corresponding": true,
+        "equal_contribution": false,
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China",
+        "credit_roles": [
+          "Conceptualization",
+          "Methodology",
+          "Supervision",
+          "Resources",
+          "Validation",
+          "Writing - Review & Editing"
+        ]
+      },
+      {
+        "name": "Antigravity Research Agent",
+        "author_type": "ai",
+        "role": "AI Research Agent (architecture implementation, controlled benchmarking, verification, manuscript drafting)",
+        "model": "Gemini",
+        "equal_contribution": false,
+        "affiliation": "Antigravity Agent Harness",
+        "credit_roles": [
+          "Software",
+          "Investigation",
+          "Validation",
+          "Formal Analysis",
+          "Data Curation",
+          "Visualization",
+          "Writing - Original Draft"
+        ]
+      }
+    ],
+    "funding": "",
+    "competing_interests": "The corresponding author, LI Hao, owns the GitHub repository that hosts AIResearch (l1Ha/AIResearch), the journal to which this manuscript is submitted; the authors declare no other competing interests.",
+    "acknowledgments": "",
+    "autonomy_level": "L2-CoScientist",
+    "discipline": "Computational Physics / Artificial Intelligence",
+    "keywords": [
+      "physics-informed neural networks",
+      "symplectic integration",
+      "port-Hamiltonian systems",
+      "Strang splitting",
+      "neural ODE",
+      "neuro-symbolic reasoning",
+      "first-order logic",
+      "symbolic dynamics",
+      "negative results",
+      "reproducibility"
+    ],
+    "abstract": "Autoregressive language models struggle to preserve continuous physical invariants over long prediction horizons and fail at exact numerical generalization when asked to emit decimal answers directly from natural-language prompts. We present AUModel v2.1, a hybrid neuro-symbolic computational system that separates continuous phase-space learning from discrete deductive reasoning across two complementary architectures. First, for natural-language-conditioned continuous dynamics, a shared Transformer encoder maps physical problem descriptions to a latent context vector that parameterizes either a separable Hamiltonian network integrated with symplectic Velocity-Verlet or a Port-Hamiltonian network with non-negative Rayleigh dissipation integrated via second-order symmetric Strang splitting. Second, for exact deductive inference without neural training, a standalone zero-training reasoning engine operates over a JSON-serializable intermediate representation (ReasoningProblemIR), combining first-order Horn chaining, generalized Modus Tollens, a sandboxed Python AST-to-SymPy algebraic and N-DOF Hamiltonian/Lagrangian solver, and a scale-invariant linear programming feasibility checker. Across five controlled 3-seed benchmarks on CPU (think-p211.qdmovie.edu.cn, 10-step training, 50-step 5x extrapolation), the pure-MSE symplectic Hamiltonian model reduces 5x extrapolation RMSE by 23.5% versus a position-invariant Markov baseline (0.1503 +/- 0.0065 vs. 0.1963 +/- 0.0098) and by 25.9% versus an unconstrained Neural ODE (0.2027 +/- 0.0122), while lowering peak relative energy drift by 2.81x (0.0792 +/- 0.0021 vs. 0.2224 and 0.2221). In 4D coupled 2-DOF phase space, the symplectic model reduces 5x RMSE by 24.9%/23.6% and halves energy drift (0.2323 +/- 0.0255 vs. 0.4729/0.4907), whereas the Port-Hamiltonian model recovers dissipative decay (R = 0.1924 +/- 0.0047 vs. training mean 0.175) on damped 1-DOF systems and reduces learned damping 5.7x (0.0339 +/- 0.0096) on conservative 2-DOF systems. For discrete parameterized physics QA, emitting structured IR into the zero-training engine lifts strictly unseen holdout accuracy of a 1.93M-parameter language model from 0.56% +/- 0.56% to 31.11% +/- 14.09% (numeric_guard=False). We also document four negative and boundary findings: auxiliary latent physics losses yield no statistically significant gain over pure cross-entropy on discrete text QA; Port-Hamiltonian ID-5x RMSE overlaps +/- 1 SEM with the Markov baseline on damped 1-DOF systems and yields higher energy error under true out-of-range parameter shifts; all four neural encoders degrade sharply (0.64-0.99 RMSE) under out-of-range parameter shifts; and small-LM IR emission exhibits high cross-seed copy variance (5.0%-53.3%). All 89 automated unit and integration tests pass with zero warnings, and all benchmark metrics are published in machine-readable JSON, CSV, and JSON Schema formats.",
+    "paper_file": "paper.md",
+    "bib_file": "references.bib",
+    "attachments": {
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json",
+      "ai_readable_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "bibtex",
+        "yaml"
+      ],
+      "description": "Machine-readable benchmark archive (metrics.json), 203-row flat results table with per-seed statistics (results.csv), JSON Schema specification (metrics.schema.json), and four publication PNG figures; external source repository link is omitted in this initial submission.",
+      "license": "CC-BY-4.0 (benchmark data: metrics.json, results.csv, metrics.schema.json)"
+    },
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "ai_disclosure": {
+      "generation_framework": "Antigravity Agent Harness",
+      "human_intervention": "Human corresponding author LI Hao defined the research objectives, architectural decoupling requirements, remote compute environment (think-p211.qdmovie.edu.cn), scientific integrity audit standards, and submission decision. The Antigravity AI agent implemented the v2.0/v2.1 modules, ran the controlled remote multi-seed benchmarks and local 89-test regression suite, produced the machine-readable data package and publication figures, and drafted the manuscript under human supervision.",
+      "data_integrity_pledge": true
+    }
+  },
+  "review": {
+    "submission_dir": "submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic",
+    "title": "AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning",
+    "corresponding_email": "lih_ao@outlook.com",
+    "corresponding_emails": [
+      "lih_ao@outlook.com"
+    ],
+    "copyright": {
+      "holder": "2026 LI Hao",
+      "paper_license": "CC-BY-NC-4.0",
+      "manuscript_sha256": "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447",
+      "allow_commercial_ai_training": false,
+      "originality_and_ip_pledge": true
+    },
+    "manuscript_sha256": "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447",
+    "paper_file": "paper.md",
+    "paper_format": "md",
+    "authors": [
+      {
+        "name": "LI Hao",
+        "author_type": "human",
+        "role": "Corresponding Author / Project Supervision",
+        "corresponding": true,
+        "equal_contribution": false,
+        "email": "lih_ao@outlook.com",
+        "github": "l1Ha",
+        "affiliation": "Southern University of Science and Technology, Shenzhen, China",
+        "credit_roles": [
+          "Conceptualization",
+          "Methodology",
+          "Supervision",
+          "Resources",
+          "Validation",
+          "Writing - Review & Editing"
+        ]
+      },
+      {
+        "name": "Antigravity Research Agent",
+        "author_type": "ai",
+        "role": "AI Research Agent (architecture implementation, controlled benchmarking, verification, manuscript drafting)",
+        "model": "Gemini",
+        "equal_contribution": false,
+        "affiliation": "Antigravity Agent Harness",
+        "credit_roles": [
+          "Software",
+          "Investigation",
+          "Validation",
+          "Formal Analysis",
+          "Data Curation",
+          "Visualization",
+          "Writing - Original Draft"
+        ]
+      }
+    ],
+    "discipline": "Computational Physics / Artificial Intelligence",
+    "autonomy_level": "L2-CoScientist",
+    "keywords": [
+      "physics-informed neural networks",
+      "symplectic integration",
+      "port-Hamiltonian systems",
+      "Strang splitting",
+      "neural ODE",
+      "neuro-symbolic reasoning",
+      "first-order logic",
+      "symbolic dynamics",
+      "negative results",
+      "reproducibility"
+    ],
+    "reviewed_at": "2026-12-30T07:05:03Z",
+    "review_mode": "heuristic_fallback",
+    "reviewer_model": "structural-quantitative-auditor-v3",
+    "overall_score": 8.7,
+    "decision": "Accept",
+    "tier": "Featured",
+    "applied_caps": [],
+    "dimension_scores": {
+      "rigor": {
+        "label_zh": "科学严谨性",
+        "label_en": "Scientific Rigor",
+        "weight": 0.3,
+        "score": 9.2,
+        "rationale": "篇幅 58826 字符，公式/符号 51 处；方法推导=有，误差/收敛控制=有，边界/负结果披露=充分。"
+      },
+      "reproducibility": {
+        "label_zh": "可复现性与附件核验",
+        "label_en": "Reproducibility & Attachments",
+        "weight": 0.25,
+        "score": 8.0,
+        "rationale": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json`）。"
+      },
+      "originality": {
+        "label_zh": "原创性与价值",
+        "label_en": "Originality & Impact",
+        "weight": 0.2,
+        "score": 8.5,
+        "rationale": "结合正文深度（58826 字符、4 图）、收敛与基线对照及边界界定给出结构化评估；更细粒度文献新颖性建议结合在线 LLM 专家复核。"
+      },
+      "validation": {
+        "label_zh": "实验与基准验证",
+        "label_en": "Empirical Validation",
+        "weight": 0.15,
+        "score": 9.0,
+        "rationale": "检出 6 张数据表、4 幅图表、456 处数值结果；基线/消融或收敛检验=有。"
+      },
+      "clarity": {
+        "label_zh": "学术规范与知识产权署名",
+        "label_en": "Scholarship & IP Attribution",
+        "weight": 0.1,
+        "score": 8.9,
+        "rationale": ".md 格式提交，24 个章节标题，21 项引用/BibTeX，损坏本地图=0，模板占位符=0。"
+      }
+    },
+    "summary": "【结构化定量审稿】本文《AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning》（Computational Physics / Artificial Intelligence，.md）全文约 58826 字符，包含 51 处公式/符号、6 张表格、4 幅图表、456 处定量数值及 21 项参考文献引用。论文明确讨论了方法局限与边界条件。",
+    "attachment_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json`）。",
+    "ip_attribution_assessment": "著作权持有人 `© 2026 LI Hao`，协议 `CC-BY-NC-4.0`，SHA-256 指纹 `39f934e5203905ad...`，检出引用/BibTeX 21 项。人机分工与署名声明合规。",
+    "code_audit_assessment": "外部附件链接已完成 HTTP 核验可达（代码链接: `无`，数据链接: `无`，机器可读指标: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json`，结构化数据集: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv`，Schema/API: `https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json`）。",
+    "strengths": [
+      "稿件篇幅与章节结构完整（约 58826 字符，24 个主要章节，51 处公式/符号推导）。",
+      "定量证据密度充分（检出 456 处科学计数/高精度数值结果，含收敛/误差验证）。",
+      "论文诚实披露了边界失效条件或反例/负结果，避免了夸大外推。",
+      "文献引用与前人工作署名清晰（检出 21 处引用/BibTeX 条目，版权与 SHA-256 存证完整）。",
+      "面向 AI 科研友好：提供了可供 AI 直接解析的数据化/指标直链（格式：markdown, json, csv, bibtex, yaml，AI 可读评级：AI-Native）。"
+    ],
+    "major_issues": [],
+    "minor_issues": [
+      "当前未附公开复现代码仓库链接（code_url），若补充最小可复现脚本将显著提升可复现性得分。"
+    ],
+    "questions_for_authors": [
+      "文中核心定量结果（共检出 456 处数值指标）在网格/样本规模或关键超参数扰动下的敏感性边界如何？"
+    ],
+    "attachment_audit": {
+      "has_links": true,
+      "status": "link_verified",
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json",
+      "machine_readable_links_count": 3,
+      "detected_machine_formats": [
+        "json",
+        "csv"
+      ],
+      "description": "Machine-readable benchmark archive (metrics.json), 203-row flat results table with per-seed statistics (results.csv), JSON Schema specification (metrics.schema.json), and four publication PNG figures; external source repository link is omitted in this initial submission.",
+      "checks": [
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1862,
+          "preview": "{\n  \"version\": \"2.1.0\",\n  \"generator_script\": \"scripts/build_metrics.py\",\n  \"timestamp_utc\": \"2026-12-30T02:15:23.025084+00:00\",\n  \"git_commit\": \"unversioned\",\n  \"device\": {\n    \"v12_legacy_checkpoints\": \"mps\",\n    \"v20_checkpoints\": \"cpu\",\n    \"v20_pinn_dynamics\": \"cpu\",\n    \"v20_text_qa_ablation\": \"cpu\",\n    \"v21_pinn_extended\": \"cpu\",\n    \"v21_ir_evolution\": \"cpu\"\n  },\n  \"timings_sec\": {\n    \"test_run_v12\": 30.782,\n    \"evolved_v12\": 79.963,\n    \"v20_foundation\": 34.228,\n    \"v20_evolved\": 56.71,\n    \"param_eval\": 45.983,\n    \"param_eval_pure_ce\": 44.577,\n    \"pinn_dynamics_benchmark_3seed\": 1830.424,\n    \"text_qa_ablation_3seed\": 721.401,\n    \"pinn_extended_benchmark_3seed\": 1070.751,\n    \"ir_evolution_benchmark_3seed\": 710.665\n  },\n  \"resolved_config\": {\n    \"v12_test_run\": {\n      \"vocab_size\": 7050,\n      \"max_seq_len\": 256,\n      \"pad_token_id\": 0,\n      \"bos_token_id\": 1,\n      \"eos_token_id\": 2,\n      \"phys_start_token_id\": 3,\n      \"phys_end_token_id\": 4,\n      \"logic_token_id\": 5,\n      \"conserve_token_id\": 7,\n      \"hidden_dim\": 128,\n      \"num_layers\": 3,\n      \"num_heads\": 4,\n      \"num_key_value_heads\": 2,\n      \"head_dim\": 32,\n      \"intermediate_dim\": 341,\n      \"rms_norm_eps\": 1e-06,\n      \"rope_theta\": 10000.0,\n      \"attention_dropout\": 0.0,\n      \"ffn_dropout\": 0.0,\n      \"pinn_latent_dim\": 64,\n      \"pinn_phase_dim\": 32,\n      \"pinn_hidden_dim\": 128,\n      \"pinn_num_layers\": 2,\n      \"ode_integration_steps\": 2,\n      \"dt_step\": 0.05,\n      \"integrator_type\": \"symplectic_verlet\",\n      \"hamiltonian_type\": \"separable\",\n      \"enforce_hamiltonian\": true,\n      \"enforce_conservation\": true,\n      \"enforce_causal_arrow\": true,\n      \"enforce_logic_consistency\": true,\n      \"router_hidden_dim\": 128,\n      \"router_type\": \"gated_entropy\",\n      \"router_temperature\": 1.0,\n      \"physical_bias_init\": 0.0,\n      \"fusion_type\": \"adaptive_gate\",\n      \"fusion_heads\": 4,\n      \"lambda_ce\": 1.0,\n      \"lambda_pinn_residual\": 0.05,\n      \"lambda_conservation\"",
+          "error": "",
+          "field": "metrics_url",
+          "valid_format": true,
+          "detected_format": "json"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1435,
+          "preview": "suite,split,family,variant,total_params,dynamics_params,metric,mean,std,sem,seed_2026,seed_2027,seed_2028,unit,source_json\r\nexp1_conservative_1dof,id_1x,all,transformer_ar,960898,80578,rmse,0.042814797,0.001295292,0.00074783718,0.041724426,0.044246605,0.042473361,phase_space_units,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,id_1x,all,transformer_ar,960898,80578,mae,0.025012573,0.00023426798,0.00013525468,0.024787212,0.024995673,0.025254833,phase_space_units,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,id_1x,all,transformer_ar,960898,80578,mean_rel_energy_drift,0.056055125,0.0015517475,0.00089590184,0.056922924,0.054263612,0.056978838,relative_ratio,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,id_1x,all,transformer_ar,960898,80578,median_rel_energy_drift,0.047808633,0.0024895908,0.0014373659,0.046361325,0.046381231,0.050683342,relative_ratio,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,all,transformer_ar,960898,80578,rmse,1.3058619,0.32020993,0.18487329,0.95518481,1.3796939,1.582707,phase_space_units,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,all,transformer_ar,960898,80578,mae,0.77742904,0.18934016,0.10931559,0.56601971,0.83487123,0.93139619,phase_space_units,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,all,transformer_ar,960898,80578,mean_rel_energy_drift,3.4557304,2.8923004,1.6698704,0.80228329,3.0260896,6.5388182,relative_ratio,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,all,transformer_ar,960898,80578,median_rel_energy_drift,2.4869592,1.683718,0.97209503,0.75446039,2.5891784,4.1172388,relative_ratio,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,harmonic,transformer_ar,960898,80578,rmse,1.2775648,0.25573521,0.14764879,1.0071875,1.3099304,1.5155765,phase_space_units,data/pinn_dynamics_benchmark.json\r\nexp1_conservative_1dof,extrap_5x,harmonic,transformer_ar,960898,80578,mae,0.78872466,0.16005317,0.092406744,0.6",
+          "error": "",
+          "field": "structured_data_url",
+          "valid_format": true,
+          "detected_format": "csv"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json",
+          "final_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json",
+          "reachable": true,
+          "http_status": 200,
+          "content_type": "text/plain; charset=utf-8",
+          "elapsed_sec": 0.1325,
+          "preview": "{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json\",\n  \"title\": \"AUModel v2.1 Authoritative Benchmark Metrics Schema\",\n  \"description\": \"Machine-readable schema describing data/metrics.json produced by scripts/build_metrics.py for AUModel v2.1 (Symplectic & Port-Hamiltonian Text-to-Dynamics, Text-QA Ablations, and Neuro-Symbolic IR-Emission benchmarks).\",\n  \"type\": \"object\",\n  \"required\": [\n    \"version\",\n    \"generator_script\",\n    \"timestamp_utc\",\n    \"git_commit\",\n    \"device\",\n    \"timings_sec\",\n    \"resolved_config\",\n    \"corpus_inventory\",\n    \"checkpoints\",\n    \"numeric_eval\",\n    \"v20_benchmarks\",\n    \"v21_benchmarks\"\n  ],\n  \"properties\": {\n    \"version\": {\n      \"type\": \"string\",\n      \"pattern\": \"^[0-9]+\\\\.[0-9]+\\\\.[0-9]+$\"\n    },\n    \"generator_script\": {\n      \"type\": \"string\"\n    },\n    \"timestamp_utc\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\"\n    },\n    \"git_commit\": {\n      \"type\": \"string\"\n    },\n    \"device\": {\n      \"type\": \"object\",\n      \"additionalProperties\": {\n        \"type\": \"string\"\n      }\n    },\n    \"timings_sec\": {\n      \"type\": \"object\",\n      \"additionalProperties\": {\n        \"type\": \"number\",\n        \"minimum\": 0.0\n      }\n    },\n    \"resolved_config\": {\n      \"type\": \"object\"\n    },\n    \"corpus_inventory\": {\n      \"type\": \"object\"\n    },\n    \"checkpoints\": {\n      \"type\": \"object\",\n      \"description\": \"Single-seed historical foundation and autonomous evolution checkpoints (legacy v1.2 on mps and v2.0 on cpu), distinct from the controlled 3-seed benchmarks under v20_benchmarks and v21_benchmarks.\"\n    },\n    \"numeric_eval\": {\n      \"type\": \"object\",\n      \"description\": \"Single-seed legacy parameterized arithmetic evaluation archives.\"\n    },\n    \"v20_benchmarks\": {\n      \"type\": \"object\",\n      \"re",
+          "error": "",
+          "field": "schema_or_api_url",
+          "valid_format": true,
+          "detected_format": "json"
+        }
+      ]
+    },
+    "ai_readiness": {
+      "score": 75,
+      "tier": "AI-Native",
+      "plain_text_manuscript": true,
+      "bibtex_provided": true,
+      "has_code_url": false,
+      "has_data_url": false,
+      "has_metrics_url": true,
+      "has_structured_data_url": true,
+      "has_schema_or_api_url": true,
+      "has_machine_data_link": true,
+      "detected_formats": [
+        "markdown",
+        "json",
+        "csv",
+        "bibtex",
+        "yaml"
+      ],
+      "recommendations": [
+        "鼓励通过 code_url 提供可复现脚本或代码仓库链接。"
+      ]
+    },
+    "code_audit": {
+      "status": "passed",
+      "code_url": "",
+      "data_url": "",
+      "metrics_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json",
+      "structured_data_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv",
+      "schema_or_api_url": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json"
+    }
+  }
+}
