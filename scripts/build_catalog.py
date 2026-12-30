@@ -520,8 +520,45 @@ def _render_static_md_body(md: str, strip_duplicate_title: str = "") -> str:
     return "\n".join(out)
 
 
+def _extract_tex_brace_arg(text: str, cmd: str) -> str:
+    """Extract the balanced-brace argument of a LaTeX command such as \\caption{...}."""
+    m = re.search(rf"\\{re.escape(cmd)}\s*\{{", text)
+    if not m:
+        return ""
+    idx = m.end()
+    depth = 1
+    out: list[str] = []
+    while idx < len(text) and depth > 0:
+        ch = text[idx]
+        if ch == "\\" and idx + 1 < len(text):
+            out.append(ch)
+            out.append(text[idx + 1])
+            idx += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        out.append(ch)
+        idx += 1
+    return "".join(out).strip()
+
+
 def _render_static_tex_inline(text: str) -> str:
-    s = html.escape(text, quote=True)
+    math_tokens: list[str] = []
+
+    def _stash_math(m: re.Match[str]) -> str:
+        idx = len(math_tokens)
+        math_tokens.append(html.escape(m.group(0), quote=True))
+        return f"\x00SMATH{idx}\x00"
+
+    raw = re.sub(r"(?<!\\)\$[^$\n]+?(?<!\\)\$", _stash_math, text)
+    s = html.escape(raw, quote=True)
+    # Strip layout macros that shouldn't leak into HTML prose
+    s = re.sub(r"\\(?:centering|footnotesize|small|normalsize|noindent|allowbreak)\b", "", s)
+    s = re.sub(r"\\setlength\{[^{}]*\}\{[^{}]*\}", "", s)
     s = re.sub(r"\\textbf\{([^{}]+)\}", r"<strong>\1</strong>", s)
     s = re.sub(r"\\(?:emph|textit)\{([^{}]+)\}", r"<em>\1</em>", s)
     s = re.sub(r"\\texttt\{([^{}]+)\}", r"<code>\1</code>", s)
@@ -530,10 +567,13 @@ def _render_static_tex_inline(text: str) -> str:
     s = re.sub(r"\\url\{(https?://[^}]+)\}", r'<a href="\1" target="_blank" rel="noopener">\1</a>', s)
     s = re.sub(r"\\ref\{([^}]+)\}", r"[\1]", s)
     s = re.sub(r"\\eqref\{([^}]+)\}", r"(\1)", s)
-    return s
+    s = s.replace(r"\%", "%").replace(r"\_", "_").replace(r"\,", "&thinsp;").replace(r"\textemdash", "—")
+    s = s.replace("---", "—").replace("--", "–").replace("~", "&nbsp;")
+    s = re.sub(r"\x00SMATH(\d+)\x00", lambda m: math_tokens[int(m.group(1))], s)
+    return s.strip()
 
 
-def _render_static_tex_body(tex: str) -> str:
+def _render_static_tex_body(tex: str, article_dir: Path | None = None) -> str:
     """Render LaTeX manuscript body cleanly for static archive landing pages, plus collapsible raw source."""
     body = re.sub(r"(?<!\\)%[^\n]*", "", tex or "")
     m_doc = re.search(r"\\begin\{document\}([\s\S]*?)\\end\{document\}", body)
@@ -547,9 +587,9 @@ def _render_static_tex_body(tex: str) -> str:
     body = re.sub(r"(\\end\{(?:figure\*?|table\*?|abstract|itemize|enumerate)\})", r"\1\n\n", body)
 
     out: list[str] = []
-    # Split out display equation blocks first so they render nicely
+    # Split out display equation blocks and tabular blocks first so they render nicely
     chunks = re.split(
-        r"(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\])",
+        r"(\\begin\{(?:equation|align|gather|multline|eqnarray)\*?\}[\s\S]*?\\end\{(?:equation|align|gather|multline|eqnarray)\*?\}|\\\[[\s\S]*?\\\]|\\begin\{tabular\}[\s\S]*?\\end\{tabular\})",
         body,
     )
     for chunk in chunks:
@@ -559,6 +599,22 @@ def _render_static_tex_body(tex: str) -> str:
         if c.startswith(("\\begin{equation", "\\begin{align", "\\begin{gather", "\\begin{multline", "\\begin{eqnarray", "\\[")):
             inner = re.sub(r"^\\begin\{[^}]+\}|\\end\{[^}]+\}$|^\\\[|\\\]$", "", c).strip()
             out.append(f'<div class="math-block"><code>{html.escape(inner)}</code></div>')
+            continue
+        if c.startswith("\\begin{tabular}"):
+            inner = re.sub(r"^\\begin\{tabular\}\{[^}]*\}", "", c)
+            inner = re.sub(r"\\end\{tabular\}$", "", inner)
+            inner = re.sub(r"\\(?:toprule|midrule|bottomrule|hline)\b", "", inner).strip()
+            rows = [
+                [_render_static_tex_inline(cell.strip()) for cell in r.split("&")]
+                for r in (x.strip() for x in re.split(r"\\\\", inner))
+                if r
+            ]
+            if rows:
+                thead = "".join(f"<th>{h}</th>" for h in rows[0])
+                tbody = "".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows[1:])
+                out.append(
+                    f'<div class="table-scroll-wrap"><table><thead><tr>{thead}</tr></thead><tbody>{tbody}</tbody></table></div>'
+                )
             continue
 
         for para in re.split(r"\n\s*\n+", c):
@@ -576,16 +632,48 @@ def _render_static_tex_body(tex: str) -> str:
             m_img = re.search(r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", p)
             if m_img:
                 src = m_img.group(1).strip()
-                m_cap = re.search(r"\\caption\{([^}]+)\}", p)
-                cap_html = f"<figcaption>{_render_static_tex_inline(m_cap.group(1))}</figcaption>" if m_cap else ""
+                cap_raw = _extract_tex_brace_arg(p, "caption")
+                cap_html = f"<figcaption>{_render_static_tex_inline(cap_raw)}</figcaption>" if cap_raw else ""
                 if src.lower().endswith((".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif")):
                     out.append(f'<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="{html.escape(src, quote=True)}" alt="{html.escape(src, quote=True)}" />{cap_html}</figure>')
                 else:
-                    out.append(f'<p><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看插图文件：{html.escape(src)}</a> {cap_html}</p>')
+                    # For PDF figures, prefer a sibling web-ready PNG/SVG preview if present alongside the vector PDF
+                    preview_src = ""
+                    if article_dir is not None and src.lower().endswith(".pdf"):
+                        stem_path = Path(src)
+                        for ext in (".png", ".webp", ".svg", ".jpg", ".jpeg"):
+                            cand_rel = str(stem_path.with_suffix(ext)).replace("\\", "/")
+                            if (article_dir / cand_rel).is_file():
+                                preview_src = cand_rel
+                                break
+                    if preview_src:
+                        out.append(
+                            f'<figure class="manuscript-figure-wrap">'
+                            f'<img class="manuscript-figure" src="{html.escape(preview_src, quote=True)}" alt="{html.escape(src, quote=True)}" />'
+                            f'{cap_html}'
+                            f'<p style="font-size:12px;margin:6px 0 0"><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看/下载矢量 PDF 原图 ({html.escape(src)})</a></p>'
+                            f"</figure>"
+                        )
+                    elif src.lower().endswith(".pdf"):
+                        out.append(
+                            f'<figure class="manuscript-figure-wrap">'
+                            f'<object data="{html.escape(src, quote=True)}" type="application/pdf" style="width:100%;height:520px;border:1px solid var(--border);border-radius:6px">'
+                            f'<p><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看插图文件：{html.escape(src)}</a></p>'
+                            f"</object>{cap_html}</figure>"
+                        )
+                    else:
+                        out.append(f'<p><a href="{html.escape(src, quote=True)}" target="_blank" rel="noopener">📎 查看插图文件：{html.escape(src)}</a> {cap_html}</p>')
+                continue
+            if "\\caption{" in p and "\\begin{table" in p:
+                cap_raw = _extract_tex_brace_arg(p, "caption")
+                if cap_raw:
+                    out.append(f'<p class="table-caption-p"><strong>Table:</strong> {_render_static_tex_inline(cap_raw)}</p>')
                 continue
             cleaned_p = re.sub(r"\\begin\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}(?:\[[^\]]*\])?|\\end\{(?:abstract|figure\*?|table\*?|itemize|enumerate|center)\}", "", p).strip()
             if cleaned_p:
-                out.append(f"<p>{_render_static_tex_inline(cleaned_p)}</p>")
+                rendered_inline = _render_static_tex_inline(cleaned_p)
+                if rendered_inline:
+                    out.append(f"<p>{rendered_inline}</p>")
 
     out.append(
         '<details style="margin-top:18px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">📜 查看完整 LaTeX 源码 (.tex)</summary>'
@@ -599,13 +687,15 @@ def render_article_landing_html(
     journal_title: str,
     portal_url: str,
     usage_cfg: dict[str, Any] | None = None,
+    article_dir: Path | None = None,
 ) -> str:
     """Render a standalone Google Scholar / SEO / Schema.org landing page for a published paper."""
     e = html.escape
     article_id = entry["article_id"]
     landing_url = f"{portal_url}papers/{article_id}/index.html"
     paper_rel = Path(entry["links"]["manuscript"]).name if entry["links"].get("manuscript") else ""
-    pdf_url = f"{portal_url}papers/{article_id}/{paper_rel}" if entry["manuscript_format"] == "pdf" else ""
+    pdf_local = Path(entry["links"]["pdf"]).name if entry["links"].get("pdf") else ""
+    pdf_url = f"{portal_url}papers/{article_id}/{pdf_local}" if pdf_local else ""
     cp = entry["copyright"]
     um = entry.get("usage_metrics") or {}
     um_views = int(um.get("views", 0) or 0)
@@ -775,12 +865,21 @@ def render_article_landing_html(
 
     fulltext_section = ""
     body_has_abstract = False
+    companion_pdf_block = ""
+    if pdf_local and entry.get("manuscript_format") != "pdf":
+        companion_pdf_block = (
+            f'<div style="margin:18px 0">'
+            f'<h2 data-zh="📄 排版 PDF 全文在线预览" data-en="📄 Compiled PDF Preview">📄 排版 PDF 全文在线预览</h2>'
+            f'<iframe src="{e(pdf_local)}" style="width:100%;height:74vh;border:1px solid var(--border);border-radius:8px" title="Compiled PDF Preview"></iframe>'
+            f'<p style="font-size:12.5px;margin-top:6px"><a href="{e(pdf_local)}" target="_blank" rel="noopener" data-zh="↗ 若浏览器未内嵌显示，点击在新标签页打开完整 PDF" data-en="↗ Open compiled PDF in a new tab">↗ 若浏览器未内嵌显示，点击在新标签页打开完整 PDF</a></p>'
+            f"</div>"
+        )
     if entry.get("manuscript_format") == "md" and entry.get("manuscript_text"):
         body_has_abstract = bool(re.search(r"^(?:#{1,3}\s+|\*\*)(?:abstract|摘要)\b", entry["manuscript_text"], re.I | re.M))
-        fulltext_section = f'<section>{_render_static_md_body(entry["manuscript_text"], strip_duplicate_title=entry["title"])}</section>'
+        fulltext_section = companion_pdf_block + f'<section>{_render_static_md_body(entry["manuscript_text"], strip_duplicate_title=entry["title"])}</section>'
     elif entry.get("manuscript_format") == "tex" and entry.get("manuscript_text"):
         body_has_abstract = bool(re.search(r"\\begin\{abstract\}", entry["manuscript_text"], re.I))
-        fulltext_section = f'<section>{_render_static_tex_body(entry["manuscript_text"])}</section>'
+        fulltext_section = companion_pdf_block + f'<section>{_render_static_tex_body(entry["manuscript_text"], article_dir=article_dir)}</section>'
     elif entry.get("manuscript_format") == "pdf" and paper_rel:
         fulltext_section = (
             f'<h2>📄 PDF 原稿在线预览</h2>'
@@ -792,8 +891,8 @@ def render_article_landing_html(
         else f'<div class="review-callout" style="margin-top:14px"><strong>摘要 (Abstract)：</strong>{e(entry["abstract"])}</div>'
     )
     print_onclick = (
-        f"window.open('{e(paper_rel)}','_blank','noopener')"
-        if entry.get("manuscript_format") == "pdf" and paper_rel
+        f"window.open('{e(pdf_local)}','_blank','noopener')"
+        if pdf_local
         else "window.print()"
     )
 
@@ -868,6 +967,7 @@ def render_article_landing_html(
         <a class="btn btn-card" href="../../index.html?paper={e(article_id)}" data-zh="📖 交互式全文阅读 &amp; SHA-256 在线验真" data-en="📖 Interactive Reader &amp; SHA-256 Verifier">📖 交互式全文阅读 &amp; SHA-256 在线验真</a>
         <a class="btn btn-card-secondary" href="ai_package.json" target="_blank" rel="noopener" data-zh="🤖 AI 机器可读数据包 (ai_package.json)" data-en="🤖 AI Package (ai_package.json)">🤖 AI 机器可读数据包 (ai_package.json)</a>
         {f'<a class="btn btn-card-secondary" href="{e(paper_rel)}" download data-track-download="{e(article_id)}" data-zh="📥 下载原格式原稿 (.{e(entry["manuscript_format"])})" data-en="📥 Download Original (.{e(entry["manuscript_format"])})">📥 下载原格式原稿 (.{e(entry["manuscript_format"])})</a>' if paper_rel else ''}
+        {f'<a class="btn btn-card" href="{e(pdf_local)}" target="_blank" rel="noopener" data-track-download="{e(article_id)}" data-zh="📄 查看 / 下载排版 PDF (.pdf)" data-en="📄 Open / Download Compiled PDF">📄 查看 / 下载排版 PDF (.pdf)</a>' if pdf_local and entry["manuscript_format"] != "pdf" else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["code_url"])}" target="_blank" rel="noopener" data-zh="🔗 外部代码附件" data-en="🔗 Code Repository">🔗 外部代码附件</a>' if entry["links"].get("code_url") else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["data_url"])}" target="_blank" rel="noopener" data-zh="📊 外部数据附件" data-en="📊 Supplementary Data">📊 外部数据附件</a>' if entry["links"].get("data_url") else ''}
         {f'<a class="btn btn-card-secondary" href="{e(entry["links"]["metrics_url"])}" target="_blank" rel="noopener" data-zh="📈 机器可读指标直链" data-en="📈 Metrics Data">📈 机器可读指标直链</a>' if entry["links"].get("metrics_url") else ''}
@@ -1464,7 +1564,11 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
                     "permalink": f"?paper={article_id}",
                     "manuscript": f"papers/{article_id}/{paper_rel}",
                     "references_bib": bib_link_rel,
-                    "pdf": f"papers/{article_id}/{paper_rel}" if paper_ext == "pdf" else "",
+                    "pdf": (
+                        f"papers/{article_id}/{paper_rel}"
+                        if paper_ext == "pdf"
+                        else (f"papers/{article_id}/paper.pdf" if (pub_dir / "paper.pdf").is_file() else "")
+                    ),
                     "docx": f"papers/{article_id}/{paper_rel}" if paper_ext == "docx" else "",
                     "code_url": code_url,
                     "data_url": data_url,
@@ -1495,7 +1599,13 @@ def build_catalog(config_path: Path, docs_dir: Path) -> dict[str, Any]:
     # Now render standalone Google Scholar landing pages & AI packages with dynamic Top/Featured tiers
     for entry in entries:
         target_web_dir = papers_web_root / entry["article_id"]
-        landing_html = render_article_landing_html(entry, journal_title, portal_url, usage_cfg=usage_cfg_global)
+        landing_html = render_article_landing_html(
+            entry,
+            journal_title,
+            portal_url,
+            usage_cfg=usage_cfg_global,
+            article_dir=target_web_dir,
+        )
         (target_web_dir / "index.html").write_text(landing_html, encoding="utf-8")
         ai_pkg = build_article_ai_package(entry, portal_url, journal_title)
         (target_web_dir / "ai_package.json").write_text(

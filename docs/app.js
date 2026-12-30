@@ -666,6 +666,31 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     return out.join("\n");
   }
 
+  function extractTexBraceArg(text, cmd) {
+    const re = new RegExp(`\\\\${cmd}\\s*\\{`);
+    const m = re.exec(String(text ?? ""));
+    if (!m) return "";
+    let idx = m.index + m[0].length;
+    let depth = 1;
+    let out = "";
+    while (idx < text.length && depth > 0) {
+      const ch = text[idx];
+      if (ch === "\\" && idx + 1 < text.length) {
+        out += ch + text[idx + 1];
+        idx += 2;
+        continue;
+      }
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) break;
+      }
+      out += ch;
+      idx++;
+    }
+    return out.trim();
+  }
+
   function formatTexInline(text) {
     const mathTokens = [];
     let raw = String(text ?? "").replace(/(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (_, expr) => {
@@ -674,6 +699,8 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
       return `\u0000TMATH${idx}\u0000`;
     });
     let s = escapeHtml(raw);
+    s = s.replace(/\\(?:centering|footnotesize|small|normalsize|noindent|allowbreak)\b/g, "");
+    s = s.replace(/\\setlength\{[^{}]*\}\{[^{}]*\}/g, "");
     s = s.replace(/\\textbf\{([^{}]+)\}/g, "<strong>$1</strong>");
     s = s.replace(/\\(?:emph|textit)\{([^{}]+)\}/g, "<em>$1</em>");
     s = s.replace(/\\texttt\{([^{}]+)\}/g, "<code>$1</code>");
@@ -682,8 +709,16 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     s = s.replace(/\\url\{(https?:\/\/[^}]+)\}/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     s = s.replace(/\\ref\{([^}]+)\}/g, "[$1]");
     s = s.replace(/\\eqref\{([^}]+)\}/g, "($1)");
+    s = s
+      .replace(/\\%/g, "%")
+      .replace(/\\_/g, "_")
+      .replace(/\\,/g, "&thinsp;")
+      .replace(/\\textemdash\b/g, "—")
+      .replace(/---/g, "—")
+      .replace(/--/g, "–")
+      .replace(/~/g, "&nbsp;");
     s = s.replace(/\u0000TMATH(\d+)\u0000/g, (_, idx) => mathTokens[Number(idx)] || "");
-    return s;
+    return s.trim();
   }
 
   function renderLatex(tex, articleId) {
@@ -749,12 +784,24 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
         if (mImg) {
           const src = mImg[1].trim();
           const url = resolveAsset(src, articleId);
-          const mCap = p.match(/\\caption\{([^}]+)\}/);
-          const cap = mCap ? `<figcaption style="text-align:left;font-size:0.88em;color:var(--reader-ink-secondary, #4a5568);margin-top:8px">${formatTexInline(mCap[1])}</figcaption>` : "";
+          const capRaw = extractTexBraceArg(p, "caption");
+          const cap = capRaw ? `<figcaption style="text-align:left;font-size:0.88em;color:var(--reader-ink-secondary, #4a5568);margin-top:8px">${formatTexInline(capRaw)}</figcaption>` : "";
           if (/\.(png|jpg|jpeg|svg|webp|gif)$/i.test(src)) {
             out.push(`<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(url)}" alt="${escapeHtml(src)}" />${cap}</figure>`);
+          } else if (/\.pdf$/i.test(src)) {
+            const pngUrl = resolveAsset(src.replace(/\.pdf$/i, ".png"), articleId);
+            out.push(
+              `<figure class="manuscript-figure-wrap"><img class="manuscript-figure" src="${escapeHtml(pngUrl)}" alt="${escapeHtml(src)}" onerror="this.style.display='none'" />${cap}<p style="font-size:12px;margin:6px 0 0"><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 ${L("查看/下载矢量 PDF 原图", "Open / Download Vector PDF Figure")} (${escapeHtml(src)})</a></p></figure>`
+            );
           } else {
             out.push(`<p><a href="${escapeHtml(url)}" target="_blank" rel="noopener">📎 ${L("查看插图文件", "Open figure file")} (${escapeHtml(src)})</a> ${cap}</p>`);
+          }
+          return;
+        }
+        if (/\\begin\{table/.test(p) && /\\caption\{/.test(p)) {
+          const capRaw = extractTexBraceArg(p, "caption");
+          if (capRaw) {
+            out.push(`<p class="table-caption-p"><strong>Table:</strong> ${formatTexInline(capRaw)}</p>`);
           }
           return;
         }
@@ -2108,15 +2155,36 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
            </div>`
         : "";
 
-    const pdfEmbed =
-      fmt === "pdf" && p.links?.manuscript
-        ? `<div style="margin-bottom:18px"><iframe src="${escapeHtml(p.links.manuscript)}" style="width:100%;height:78vh;border:1px solid var(--reader-border);border-radius:8px;" title="PDF Preview"></iframe></div>`
-        : "";
+    const pdfSrc = fmt === "pdf" ? p.links?.manuscript || "" : p.links?.pdf || "";
+    const hasCompanionPdf = Boolean(pdfSrc && fmt !== "pdf");
+    const pdfEmbed = pdfSrc
+      ? `<div id="reader-pdf-preview-wrap" style="margin-bottom:18px">
+           ${
+             hasCompanionPdf
+               ? `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                    <strong style="font-size:14px">📄 ${L("排版 PDF 在线预览 (Compiled PDF)", "Compiled PDF Preview")}</strong>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                      <button type="button" class="btn btn-card-secondary" id="toggle-pdf-preview-btn" style="padding:4px 10px;font-size:12px">${L("收起 PDF 预览", "Hide PDF Preview")}</button>
+                      <a class="btn btn-card-secondary" href="${escapeHtml(pdfSrc)}" target="_blank" rel="noopener" style="padding:4px 10px;font-size:12px">↗ ${L("新标签页打开 PDF", "Open PDF in New Tab")}</a>
+                    </div>
+                  </div>`
+               : ""
+           }
+           <iframe id="reader-pdf-iframe" src="${escapeHtml(pdfSrc)}" style="width:100%;height:78vh;border:1px solid var(--reader-border);border-radius:8px;" title="PDF Preview"></iframe>
+         </div>`
+      : "";
     const downloadBar = p.links?.manuscript
       ? `<div class="reader-action-strip">
            <a class="btn btn-card" href="${escapeHtml(p.links.manuscript)}" target="_blank" rel="noopener" download data-track-download="${escapeHtml(
              p.article_id
            )}">${t("downloadOrig")} (.${escapeHtml(fmt)})</a>
+           ${
+             hasCompanionPdf
+               ? `<a class="btn btn-card" href="${escapeHtml(pdfSrc)}" target="_blank" rel="noopener" data-track-download="${escapeHtml(
+                   p.article_id
+                 )}">📄 ${L("下载 / 查看排版 PDF", "Open / Download PDF")}</a>`
+               : ""
+           }
            ${p.links?.ai_package ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.ai_package)}" target="_blank" rel="noopener">🤖 ai_package.json</a>` : ""}
            ${p.links?.landing_page ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.landing_page)}" target="_blank" rel="noopener">🎓 ${L("独立归档页", "Archival Page")}</a>` : ""}
            ${p.links?.code_url ? `<a class="btn btn-card-secondary" href="${escapeHtml(p.links.code_url)}" target="_blank" rel="noopener">🔗 ${L("代码仓库", "Code Repo")}</a>` : ""}
@@ -2203,6 +2271,18 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     } else if (tocSidebar && layoutEl) {
       tocSidebar.style.display = "none";
       layoutEl.classList.add("toc-hidden");
+    }
+
+    const togglePdfBtn = document.getElementById("toggle-pdf-preview-btn");
+    const pdfIframe = document.getElementById("reader-pdf-iframe");
+    if (togglePdfBtn && pdfIframe) {
+      togglePdfBtn.onclick = () => {
+        const hidden = pdfIframe.style.display === "none";
+        pdfIframe.style.display = hidden ? "block" : "none";
+        togglePdfBtn.textContent = hidden
+          ? L("收起 PDF 预览", "Hide PDF Preview")
+          : L("展开 PDF 预览", "Show PDF Preview");
+      };
     }
 
     document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
@@ -3490,21 +3570,32 @@ python3 scripts/submit.py submissions/YYYY-MM-my-discovery --probe-links --run-r
     };
 
     window.addEventListener("beforeprint", () => {
-      document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
+      const togglePdfBtn = document.getElementById("toggle-pdf-preview-btn");
+    const pdfIframe = document.getElementById("reader-pdf-iframe");
+    if (togglePdfBtn && pdfIframe) {
+      togglePdfBtn.onclick = () => {
+        const hidden = pdfIframe.style.display === "none";
+        pdfIframe.style.display = hidden ? "block" : "none";
+        togglePdfBtn.textContent = hidden
+          ? L("收起 PDF 预览", "Hide PDF Preview")
+          : L("展开 PDF 预览", "Show PDF Preview");
+      };
+    }
+
+    document.querySelectorAll("#tab-manuscript .manuscript-figure").forEach((img) => {
         img.loading = "eager";
       });
     });
 
     document.getElementById("btn-print-paper").onclick = async () => {
       const activePaper = allPapers.find((x) => x.article_id === currentPaperId);
-      // For native PDF manuscripts on the Manuscript tab, open the original PDF directly so the browser prints crisp native vector PDF pages
-      if (
-        activePaper &&
-        currentTabId === "tab-manuscript" &&
-        (activePaper.manuscript_format || "").toLowerCase() === "pdf" &&
-        activePaper.links?.manuscript
-      ) {
-        window.open(activePaper.links.manuscript, "_blank", "noopener");
+      // For native PDF manuscripts or papers with a companion compiled PDF, open the vector PDF directly
+      const directPdfUrl =
+        (activePaper?.manuscript_format || "").toLowerCase() === "pdf"
+          ? activePaper?.links?.manuscript
+          : activePaper?.links?.pdf;
+      if (activePaper && currentTabId === "tab-manuscript" && directPdfUrl) {
+        window.open(directPdfUrl, "_blank", "noopener");
         return;
       }
       if (currentTabId === "tab-manuscript") {
