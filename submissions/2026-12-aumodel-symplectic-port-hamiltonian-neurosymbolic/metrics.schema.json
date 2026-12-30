@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json",
+  "title": "AUModel v2.1 Authoritative Benchmark Metrics Schema",
+  "description": "Machine-readable schema describing data/metrics.json produced by scripts/build_metrics.py for AUModel v2.1 (Symplectic & Port-Hamiltonian Text-to-Dynamics, Text-QA Ablations, and Neuro-Symbolic IR-Emission benchmarks).",
+  "type": "object",
+  "required": [
+    "version",
+    "generator_script",
+    "timestamp_utc",
+    "git_commit",
+    "device",
+    "timings_sec",
+    "resolved_config",
+    "corpus_inventory",
+    "checkpoints",
+    "numeric_eval",
+    "v20_benchmarks",
+    "v21_benchmarks"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "generator_script": {
+      "type": "string"
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "git_commit": {
+      "type": "string"
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "timings_sec": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.0
+      }
+    },
+    "resolved_config": {
+      "type": "object"
+    },
+    "corpus_inventory": {
+      "type": "object"
+    },
+    "checkpoints": {
+      "type": "object",
+      "description": "Single-seed historical foundation and autonomous evolution checkpoints (legacy v1.2 on mps and v2.0 on cpu), distinct from the controlled 3-seed benchmarks under v20_benchmarks and v21_benchmarks."
+    },
+    "numeric_eval": {
+      "type": "object",
+      "description": "Single-seed legacy parameterized arithmetic evaluation archives."
+    },
+    "v20_benchmarks": {
+      "type": "object",
+      "required": [
+        "pinn_dynamics_3seed",
+        "text_qa_ablation_3seed"
+      ],
+      "properties": {
+        "pinn_dynamics_3seed": {
+          "type": "object"
+        },
+        "text_qa_ablation_3seed": {
+          "type": "object"
+        }
+      }
+    },
+    "v21_benchmarks": {
+      "type": "object",
+      "required": [
+        "pinn_extended_3seed",
+        "ir_evolution_3seed"
+      ],
+      "properties": {
+        "pinn_extended_3seed": {
+          "type": "object"
+        },
+        "ir_evolution_3seed": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "statSummary": {
+      "type": "object",
+      "required": [
+        "mean",
+        "std",
+        "sem"
+      ],
+      "properties": {
+        "mean": {
+          "type": "number"
+        },
+        "std": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "sem": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "per_seed": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

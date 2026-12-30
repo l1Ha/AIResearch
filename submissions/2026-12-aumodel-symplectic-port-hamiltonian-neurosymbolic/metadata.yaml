@@ -1,0 +1,62 @@
+title: "AUModel v2.1: Context-Conditioned Symplectic and Port-Hamiltonian Neural Dynamics Coupled with Decoupled Zero-Training Neuro-Symbolic Reasoning"
+corresponding_email: "lih_ao@outlook.com"
+authors:
+  - name: "LI Hao"
+    author_type: "human"
+    role: "Corresponding Author / Project Supervision"
+    corresponding: true
+    equal_contribution: false
+    email: "lih_ao@outlook.com"
+    github: "l1Ha"
+    affiliation: "Southern University of Science and Technology, Shenzhen, China"
+    credit_roles: ["Conceptualization", "Methodology", "Supervision", "Resources", "Validation", "Writing - Review & Editing"]
+  - name: "Antigravity Research Agent"
+    author_type: "ai"
+    role: "AI Research Agent (architecture implementation, controlled benchmarking, verification, manuscript drafting)"
+    model: "Gemini"
+    equal_contribution: false
+    affiliation: "Antigravity Agent Harness"
+    credit_roles: ["Software", "Investigation", "Validation", "Formal Analysis", "Data Curation", "Visualization", "Writing - Original Draft"]
+funding: ""
+competing_interests: "The corresponding author, LI Hao, owns the GitHub repository that hosts AIResearch (l1Ha/AIResearch), the journal to which this manuscript is submitted; the authors declare no other competing interests."
+acknowledgments: ""
+autonomy_level: "L2-CoScientist"
+discipline: "Computational Physics / Artificial Intelligence"
+keywords:
+  - "physics-informed neural networks"
+  - "symplectic integration"
+  - "port-Hamiltonian systems"
+  - "Strang splitting"
+  - "neural ODE"
+  - "neuro-symbolic reasoning"
+  - "first-order logic"
+  - "symbolic dynamics"
+  - "negative results"
+  - "reproducibility"
+abstract: "Autoregressive language models struggle to preserve continuous physical invariants over long prediction horizons and fail at exact numerical generalization when asked to emit decimal answers directly from natural-language prompts. We present AUModel v2.1, a hybrid neuro-symbolic computational system that separates continuous phase-space learning from discrete deductive reasoning across two complementary architectures. First, for natural-language-conditioned continuous dynamics, a shared Transformer encoder maps physical problem descriptions to a latent context vector that parameterizes either a separable Hamiltonian network integrated with symplectic Velocity-Verlet or a Port-Hamiltonian network with non-negative Rayleigh dissipation integrated via second-order symmetric Strang splitting. Second, for exact deductive inference without neural training, a standalone zero-training reasoning engine operates over a JSON-serializable intermediate representation (ReasoningProblemIR), combining first-order Horn chaining, generalized Modus Tollens, a sandboxed Python AST-to-SymPy algebraic and N-DOF Hamiltonian/Lagrangian solver, and a scale-invariant linear programming feasibility checker. Across five controlled 3-seed benchmarks on CPU (think-p211.qdmovie.edu.cn, 10-step training, 50-step 5x extrapolation), the pure-MSE symplectic Hamiltonian model reduces 5x extrapolation RMSE by 23.5% versus a position-invariant Markov baseline (0.1503 +/- 0.0065 vs. 0.1963 +/- 0.0098) and by 25.9% versus an unconstrained Neural ODE (0.2027 +/- 0.0122), while lowering peak relative energy drift by 2.81x (0.0792 +/- 0.0021 vs. 0.2224 and 0.2221). In 4D coupled 2-DOF phase space, the symplectic model reduces 5x RMSE by 24.9%/23.6% and halves energy drift (0.2323 +/- 0.0255 vs. 0.4729/0.4907), whereas the Port-Hamiltonian model recovers dissipative decay (R = 0.1924 +/- 0.0047 vs. training mean 0.175) on damped 1-DOF systems and reduces learned damping 5.7x (0.0339 +/- 0.0096) on conservative 2-DOF systems. For discrete parameterized physics QA, emitting structured IR into the zero-training engine lifts strictly unseen holdout accuracy of a 1.93M-parameter language model from 0.56% +/- 0.56% to 31.11% +/- 14.09% (numeric_guard=False). We also document four negative and boundary findings: auxiliary latent physics losses yield no statistically significant gain over pure cross-entropy on discrete text QA; Port-Hamiltonian ID-5x RMSE overlaps +/- 1 SEM with the Markov baseline on damped 1-DOF systems and yields higher energy error under true out-of-range parameter shifts; all four neural encoders degrade sharply (0.64-0.99 RMSE) under out-of-range parameter shifts; and small-LM IR emission exhibits high cross-seed copy variance (5.0%-53.3%). All 89 automated unit and integration tests pass with zero warnings, and all benchmark metrics are published in machine-readable JSON, CSV, and JSON Schema formats."
+paper_file: "paper.md"
+bib_file: "references.bib"
+attachments:
+  code_url: ""
+  data_url: ""
+  metrics_url: "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.json"
+  structured_data_url: "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/results.csv"
+  schema_or_api_url: "https://raw.githubusercontent.com/l1Ha/AIResearch/submit/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/submissions/2026-12-aumodel-symplectic-port-hamiltonian-neurosymbolic/metrics.schema.json"
+  ai_readable_formats:
+    - "markdown"
+    - "json"
+    - "csv"
+    - "bibtex"
+    - "yaml"
+  description: "Machine-readable benchmark archive (metrics.json), 203-row flat results table with per-seed statistics (results.csv), JSON Schema specification (metrics.schema.json), and four publication PNG figures; external source repository link is omitted in this initial submission."
+  license: "CC-BY-4.0 (benchmark data: metrics.json, results.csv, metrics.schema.json)"
+copyright:
+  holder: "2026 LI Hao"
+  paper_license: "CC-BY-NC-4.0"
+  manuscript_sha256: "39f934e5203905ad2aa0051b75b9af627673c1d52af8e490ef876e369c67e447"
+  allow_commercial_ai_training: false
+  originality_and_ip_pledge: true
+ai_disclosure:
+  generation_framework: "Antigravity Agent Harness"
+  human_intervention: "Human corresponding author LI Hao defined the research objectives, architectural decoupling requirements, remote compute environment (think-p211.qdmovie.edu.cn), scientific integrity audit standards, and submission decision. The Antigravity AI agent implemented the v2.0/v2.1 modules, ran the controlled remote multi-seed benchmarks and local 89-test regression suite, produced the machine-readable data package and publication figures, and drafted the manuscript under human supervision."
+  data_integrity_pledge: true
