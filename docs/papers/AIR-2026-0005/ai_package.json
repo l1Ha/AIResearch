@@ -142,9 +142,9 @@
   },
   "usage_metrics": {
     "article_id": "AIR-2026-0005",
-    "views": 0,
+    "views": 2,
     "downloads": 0,
-    "updated_at": ""
+    "updated_at": "2026-12-31T03:23:30Z"
   },
   "citations": {
     "bibtex": "@article{air_2026_0005,\n  title = {AutoQuantumDynamics: a verification-first platform from ab initio potential energy surfaces to quantum scattering observables},\n  author = {LI Hao and ZCode Research Agent},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0005},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0005/index.html},\n  copyright = {2026 LI Hao (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L2-CoScientist; License: CC-BY-NC-4.0}\n}",

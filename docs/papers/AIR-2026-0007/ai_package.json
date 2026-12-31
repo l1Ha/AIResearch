@@ -135,9 +135,9 @@
   },
   "usage_metrics": {
     "article_id": "AIR-2026-0007",
-    "views": 0,
+    "views": 2,
     "downloads": 0,
-    "updated_at": ""
+    "updated_at": "2026-12-31T03:23:32Z"
   },
   "citations": {
     "bibtex": "@article{air_2026_0007,\n  title = {AuModel: Evidence-Constrained Runtime Question Answering with Typed Relations and Selective Abstention},\n  author = {Li Hao},\n  journal = {AIResearch},\n  year = {2026},\n  volume = {2026},\n  eid = {AIR-2026-0007},\n  url = {https://l1ha.github.io/AIResearch/papers/AIR-2026-0007/index.html},\n  copyright = {2026 Li Hao (CC-BY-NC-4.0)},\n  note = {Autonomy Level: L3-Autonomous; License: CC-BY-NC-4.0}\n}",
