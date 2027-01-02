@@ -69,11 +69,11 @@
       "retracted_count": 0,
       "top_count": 0,
       "featured_count": 0,
-      "total_views": 7,
+      "total_views": 8,
       "total_downloads": 1
     }
   },
-  "generated_at": "2026-12-31T03:23:34Z",
+  "generated_at": "2027-01-02T03:21:49Z",
   "total_papers": 9,
   "papers": [
     {
@@ -694,9 +694,9 @@
       },
       "usage_metrics": {
         "article_id": "AIR-2026-0006",
-        "views": 1,
+        "views": 2,
         "downloads": 1,
-        "updated_at": "2026-12-31T03:23:31Z"
+        "updated_at": "2027-01-02T03:21:46Z"
       },
       "tier_badge_mode": "small_sample"
     },
